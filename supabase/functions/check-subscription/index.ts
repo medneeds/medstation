@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getAuthenticatedUserAndAccess } from "../_shared/access-control.ts";
+import { referralRewardsEnabled } from "../_shared/deploy-environment.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,7 +35,8 @@ serve(async (req) => {
       pricingReviewDue: access.pricingReviewDue,
     });
 
-    if (access.isPaidSubscriber) {
+    // Recompensa de indicação (crédito, cortesia, e-mail ao indicador) só em produção.
+    if (access.isPaidSubscriber && referralRewardsEnabled((key) => Deno.env.get(key))) {
       try {
         const supabaseAdmin = createClient(
           Deno.env.get("SUPABASE_URL") ?? "",

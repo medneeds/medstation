@@ -103,16 +103,38 @@ export type StripeCatalog = {
   yearlyPriceId: string;
   /** Cupom padrão do programa de indicação; undefined = sem cupom padrão. */
   referralCoupon: string | undefined;
+  /** Produto do plano único: libera os módulos e entra no price_data (anual; mensal após 01/12). */
+  unifiedProductId: string;
+  /** Produto da Black MedStation; null = Black não vendida neste ambiente. */
+  blackProductId: string | null;
 };
 
 /** Catálogo do Stripe em modo real. Só vale no projeto de produção. */
+export const LIVE_UNIFIED_PRODUCT_ID = "prod_V4jGKeBPH2hGYg";
+export const LIVE_BLACK_PRODUCT_ID = "prod_VXxBDmIzduPvt1";
+
 export const LIVE_STRIPE_CATALOG: Readonly<StripeCatalog> = Object.freeze({
   monthlyPriceId: "price_1U4Zo7ACiwQRloW4cJIn0jYn",
   yearlyPriceId: "price_1U4ZoTACiwQRloW4f30FmEPb",
   referralCoupon: "XzP9db0s",
+  unifiedProductId: LIVE_UNIFIED_PRODUCT_ID,
+  blackProductId: LIVE_BLACK_PRODUCT_ID,
 });
 
 const PRICE_ID_RE = /^price_[A-Za-z0-9]{8,}$/;
+const PRODUCT_ID_RE = /^prod_[A-Za-z0-9]{8,}$/;
+
+/**
+ * Produto do plano único que libera Assistentes e Consultório.
+ * Produção: o de sempre (variável ignorada). Fora de produção: STRIPE_PRODUCT_ID,
+ * o produto criado no Sandbox; sem ela, o ID de produção (o checkout continua
+ * fechado, porque resolveStripeCatalog exige a variável).
+ */
+export function unifiedProductId(getEnv: EnvGetter = runtimeEnv): string {
+  if (isProductionDeployment(getEnv)) return LIVE_UNIFIED_PRODUCT_ID;
+  const configured = (getEnv("STRIPE_PRODUCT_ID") ?? "").trim();
+  return PRODUCT_ID_RE.test(configured) ? configured : LIVE_UNIFIED_PRODUCT_ID;
+}
 const LIVE_PRICE_IDS = [LIVE_STRIPE_CATALOG.monthlyPriceId, LIVE_STRIPE_CATALOG.yearlyPriceId];
 
 export type StripeCatalogResult =
@@ -121,8 +143,9 @@ export type StripeCatalogResult =
 
 /**
  * Produção: o catálogo fixo de sempre (variáveis são ignoradas).
- * Fora de produção: STRIPE_PRICE_MONTHLY é obrigatório e não pode ser um ID do modo real;
- * STRIPE_PRICE_YEARLY e STRIPE_REFERRAL_COUPON são opcionais. Sem isso, não há checkout.
+ * Fora de produção: STRIPE_PRICE_MONTHLY e STRIPE_PRODUCT_ID são obrigatórios (o preço não
+ * pode ser um ID do modo real); STRIPE_PRICE_YEARLY, STRIPE_REFERRAL_COUPON e
+ * STRIPE_BLACK_PRODUCT_ID são opcionais. Sem isso, não há checkout.
  */
 export function resolveStripeCatalog(getEnv: EnvGetter = runtimeEnv): StripeCatalogResult {
   if (isProductionDeployment(getEnv)) return { ok: true, catalog: { ...LIVE_STRIPE_CATALOG } };
@@ -131,9 +154,13 @@ export function resolveStripeCatalog(getEnv: EnvGetter = runtimeEnv): StripeCata
   const usable = (id: string) => PRICE_ID_RE.test(id) && !LIVE_PRICE_IDS.includes(id);
   const monthly = read("STRIPE_PRICE_MONTHLY");
   const yearly = read("STRIPE_PRICE_YEARLY");
+  const product = read("STRIPE_PRODUCT_ID");
+  const black = read("STRIPE_BLACK_PRODUCT_ID");
   const missing: string[] = [];
   if (!usable(monthly)) missing.push("STRIPE_PRICE_MONTHLY");
   if (yearly && !usable(yearly)) missing.push("STRIPE_PRICE_YEARLY");
+  if (!PRODUCT_ID_RE.test(product)) missing.push("STRIPE_PRODUCT_ID");
+  if (black && !PRODUCT_ID_RE.test(black)) missing.push("STRIPE_BLACK_PRODUCT_ID");
   if (missing.length) return { ok: false, reason: "catalog_not_configured", missing };
 
   return {
@@ -142,6 +169,8 @@ export function resolveStripeCatalog(getEnv: EnvGetter = runtimeEnv): StripeCata
       monthlyPriceId: monthly,
       yearlyPriceId: yearly || "one_time",
       referralCoupon: read("STRIPE_REFERRAL_COUPON") || undefined,
+      unifiedProductId: product,
+      blackProductId: black || null,
     },
   };
 }
@@ -162,6 +191,42 @@ export function resolveStripeEnvironment(getEnv: EnvGetter = runtimeEnv): Stripe
     return { ok: false, reason: "live_key_outside_production", missing: ["STRIPE_SECRET_KEY (de teste)"] };
   }
   return resolveStripeCatalog(getEnv);
+}
+
+/**
+ * Cupom aplicado a quem chegou por indicação.
+ * Produção: o de referral_settings e, sem ele, o do catálogo, como sempre.
+ * Fora de produção: só STRIPE_REFERRAL_COUPON; o valor do banco é ignorado,
+ * porque uma cópia de produção traria o cupom do modo real.
+ */
+export function referralCouponFor(
+  databaseCoupon: string | null | undefined,
+  catalog: Pick<StripeCatalog, "referralCoupon">,
+  getEnv: EnvGetter = runtimeEnv,
+): string | undefined {
+  if (isProductionDeployment(getEnv)) return databaseCoupon || catalog.referralCoupon;
+  return catalog.referralCoupon;
+}
+
+// ---------------------------------------------------------------------------
+// Indicações e e-mails transacionais
+// ---------------------------------------------------------------------------
+
+/** Recompensa de indicação (crédito no Stripe, cortesia e e-mail ao indicador): só em produção. */
+export function referralRewardsEnabled(getEnv: EnvGetter = runtimeEnv): boolean {
+  return isProductionDeployment(getEnv);
+}
+
+/**
+ * Modelos que continuam como antes fora de produção: o código de verificação do
+ * login (device-check), sem o qual não se entra no app de homologação. Ele ainda
+ * depende de LOVABLE_API_KEY, como sempre.
+ */
+export const OUTSIDE_PRODUCTION_EMAIL_TEMPLATES: readonly string[] = Object.freeze(["login-code"]);
+
+/** E-mails transacionais (compra, bônus, indicação, lembretes): só em produção, com ou sem LOVABLE_API_KEY. */
+export function transactionalEmailEnabled(templateName: string, getEnv: EnvGetter = runtimeEnv): boolean {
+  return isProductionDeployment(getEnv) || OUTSIDE_PRODUCTION_EMAIL_TEMPLATES.includes(templateName);
 }
 
 // ---------------------------------------------------------------------------

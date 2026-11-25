@@ -14,6 +14,7 @@ import {
   oneTimePaymentMethodTypes,
   oneTimePriceIdFromEnv,
   resolveOneTimePlan,
+  withCatalogProduct,
 } from "../_shared/one-time-purchase.ts";
 import { monthlySubscriptionLineItem, pricingCohort } from "../_shared/pricing-schedule.ts";
 import { recordPurchaseAttempt } from "../_shared/purchase-attempts.ts";
@@ -102,6 +103,15 @@ serve(async (req) => {
 
     if (!email) throw new Error("Email é obrigatório");
 
+    // Plano avulso sem produto neste ambiente (Black sem STRIPE_BLACK_PRODUCT_ID): recusa antes do Stripe.
+    const basePlan = getOneTimePlan(plan);
+    if (basePlan && !withCatalogProduct(basePlan, stripeEnv.catalog)) {
+      return new Response(
+        JSON.stringify({ error: "Checkout indisponível neste ambiente.", code: "ENVIRONMENT_NOT_CONFIGURED" }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     logStep("Checkout requested", { plan, coupon: Boolean(couponCode) });
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
@@ -146,7 +156,16 @@ serve(async (req) => {
     // Compra iniciada na página da Black (planos alternativos): volta para lá se desistir.
     const fromBlackPage = body.entry === "black_page";
     const annual = isAnnualPlan(plan);
-    const oneTimePlan = resolveOneTimePlan(plan);
+    const resolvedPlan = resolveOneTimePlan(plan);
+    // Produto do catálogo deste ambiente (Sandbox fora de produção; o de sempre em produção).
+    const oneTimePlan = resolvedPlan ? withCatalogProduct(resolvedPlan, stripeEnv.catalog) : null;
+    if (resolvedPlan && !oneTimePlan) {
+      console.error("[GUEST-CHECKOUT] product not configured", { plan });
+      return new Response(
+        JSON.stringify({ error: "Checkout indisponível neste ambiente.", code: "ENVIRONMENT_NOT_CONFIGURED" }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
     // Oferta fechada não acumula cupom nem desconto de indicação.
     if (oneTimePlan?.offer) couponCode = undefined;
 
@@ -202,7 +221,7 @@ serve(async (req) => {
       : {
         customer: reusableCustomerId,
         customer_email: reusableCustomerId ? undefined : email,
-        line_items: [monthlySubscriptionLineItem(CURRENT_PRICES[plan])] as
+        line_items: [monthlySubscriptionLineItem(CURRENT_PRICES[plan], Date.now(), stripeEnv.catalog.unifiedProductId)] as
           Stripe.Checkout.SessionCreateParams.LineItem[],
         mode: "subscription",
         success_url: `${origin}/obrigado?session_id={CHECKOUT_SESSION_ID}`,

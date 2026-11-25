@@ -2,6 +2,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient, User } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { summarizeSubscriptions, type MinimalSubscription } from "./stripe-access.ts";
 import { collectCustomerIds } from "./payment-link.ts";
+import { unifiedProductId } from "./deploy-environment.ts";
 
 export type AccessStatus =
   | "admin"
@@ -38,7 +39,8 @@ export type AccessResolution = {
 };
 
 
-const CURRENT_UNIFIED_PRODUCT_ID = "prod_V4jGKeBPH2hGYg";
+/** Produto do plano único neste ambiente: o de produção, ou STRIPE_PRODUCT_ID do Sandbox fora dela. */
+const currentUnifiedProductId = () => unifiedProductId();
 
 const LEGACY_PRODUCT_IDS = new Set([
   "prod_TgR7u5urUle7om", // Assistentes standalone
@@ -49,18 +51,15 @@ const LEGACY_PRODUCT_IDS = new Set([
   "prod_V4BACwTTBf5tBk", // Pro Completo legado
 ]);
 
-const AGENTS_PRODUCT_IDS = new Set([
-  ...LEGACY_PRODUCT_IDS,
-  CURRENT_UNIFIED_PRODUCT_ID,
-]);
-
-const CONSULTORIO_PRODUCT_IDS = new Set([
+const LEGACY_CONSULTORIO_PRODUCT_IDS = new Set([
   "prod_UUfuDkH9yfcfb3",
   "prod_UUfu9AzBtaGsCW",
   "prod_UUfw2uz4UPwkco",
   "prod_V4BACwTTBf5tBk",
-  CURRENT_UNIFIED_PRODUCT_ID,
 ]);
+
+const grantsAgents = (id: string) => id === currentUnifiedProductId() || LEGACY_PRODUCT_IDS.has(id);
+const grantsConsultorio = (id: string) => id === currentUnifiedProductId() || LEGACY_CONSULTORIO_PRODUCT_IDS.has(id);
 
 function base(status: AccessStatus): AccessResolution {
   return {
@@ -144,8 +143,8 @@ async function stripeAccess(
   result.isPaidSubscriber = true;
   result.subscriptionEnd = summary.subscriptionEnd;
   result.productIds = summary.productIds;
-  result.hasAgents = summary.productIds.some((id) => AGENTS_PRODUCT_IDS.has(id));
-  result.hasConsultorio = summary.productIds.some((id) => CONSULTORIO_PRODUCT_IDS.has(id));
+  result.hasAgents = summary.productIds.some(grantsAgents);
+  result.hasConsultorio = summary.productIds.some(grantsConsultorio);
   result.isAnnual = summary.isAnnual;
   return result;
 }
@@ -181,7 +180,7 @@ async function annualPurchaseAccess(
     result.canUsePlatform = true;
     result.isPaidSubscriber = true;
     result.subscriptionEnd = accessEnd;
-    result.productIds = [CURRENT_UNIFIED_PRODUCT_ID];
+    result.productIds = [currentUnifiedProductId()];
     result.hasAgents = true;
     result.hasConsultorio = true;
     result.pricingCohort = "current_unified";
@@ -197,7 +196,7 @@ async function applyCommercialPolicy(
   supabase: ReturnType<typeof serviceClient>,
   paid: AccessResolution,
 ): Promise<AccessResolution> {
-  if (paid.productIds.includes(CURRENT_UNIFIED_PRODUCT_ID)) {
+  if (paid.productIds.includes(currentUnifiedProductId())) {
     paid.pricingCohort = "current_unified";
     paid.hasAgents = true;
     paid.hasConsultorio = true;

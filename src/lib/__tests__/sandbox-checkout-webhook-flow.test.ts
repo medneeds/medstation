@@ -203,6 +203,8 @@ beforeEach(() => {
     STRIPE_SECRET_KEY: "sk_test_ficticia0000",
     STRIPE_WEBHOOK_SECRET: SEGREDO,
     STRIPE_PRICE_MONTHLY: "price_1SandboxMensal01",
+    // Opção A expressa por configuração: o produto do Sandbox criado com o mesmo ID.
+    STRIPE_PRODUCT_ID: "prod_V4jGKeBPH2hGYg",
     APP_BASE_URL: "http://localhost:8080",
   };
   Object.assign(s, { tables: {}, checkoutCreates: [], stripeSubs: [], emails: [], rpcs: [], failNextSubscriptionUpsert: false });

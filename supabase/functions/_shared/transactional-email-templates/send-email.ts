@@ -2,6 +2,7 @@ import * as React from 'npm:react@18.3.1'
 import { renderAsync } from 'npm:@react-email/components@0.0.22'
 import { EmailAPIError, sendLovableEmail } from 'npm:@lovable.dev/email-js@0.1.0'
 import { TEMPLATES } from './registry.ts'
+import { transactionalEmailEnabled } from '../deploy-environment.ts'
 
 // Server-only: reads LOVABLE_API_KEY. Import from edge functions only — never
 // expose sending to the browser.
@@ -17,7 +18,7 @@ const FROM_DOMAIN = "medstation-ai.com.br"
 
 export type SendTemplateEmailResult =
   | { sent: true }
-  | { sent: false; reason: 'recipient_suppressed' }
+  | { sent: false; reason: 'recipient_suppressed' | 'outside_production' }
 
 export interface SendTemplateEmailOptions {
   templateData?: Record<string, any>
@@ -38,6 +39,12 @@ export async function sendTemplateEmail(
   to: string,
   options: SendTemplateEmailOptions = {}
 ): Promise<SendTemplateEmailResult> {
+  // Fora de produção nenhum e-mail de compra, bônus ou indicação sai, mesmo com
+  // LOVABLE_API_KEY gravada por engano (só o código de login segue como antes).
+  if (!transactionalEmailEnabled(templateName, (key) => Deno.env.get(key))) {
+    return { sent: false, reason: 'outside_production' }
+  }
+
   const apiKey = Deno.env.get('LOVABLE_API_KEY')
   if (!apiKey) {
     throw new Error('LOVABLE_API_KEY is not configured')

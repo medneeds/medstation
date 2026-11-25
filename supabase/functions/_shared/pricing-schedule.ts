@@ -80,6 +80,7 @@ export type MonthlyLineItem =
 export function monthlySubscriptionLineItem(
   launchPriceId: string,
   now: Date | number = Date.now(),
+  productId: string = UNIFIED_PRODUCT_ID,
 ): MonthlyLineItem {
   if (pricePhase(now) === "launch") return { price: launchPriceId, quantity: 1 };
   return {
@@ -87,7 +88,7 @@ export function monthlySubscriptionLineItem(
     price_data: {
       currency: "brl",
       unit_amount: PRICE_TABLE.full.monthlyCents,
-      product: UNIFIED_PRODUCT_ID,
+      product: productId,
       recurring: { interval: "month" },
     },
   };

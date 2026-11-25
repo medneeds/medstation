@@ -44,6 +44,8 @@ export async function sendTemplateEmailWithLog(
     const result = await sendTemplateEmail(templateName, to, options)
     if (result.sent) {
       await log('sent')
+    } else if (result.reason === 'outside_production') {
+      await log('suppressed', 'Envio desligado fora de produção')
     } else {
       await log('suppressed', 'Recipient is suppressed')
     }
