@@ -11,9 +11,10 @@ Produção, Lovable e o modo real do Stripe ficam fora.
 
 1. Criar o Sandbox no painel do Stripe e anotar a chave secreta de teste.
 2. No Sandbox, criar o produto do plano **com o mesmo ID do modo real**,
-   `prod_V4jGKeBPH2hGYg` (a API aceita `id` na criação). Com outro ID, a
-   assinatura fica `paid_active` mas não libera Assistentes nem Consultório:
-   o teste `sandbox-access-resolution` mostra os dois casos.
+   `prod_V4jGKeBPH2hGYg` (o SDK 18.5.0 documenta `id` opcional na criação do
+   produto). Com outro ID, a assinatura fica `paid_active` mas não libera
+   Assistentes nem Consultório, e o checkout anual (e o mensal a partir de
+   01/12/2026) monta `price_data` com esse ID fixo no código. Ver a seção 7.
 3. Criar no Sandbox o preço mensal desse produto e, se for testar o anual, o
    anual. Os IDs `price_…` serão novos (o Stripe gera).
 4. Criar o endpoint de webhook de teste apontando para
@@ -105,10 +106,33 @@ fase 2.
 5. Opcional: apagar as linhas de teste em `stripe_webhook_events`,
    `stripe_subscriptions` e `user_access` da conta fictícia.
 
+## 7. Mapeamento do produto: as duas opções
+
+O ID `prod_V4jGKeBPH2hGYg` está fixo em cinco arquivos de código:
+`_shared/access-control.ts` (libera os módulos), `_shared/pricing-schedule.ts`
+(mensal depois de 01/12/2026), `_shared/one-time-purchase.ts` (anual à vista e
+Pix), `src/lib/subscription-tiers.ts` (app) e `admin-list-subscribers`.
+
+| | A. Mesmo ID no Sandbox (escolhida) | B. Configuração explícita de homologação |
+|---|---|---|
+| Mudança de código | nenhuma | os cinco arquivos + uma variável nova |
+| Risco em produção | nenhum (código de produção igual) | a variável precisa ser ignorada em produção, senão um valor errado muda o que libera acesso |
+| Checkout anual e mensal pós-01/12 | funciona (o produto existe no Sandbox) | só funciona se os cinco pontos lerem a variável |
+| Suposição não verificada | a API aceita `id` na criação e o ID está livre no Sandbox novo (o SDK documenta o campo; não chamei a API) | que nenhum outro ponto (relatórios, painel admin, app) dependa do ID fixo |
+
+Se a criação com `id` for recusada no Sandbox, a saída é a B, num PR próprio
+com teste para a guarda de produção. Não testar a Black (produto
+`prod_VXxBDmIzduPvt1`, só até 30/11) no primeiro checkout.
+
+A partir de 01/12/2026, novas assinaturas mensais não usam mais
+`STRIPE_PRICE_MONTHLY` (cobram R$ 99,90 por `price_data`), mas a variável
+continua obrigatória fora de produção para o checkout abrir.
+
 ## Testes locais desta rodada (simulados, não são checkout)
 
 | Teste | Resultado |
 |---|---|
 | `src/lib/__tests__/sandbox-access-resolution.test.ts`: executa `resolveUserAccess` com Stripe e Supabase simulados | 6 de 6. Mensal com o produto do plano vira `paid_active` com Assistentes e Consultório, sem admin, cortesia nem trial. Com outro ID de produto: pago, sem liberar nada. Anual marca `isAnnual`; mensal e Pix de 30 dias não marcam. Sem pagamento, nada é liberado |
-| Suíte inteira (`NODE_OPTIONS=--no-webstorage npx vitest run`) | 700 de 700 |
-| Assinatura do webhook (`rodar-teste-local-webhook.sh`, stripe 18.5.0) | 5 de 5 |
+| `src/lib/__tests__/sandbox-checkout-webhook-flow.test.ts`: executa `create-checkout`, `stripe-webhook` e `resolveUserAccess` com Stripe e Supabase em memória; `fetch` proibido | 11 de 11. Checkout mensal usa o Price do Sandbox; depois de 01/12 e no anual, `price_data` com o ID fixo; chave real recusada. Webhook: assinatura forjada recusada; reentrega do mesmo evento ignorada; falha e reentrega concluem em 2 tentativas; outro evento da mesma sessão anual não concede de novo. Acesso mensal após o webhook: `paid_active` com Assistentes e Consultório, sem admin, cortesia nem trial; anual separado (`isAnnual`). Nenhum e-mail, nenhuma chamada de rede |
+| Suíte inteira (`NODE_OPTIONS=--no-webstorage npx vitest run`) | 711 de 711 |
+| Assinatura do webhook (`STRIPE_DIR=<pasta com stripe 18.5.0> rodar-teste-local-webhook.sh`, SDK real) | 5 de 5 |
