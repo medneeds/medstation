@@ -5,6 +5,7 @@ import { toast } from "sonner";
 const INACTIVITY_MS = 30 * 60 * 1000; // 30 minutos
 const WARNING_MS = 5 * 60 * 1000; // aviso 5 min antes
 const CHECK_INTERVAL_MS = 30 * 1000; // verificação periódica (robusta a throttling)
+const ACTIVITY_KEY = "ms_last_activity_at";
 const ACTIVITY_EVENTS = [
   "mousemove",
   "mousedown",
@@ -36,11 +37,27 @@ export function useInactivityLogout(enabled: boolean) {
     warned.current = false;
     loggingOut.current = false;
 
+    const publishActivity = (timestamp: number) => {
+      lastActivity.current = timestamp;
+      try { localStorage.setItem(ACTIVITY_KEY, String(timestamp)); } catch { /* navegador sem armazenamento */ }
+    };
+    const readActivity = () => {
+      try {
+        const shared = Number(localStorage.getItem(ACTIVITY_KEY));
+        if (Number.isFinite(shared) && shared > lastActivity.current && shared <= Date.now()) {
+          lastActivity.current = shared;
+          warned.current = false;
+        }
+      } catch { /* mantém o contador desta aba */ }
+      return lastActivity.current;
+    };
+    publishActivity(Date.now());
+
     const doLogout = async () => {
       if (loggingOut.current) return;
       loggingOut.current = true;
       try {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
       } finally {
         toast.error("Sessão encerrada por inatividade", {
           description: "Você ficou 30 minutos sem atividade. Faça login novamente.",
@@ -49,7 +66,7 @@ export function useInactivityLogout(enabled: boolean) {
     };
 
     const check = () => {
-      const elapsed = Date.now() - lastActivity.current;
+      const elapsed = Date.now() - readActivity();
       if (elapsed >= INACTIVITY_MS) {
         doLogout();
         return;
@@ -64,6 +81,7 @@ export function useInactivityLogout(enabled: boolean) {
 
     const onActivity = () => {
       const now = Date.now();
+      readActivity();
       // Se já passou do limite, não "revive" a sessão — desloga.
       if (now - lastActivity.current >= INACTIVITY_MS) {
         check();
@@ -71,7 +89,7 @@ export function useInactivityLogout(enabled: boolean) {
       }
       // throttle: ignora rajadas em menos de 1s
       if (now - lastActivity.current < 1000) return;
-      lastActivity.current = now;
+      publishActivity(now);
       warned.current = false;
     };
 

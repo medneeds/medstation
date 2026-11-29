@@ -1,5 +1,12 @@
 # Roadmap
 
+## Correções de sessão e cadastro
+- [x] Compartilhar atividade entre abas e limitar logout por inatividade à sessão local
+- [x] Impedir envio de chat sem token e verificar o usuário antes de salvar cadastro
+- [x] 28 testes aprovados e compilação automática sem erros
+- [ ] Conferir cadastro completo pela tela (bloqueado pelo código de confirmação do aparelho)
+- [ ] Publicar somente mediante solicitação
+
 ## Modo Escuta · guardar áudio
 - [x] Preservar gravações ao vivo e arquivos enviados ao salvar o caso, com acesso privado
 - [x] Permitir ouvir e baixar no histórico e no caso

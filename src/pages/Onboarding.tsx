@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { getVerifiedSessionUserId, isSessionError } from "@/lib/sessionSafety";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -152,9 +153,19 @@ export default function Onboarding() {
 
   const profileValid = isOnboardingProfileValid({ fullName, phone, birthDate, crm, crmState });
 
+  const handleSaveError = (error: unknown) => {
+    if (isSessionError(error)) {
+      toast({ variant: "destructive", title: "Sessão expirada", description: "Entre novamente para concluir seu cadastro." });
+      navigate("/auth", { state: { from: { pathname: "/onboarding" } }, replace: true });
+      return;
+    }
+    toast({ variant: "destructive", title: "Não foi possível salvar", description: "Tente novamente em instantes." });
+  };
+
   const saveProfile = async () => {
-    if (!userId) return false;
-    const { error } = await supabase
+    try {
+      const verifiedUserId = await getVerifiedSessionUserId(userId);
+      const { error } = await supabase
       .from("profiles")
       .update({
         full_name: fullName.trim(),
@@ -164,13 +175,14 @@ export default function Onboarding() {
         crm: crm.trim() || null,
         crm_state: crm.trim() ? crmState || null : null,
       })
-      .eq("id", userId);
+      .eq("id", verifiedUserId);
 
-    if (error) {
-      toast({ variant: "destructive", title: "Não foi possível salvar", description: "Tente novamente." });
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      handleSaveError(error);
       return false;
     }
-    return true;
   };
 
   const handleProfileNext = async () => {
@@ -194,11 +206,13 @@ export default function Onboarding() {
   };
 
   const handleFinish = async (destination: "dashboard" | "explore") => {
-    if (!userId || !recommendation || !surveyValid) return;
+    if (saving || !recommendation || !surveyValid) return;
     setSaving(true);
-    const { error } = await supabase.from("user_onboarding").upsert(
+    try {
+      const verifiedUserId = await getVerifiedSessionUserId(userId);
+      const { error } = await supabase.from("user_onboarding").upsert(
       {
-        user_id: userId,
+        user_id: verifiedUserId,
         completed_at: new Date().toISOString(),
         primary_path: recommendation.primaryPath,
         recommended_tools: recommendation.recommendedTools,
@@ -219,21 +233,17 @@ export default function Onboarding() {
       { onConflict: "user_id" },
     );
 
-    setSaving(false);
-
-    if (error) {
-      toast({
-        variant: "destructive",
-        title: "Não foi possível concluir",
-        description: "Verifique sua conexão e tente novamente.",
-      });
-      return;
-    }
+      if (error) throw error;
 
     trackEvent("onboarding_completed", { source: "first_access", feature: recommendation.primaryPath });
     markCompleted(recommendation.primaryPath as DiscoveryPathId, recommendation.recommendedTools);
     storeDiscoveryPath(recommendation.primaryPath);
     navigate(destination === "dashboard" ? "/dashboard" : "/dashboard#caminhos", { replace: true });
+    } catch (error) {
+      handleSaveError(error);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const pathLabel = recommendation

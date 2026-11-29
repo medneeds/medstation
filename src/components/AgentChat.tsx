@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { supabase } from "@/integrations/supabase/client";
+import { getActiveSession } from "@/lib/sessionSafety";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Loader2, AlertTriangle, Stethoscope, ScanLine, X, Activity } from "lucide-react";
@@ -825,11 +826,17 @@ export function AgentChat({
     setSuggestionsContent("");
 
     try {
+      const session = await getActiveSession();
+      if (!session) {
+        toast({ title: "Sessão expirada", description: "Faça login novamente para continuar.", variant: "destructive" });
+        navigate("/auth");
+        return;
+      }
       const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/agent-chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+          "Authorization": `Bearer ${session.access_token}`,
           "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         },
         body: JSON.stringify({
@@ -982,7 +989,7 @@ export function AgentChat({
       setCurrentConversation(optimisticConversation);
     });
 
-    const { data: { session } } = await supabase.auth.getSession();
+    const session = await getActiveSession();
     const user = session?.user;
     if (!user || !session) {
       setCurrentConversation(baseConversation);
@@ -1280,9 +1287,9 @@ export function AgentChat({
     });
 
     // Now do the async work (session check, persistence, AI call) — UI is already painted.
-    const { data: { session } } = await supabase.auth.getSession();
+    const session = await getActiveSession();
     const user = session?.user;
-    if (!user) {
+    if (!user || !session) {
       // rollback optimistic UI
       setCurrentConversation(baseConversation);
       setMessage((prev) => prev || typedText);
@@ -1369,7 +1376,7 @@ export function AgentChat({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+          "Authorization": `Bearer ${session.access_token}`,
           "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         },
         body: JSON.stringify({
