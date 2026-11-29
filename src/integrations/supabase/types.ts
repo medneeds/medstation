@@ -334,6 +334,7 @@ export type Database = {
       cases: {
         Row: {
           chief_complaint: string | null
+          consultation_audio_paths: string[]
           consultation_date: string
           created_at: string
           folder_id: string | null
@@ -348,6 +349,7 @@ export type Database = {
         }
         Insert: {
           chief_complaint?: string | null
+          consultation_audio_paths?: string[]
           consultation_date?: string
           created_at?: string
           folder_id?: string | null
@@ -362,6 +364,7 @@ export type Database = {
         }
         Update: {
           chief_complaint?: string | null
+          consultation_audio_paths?: string[]
           consultation_date?: string
           created_at?: string
           folder_id?: string | null

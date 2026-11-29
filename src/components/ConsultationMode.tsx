@@ -60,6 +60,8 @@ import { buildAnamnesisText, countFilledSections } from "@/lib/anamnesis";
 import { buildTranscriptText } from "@/lib/consultationTranscript";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { AUDIO_ACCEPT } from "@/lib/audioImport";
+import { ConsultationAudio } from "@/components/consultation/ConsultationAudio";
+import { CONSULTATION_AUDIO_BUCKET, consultationAudioPath } from "@/lib/consultationAudio";
 
 interface ConsultationModeProps {
   caseId?: string;
@@ -109,6 +111,12 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
   const { folders, isCreating: isCreatingFolder, createFolder } = useCaseFolders();
   const [isSavingCase, setIsSavingCase] = useState(false);
   const [savedCaseId, setSavedCaseId] = useState<string | null>(null);
+  const pendingCaseRef = useRef<string | null>(null);
+  const saveLockRef = useRef(false);
+  const audioSessionRef = useRef(crypto.randomUUID());
+  const uploadedPathsRef = useRef<string[]>([]);
+  const [savedAudioPaths, setSavedAudioPaths] = useState<string[]>([]);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const [focusPane, setFocusPane] = useState<FocusPane>("split");
   const [unifiedMode, setUnifiedMode] = useState<boolean>(() => {
@@ -163,6 +171,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
     waitForStop,
     importAudioFile,
     isImporting,
+    retainedAudio,
     pauseRecording,
     resumeRecording,
     updateStructure,
@@ -183,6 +192,12 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
   const showCountdown = isRecording && remainingSeconds <= countdownFromSeconds;
   const countdownUrgent = isRecording && remainingSeconds <= 60;
+
+  useEffect(() => {
+    if (!isRecording) return;
+    setSavedCaseId(null);
+    setSavedAudioPaths([]);
+  }, [isRecording]);
 
 
   useEffect(() => {
@@ -255,6 +270,11 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
     if (segments.length > 0) {
       reset();
       setSavedCaseId(null);
+      pendingCaseRef.current = null;
+      uploadedPathsRef.current = [];
+      audioSessionRef.current = crypto.randomUUID();
+      setSavedAudioPaths([]);
+      setSaveError(null);
     }
     setFinalizeError(null);
     setFinalizePhase('review');
@@ -294,13 +314,15 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
   }, [updateStructure]);
 
   const handleExit = useCallback(async () => {
+    if (saveLockRef.current) return;
+    if ((isRecording || retainedAudio.length > 0) && !savedCaseId && !window.confirm('O áudio ainda não foi salvo junto do caso. Sair e descartar o áudio?')) return;
     if (isRecording) {
       await stopRecording();
       stopTimer();
     }
     reset();
     onExit();
-  }, [isRecording, stopRecording, stopTimer, reset, onExit]);
+  }, [isRecording, retainedAudio.length, savedCaseId, stopRecording, stopTimer, reset, onExit]);
 
   const buildStructuredText = useCallback(
     () => clinicalDocument.trim() || buildAnamnesisText(structure),
@@ -347,17 +369,22 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
 
   const handleSaveCase = useCallback(async () => {
+    if (saveLockRef.current || savedCaseId) return;
     const name = caseName.trim();
     if (!name) {
       toast.error('Dê um nome ao caso para salvar.');
       return;
     }
+    saveLockRef.current = true;
     setIsSavingCase(true);
+    setSaveError(null);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Sessão expirada.');
       const notes = buildStructuredText();
-      const { data, error: insertError } = await supabase
+      let targetId = pendingCaseRef.current;
+      if (!targetId) {
+        const { data, error: insertError } = await supabase
         .from('cases')
         .insert({
           user_id: user.id,
@@ -371,16 +398,34 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
         .select('id')
         .single();
       if (insertError) throw insertError;
-      setSavedCaseId(data.id);
+        targetId = data.id;
+        pendingCaseRef.current = targetId;
+      }
+      for (let index = 0; index < retainedAudio.length; index++) {
+        if (uploadedPathsRef.current[index]) continue;
+        const blob = retainedAudio[index];
+        const path = consultationAudioPath(user.id, targetId, audioSessionRef.current, index, blob.type);
+        const { error: uploadError } = await supabase.storage.from(CONSULTATION_AUDIO_BUCKET).upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false });
+        if (uploadError) throw new Error('O caso foi salvo, mas o envio do áudio não terminou. Mantenha esta tela aberta e toque em Salvar caso para tentar novamente.');
+        uploadedPathsRef.current[index] = path;
+      }
+      const paths = [...uploadedPathsRef.current];
+      const { error: audioError } = await supabase.from('cases').update({ consultation_audio_paths: paths, notes: notes || null, title: name, chief_complaint: structure.chiefComplaint || null, folder_id: caseFolderId, consultation_date: consultationDate }).eq('id', targetId);
+      if (audioError) throw new Error('O áudio foi enviado, mas falta vinculá-lo ao caso. Toque em Salvar caso para tentar novamente.');
+      setSavedAudioPaths(paths);
+      setSavedCaseId(targetId);
       clearDraft();
       const folderName = folders.find((f) => f.id === caseFolderId)?.name;
-      toast.success(folderName ? `Caso salvo em "${folderName}" 👏` : 'Caso salvo 👏');
+      toast.success(paths.length ? 'Caso e áudio salvos com acesso privado 👏' : folderName ? `Caso salvo em "${folderName}" 👏` : 'Caso salvo 👏');
     } catch (e: any) {
-      toast.error(e.message || 'Não foi possível salvar o caso.');
+      const message = e.message || 'Não foi possível salvar o caso.';
+      setSaveError(message);
+      toast.error(message);
     } finally {
+      saveLockRef.current = false;
       setIsSavingCase(false);
     }
-  }, [caseName, buildStructuredText, structure.chiefComplaint, caseFolderId, consultationDate, folders, clearDraft]);
+  }, [caseName, buildStructuredText, structure.chiefComplaint, caseFolderId, consultationDate, folders, clearDraft, retainedAudio, savedCaseId]);
 
 
   return (
@@ -1131,6 +1176,8 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
           isSavingCase={isSavingCase}
           savedCaseId={savedCaseId}
+          saveError={saveError}
+          audio={retainedAudio.length > 0 ? <ConsultationAudio blobs={retainedAudio} paths={savedAudioPaths} /> : undefined}
           onSaveCase={handleSaveCase}
           anamnesisText={showFinishDialog ? buildStructuredText() : ""}
           transcriptText={transcriptText}

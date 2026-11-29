@@ -20,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { EvidenceDrawer } from "@/components/EvidenceDrawer";
 import { exportCaseToPDF } from "@/utils/pdfExport";
 import { AgentButtons } from "@/components/AgentButtons";
+import { ConsultationAudio } from '@/components/consultation/ConsultationAudio';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,6 +43,7 @@ interface CaseData {
   created_at: string;
   updated_at: string;
   patient_id: string;
+  consultation_audio_paths: string[];
 }
 
 interface Patient {
@@ -66,7 +68,7 @@ interface Evidence {
 }
 
 export default function CaseDetail() {
-  const { caseId } = useParams();
+  const { id: caseId } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
   
@@ -335,6 +337,8 @@ export default function CaseDetail() {
           )}
         </CardContent>
       </Card>
+
+      <ConsultationAudio paths={caseData.consultation_audio_paths} />
 
       {/* Tabs */}
       <Tabs defaultValue="evidences" className="space-y-4">

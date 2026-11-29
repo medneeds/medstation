@@ -13,6 +13,7 @@ import { useCaseFolders } from "@/hooks/useCaseFolders";
 import { copyText } from "@/lib/clipboard";
 import { toast } from "sonner";
 import { CalendarDays, Copy, Folder, FolderOpen, Loader2, Mic, Search, FileText } from "lucide-react";
+import { ConsultationAudio } from '@/components/consultation/ConsultationAudio';
 
 interface CaseRow {
   id: string;
@@ -22,6 +23,7 @@ interface CaseRow {
   consultation_date: string;
   created_at: string;
   folder_id: string | null;
+  consultation_audio_paths: string[];
 }
 
 const NO_FOLDER = "__sem_pasta__";
@@ -47,7 +49,7 @@ export default function ConsultorioHistorico() {
       setIsLoading(true);
       const { data, error } = await supabase
         .from("cases")
-        .select("id, title, chief_complaint, notes, consultation_date, created_at, folder_id")
+        .select("id, title, chief_complaint, notes, consultation_date, created_at, folder_id, consultation_audio_paths")
         .order("consultation_date", { ascending: false })
         .order("created_at", { ascending: false });
       if (error) toast.error("Não foi possível carregar o histórico.");
@@ -192,8 +194,9 @@ export default function ConsultorioHistorico() {
                       {items.map((c) => (
                         <li
                           key={c.id}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3 rounded-md border border-border/60 px-3 py-2 hover:bg-muted/40 transition-colors"
+                          className="rounded-md border border-border/60 px-3 py-2 space-y-2 hover:bg-muted/40 transition-colors"
                         >
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
                           <div className="min-w-0">
                             <p className="text-sm font-medium truncate">{c.title}</p>
                             {c.chief_complaint && (
@@ -224,6 +227,8 @@ export default function ConsultorioHistorico() {
                             </Button>
 
                           </div>
+                          </div>
+                          <ConsultationAudio paths={c.consultation_audio_paths} />
                         </li>
                       ))}
                     </ul>

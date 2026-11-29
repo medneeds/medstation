@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,8 @@ interface FinalizeFlowProps {
   onConsultationDateChange: (v: string) => void;
   isSavingCase: boolean;
   savedCaseId: string | null;
+  audio?: ReactNode;
+  saveError?: string | null;
   onSaveCase: () => void;
   /** Texto final da anamnese, para ler antes de copiar ou salvar. */
   anamnesisText: string;
@@ -74,6 +76,8 @@ export function FinalizeFlow({
   isSavingCase,
 
   savedCaseId,
+  audio,
+  saveError,
   onSaveCase,
   anamnesisText,
   transcriptText,
@@ -334,6 +338,8 @@ export function FinalizeFlow({
           </Button>
         )}
 
+        {phase === "done" && audio}
+        {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
         {/* Etapa final: salvar */}
         <div className="space-y-2 pt-3 border-t">
           <Label htmlFor="case-name" className="text-xs md:text-sm">
@@ -444,7 +450,7 @@ export function FinalizeFlow({
 
           <p className="text-[11px] text-muted-foreground">
             {canSave
-              ? "Transcrição e anamnese serão guardadas com esse nome."
+              ? audio ? "O áudio e a anamnese ficam privados, junto deste caso. Grave apenas com ciência e consentimento do paciente." : "A anamnese será guardada com esse nome."
               : "Disponível assim que o processamento terminar."}
           </p>
         </div>
@@ -459,7 +465,7 @@ export function FinalizeFlow({
           >
             Continuar editando
           </Button>
-          <Button size="sm" onClick={onExit} disabled={isProcessing} className="w-full sm:w-auto">
+          <Button size="sm" onClick={onExit} disabled={isProcessing || isSavingCase} className="w-full sm:w-auto">
             Fechar
           </Button>
         </div>

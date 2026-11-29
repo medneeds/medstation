@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { useScribe, CommitStrategy } from '@elevenlabs/react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { retainedAudioParts } from '@/lib/consultationAudio';
 import { isLiveVoicePaused, isPermanentLiveError, markLiveVoiceUnavailable } from '@/lib/liveVoiceStatus';
 import {
   DIRECT_SEND_MAX_BYTES,
@@ -228,6 +229,7 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
   const [isStructuring, setIsStructuring] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [retainedAudio, setRetainedAudio] = useState<Blob[]>([]);
   const [reviewProgress, setReviewProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
   const [startTime, setStartTime] = useState<Date | null>(null);
   const [elapsedTime, setElapsedTime] = useState(0);
@@ -815,6 +817,9 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
       setElapsedTime(Math.round(duration));
       setStartTime(now);
 
+      const storedMime = file.type || directSendMime(file.name, file.type) || 'application/octet-stream';
+      setRetainedAudio([new File([file], file.name, { type: storedMime })]);
+
       if (failures > 0) toast.warning('Parte do áudio não pôde ser transcrita. Confira a transcrição antes de salvar.');
       if (!labeled.labeledAll) toast.info('Não deu para separar quem falou em todo o áudio. A transcrição aparece em texto contínuo.');
       return { ok: true, labeled: labeled.labeledAll };
@@ -838,6 +843,7 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     await flushBlockRecorder();
 
     const blocks = audioBlocksRef.current.slice();
+    setRetainedAudio((previous) => retainedAudioParts(previous, blocks));
     audioBlocksRef.current = [];
     stopMediaResources();
 
@@ -1169,6 +1175,7 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
   }, []);
 
   const reset = useCallback(() => {
+    setRetainedAudio([]);
     setSegments([]);
     setPartialTranscription('');
     setStructure(EMPTY_ANAMNESIS);
@@ -1246,6 +1253,7 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     isStructuring,
     isFinalizing,
     isImporting,
+    retainedAudio,
     reviewProgress,
     startTime,
     elapsedTime,

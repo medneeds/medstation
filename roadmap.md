@@ -1,5 +1,12 @@
 # Roadmap
 
+## Modo Escuta · guardar áudio
+- [x] Preservar gravações ao vivo e arquivos enviados ao salvar o caso, com acesso privado
+- [x] Permitir ouvir e baixar no histórico e no caso
+- [x] 14 testes; áudio fictício salvo, relido, reproduzido e baixado com sessão real; envio com dono diferente recusado e teste removido
+- [ ] Conferir o fluxo completo pela tela (bloqueado pelo código de confirmação do aparelho)
+- [ ] Publicar somente mediante solicitação
+
 ## Modo Operador
 - [x] Escopo e 4 pilares aprovados (documentos, exames, burocracia, encaminhamento)
 - [x] Menu lateral "Central de operações" com 3 subitens e barra de 13 ações

@@ -127,6 +127,13 @@
       "when": 1794755596095,
       "tag": "0017_studio_long_assistant_instructions",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795992085886,
+      "tag": "0018_private_consultation_audio",
+      "breakpoints": true
     }
   ]
 }

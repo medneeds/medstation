@@ -1,0 +1,4 @@
+ALTER TABLE public.cases ADD COLUMN IF NOT EXISTS consultation_audio_paths text[] NOT NULL DEFAULT '{}';
+CREATE POLICY "Consultation owner uploads audio" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'consultation-audio' AND (storage.foldername(name))[1] = (select auth.uid())::text AND EXISTS (SELECT 1 FROM public.cases c WHERE c.id::text = (storage.foldername(name))[2] AND c.user_id = (select auth.uid())));
+CREATE POLICY "Consultation owner reads audio" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'consultation-audio' AND (storage.foldername(name))[1] = (select auth.uid())::text AND EXISTS (SELECT 1 FROM public.cases c WHERE c.id::text = (storage.foldername(name))[2] AND c.user_id = (select auth.uid())));
+CREATE POLICY "Consultation owner deletes audio" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'consultation-audio' AND (storage.foldername(name))[1] = (select auth.uid())::text);
