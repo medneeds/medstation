@@ -60,7 +60,10 @@ describe("produção continua igual", () => {
     const result = resolveStripeEnvironment(production({ STRIPE_PRICE_MONTHLY: "price_teste0000000000" }));
     expect(result).toEqual({
       ok: true,
-      catalog: { monthlyPriceId: LIVE_MONTHLY, yearlyPriceId: LIVE_YEARLY, referralCoupon: LIVE_COUPON },
+      catalog: {
+        monthlyPriceId: LIVE_MONTHLY, yearlyPriceId: LIVE_YEARLY, referralCoupon: LIVE_COUPON,
+        unifiedProductId: "prod_V4jGKeBPH2hGYg", blackProductId: "prod_VXxBDmIzduPvt1",
+      },
     });
   });
 
@@ -92,23 +95,26 @@ describe("produção continua igual", () => {
 describe("fora de produção: Stripe", () => {
   it("sem catálogo de teste configurado não há checkout", () => {
     expect(resolveStripeEnvironment(staging())).toEqual({
-      ok: false, reason: "catalog_not_configured", missing: ["STRIPE_PRICE_MONTHLY"],
+      ok: false, reason: "catalog_not_configured", missing: ["STRIPE_PRICE_MONTHLY", "STRIPE_PRODUCT_ID"],
     });
   });
 
   it("recusa os IDs de preço do modo real, mesmo vindos por variável", () => {
     expect(resolveStripeCatalog(staging({ STRIPE_PRICE_MONTHLY: LIVE_MONTHLY })).ok).toBe(false);
-    const result = resolveStripeCatalog(staging({ STRIPE_PRICE_MONTHLY: "price_teste0000000000", STRIPE_PRICE_YEARLY: LIVE_YEARLY }));
+    const result = resolveStripeCatalog(staging({ STRIPE_PRICE_MONTHLY: "price_teste0000000000", STRIPE_PRICE_YEARLY: LIVE_YEARLY, STRIPE_PRODUCT_ID: "prod_SandboxCompleto01" }));
     expect(result).toEqual({ ok: false, reason: "catalog_not_configured", missing: ["STRIPE_PRICE_YEARLY"] });
   });
 
   it("com preço de teste funciona; o cupom de produção não é herdado", () => {
-    const result = resolveStripeEnvironment(staging({ STRIPE_PRICE_MONTHLY: "price_teste0000000000" }));
+    const result = resolveStripeEnvironment(staging({ STRIPE_PRICE_MONTHLY: "price_teste0000000000", STRIPE_PRODUCT_ID: "prod_SandboxCompleto01" }));
     expect(result).toEqual({
       ok: true,
-      catalog: { monthlyPriceId: "price_teste0000000000", yearlyPriceId: "one_time", referralCoupon: undefined },
+      catalog: {
+        monthlyPriceId: "price_teste0000000000", yearlyPriceId: "one_time", referralCoupon: undefined,
+        unifiedProductId: "prod_SandboxCompleto01", blackProductId: null,
+      },
     });
-    const withCoupon = resolveStripeCatalog(staging({ STRIPE_PRICE_MONTHLY: "price_teste0000000000", STRIPE_REFERRAL_COUPON: "CUPOM_TESTE" }));
+    const withCoupon = resolveStripeCatalog(staging({ STRIPE_PRICE_MONTHLY: "price_teste0000000000", STRIPE_PRODUCT_ID: "prod_SandboxCompleto01", STRIPE_REFERRAL_COUPON: "CUPOM_TESTE" }));
     expect(withCoupon.ok && withCoupon.catalog.referralCoupon).toBe("CUPOM_TESTE");
   });
 

@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { resolveReturnOrigin, resolveStripeEnvironment, type StripeCatalog } from "../_shared/deploy-environment.ts";
+import { referralCouponFor, resolveReturnOrigin, resolveStripeEnvironment, type StripeCatalog } from "../_shared/deploy-environment.ts";
 import {
   checkoutSubmitMessage,
   buildOneTimeLineItem,
@@ -15,6 +15,7 @@ import {
   oneTimePaymentMethodTypes,
   oneTimePriceIdFromEnv,
   resolveOneTimePlan,
+  withCatalogProduct,
 } from "../_shared/one-time-purchase.ts";
 import { monthlySubscriptionLineItem, pricingCohort } from "../_shared/pricing-schedule.ts";
 import { recordPurchaseAttempt } from "../_shared/purchase-attempts.ts";
@@ -88,7 +89,8 @@ serve(async (req) => {
           .eq("id", 1)
           .maybeSingle();
         const programActive = settings?.active !== false;
-        const referralCoupon = settings?.referred_stripe_coupon || stripeEnv.catalog.referralCoupon;
+        // Fora de produção o cupom do banco é ignorado: só o do Sandbox (STRIPE_REFERRAL_COUPON).
+        const referralCoupon = referralCouponFor(settings?.referred_stripe_coupon, stripeEnv.catalog, (key) => Deno.env.get(key));
 
         if (programActive) {
           const { data: pendingRef } = await supabaseClient
@@ -144,6 +146,15 @@ serve(async (req) => {
       );
     }
 
+    // Plano avulso sem produto neste ambiente (Black sem STRIPE_BLACK_PRODUCT_ID): recusa antes do Stripe.
+    const basePlan = getOneTimePlan(plan);
+    if (basePlan && !withCatalogProduct(basePlan, stripeEnv.catalog)) {
+      return new Response(
+        JSON.stringify({ error: "Checkout indisponível neste ambiente.", code: "ENVIRONMENT_NOT_CONFIGURED" }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     logStep("Unified plan resolved", { plan, coupon: Boolean(couponCode) });
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
@@ -189,7 +200,16 @@ serve(async (req) => {
     const fromBlackPage = body.entry === "black_page";
 
     const annual = isAnnualPlan(plan);
-    const oneTimePlan = resolveOneTimePlan(plan);
+    const resolvedPlan = resolveOneTimePlan(plan);
+    // Produto do catálogo deste ambiente (Sandbox fora de produção; o de sempre em produção).
+    const oneTimePlan = resolvedPlan ? withCatalogProduct(resolvedPlan, stripeEnv.catalog) : null;
+    if (resolvedPlan && !oneTimePlan) {
+      console.error("[CREATE-CHECKOUT] product not configured", { plan });
+      return new Response(
+        JSON.stringify({ error: "Checkout indisponível neste ambiente.", code: "ENVIRONMENT_NOT_CONFIGURED" }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
     // Oferta fechada não acumula cupom nem desconto de indicação.
     if (oneTimePlan?.offer) couponCode = undefined;
 
@@ -245,7 +265,7 @@ serve(async (req) => {
       : {
         customer: reusableCustomerId,
         customer_email: reusableCustomerId ? undefined : user.email,
-        line_items: [monthlySubscriptionLineItem(CURRENT_PRICES[plan])] as
+        line_items: [monthlySubscriptionLineItem(CURRENT_PRICES[plan], Date.now(), stripeEnv.catalog.unifiedProductId)] as
           Stripe.Checkout.SessionCreateParams.LineItem[],
         mode: "subscription",
         success_url: `${origin}/obrigado?success=true&plan=${plan}&session_id={CHECKOUT_SESSION_ID}`,

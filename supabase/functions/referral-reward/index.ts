@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { sendTemplateEmailWithLog } from "../_shared/transactional-email-templates/send-and-log.ts";
+import { referralRewardsEnabled } from "../_shared/deploy-environment.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,6 +43,14 @@ serve(async (req) => {
     if (!serviceKey || token !== serviceKey) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Fora de produção nenhuma indicação é recompensada: nada de crédito no Stripe,
+    // cortesia ou e-mail para o indicador (uma cópia do banco traria pessoas reais).
+    if (!referralRewardsEnabled((key) => Deno.env.get(key))) {
+      return new Response(JSON.stringify({ ok: false, reason: "outside_production" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

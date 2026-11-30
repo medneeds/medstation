@@ -145,6 +145,21 @@ export function resolveOneTimePlan(
   return { ...base };
 }
 
+/**
+ * Troca o produto do plano pelo do catálogo deste ambiente (deploy-environment.ts).
+ * Em produção o catálogo traz os mesmos IDs, então nada muda. A Black sem produto
+ * configurado devolve null: não é vendida neste ambiente.
+ */
+export function withCatalogProduct(
+  plan: OneTimePlan,
+  catalog: { unifiedProductId: string; blackProductId: string | null },
+): OneTimePlan | null {
+  if (plan.slug === BLACK_ANNUAL_PLAN_SLUG) {
+    return catalog.blackProductId ? { ...plan, productId: catalog.blackProductId } : null;
+  }
+  return { ...plan, productId: catalog.unifiedProductId };
+}
+
 /** Compra que não dá direito ao bônus Arsenal Med (ex.: Pix mensal). */
 export function planExcludesArsenalBonus(plan: string | undefined | null): boolean {
   const found = getOneTimePlan(plan);

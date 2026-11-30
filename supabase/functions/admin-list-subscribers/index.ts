@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { summarizeOneTime, type OneTimePurchaseRow } from "./one-time.ts";
+import { unifiedProductId } from "../_shared/deploy-environment.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,7 +34,9 @@ const PRODUCT_LABELS: Record<string, string> = {
   prod_UUfu9AzBtaGsCW: "Upgrade Modo Escuta (legado)",
 };
 
-const CURRENT_UNIFIED_PRODUCT_ID = "prod_V4jGKeBPH2hGYg";
+// Produção: o produto de sempre. Fora dela: o do Sandbox (STRIPE_PRODUCT_ID), com o mesmo rótulo.
+const CURRENT_UNIFIED_PRODUCT_ID = unifiedProductId((key) => Deno.env.get(key));
+PRODUCT_LABELS[CURRENT_UNIFIED_PRODUCT_ID] ??= PRODUCT_LABELS.prod_V4jGKeBPH2hGYg;
 const LEGACY_PRODUCT_IDS = new Set([
   "prod_V4BACwTTBf5tBk",
   "prod_UUfw2uz4UPwkco",
