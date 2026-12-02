@@ -92,7 +92,7 @@ export default function DashboardTrends() {
       const { data: session } = await supabase.auth.getSession();
       const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
       const res = await fetch(
-        `https://${projectId}.supabase.co/functions/v1/admin-trends?days=${days}`,
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-trends?days=${days}`,
         { headers: { Authorization: `Bearer ${session.session?.access_token ?? ""}` } },
       );
       if (!res.ok) throw new Error(`admin-trends ${res.status}`);

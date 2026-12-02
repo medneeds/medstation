@@ -111,7 +111,7 @@ export default function AdminReferrals() {
       const [{ data: s }, { data: refs }, metricsRes] = await Promise.all([
         supabase.from("referral_settings").select("*").eq("id", 1).maybeSingle(),
         supabase.from("referrals").select("*").order("created_at", { ascending: false }).limit(500),
-        fetch(`https://${projectId}.supabase.co/functions/v1/admin-metrics`, {
+        fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-metrics`, {
           headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
         }).then((r) => (r.ok ? r.json() : null)),
       ]);

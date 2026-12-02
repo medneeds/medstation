@@ -84,7 +84,7 @@ export default function AdminSupport() {
         .select("*")
         .order("last_message_at", { ascending: false })
         .limit(200),
-      fetch(`https://${projectId}.supabase.co/functions/v1/admin-metrics`, {
+      fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-metrics`, {
         headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
       }).then((r) => (r.ok ? r.json() : null)),
     ]);

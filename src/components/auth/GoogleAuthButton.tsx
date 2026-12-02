@@ -66,16 +66,19 @@ export function GoogleAuthButton({
     try {
       // O broker OAuth (Lovable Cloud Auth) só é baixado no primeiro clique,
       // mantendo o botão fora do caminho crítico da landing.
-      const { lovable } = await import("@/integrations/lovable/index");
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: redirectUri,
-        extraParams: {
-          prompt: "select_account",
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirectUri,
+          queryParams: {
+            prompt: "select_account",
+          },
         },
       });
 
-      if (result.error) {
-        const message = result.error.message ?? "Não foi possível continuar com o Google.";
+      if (error) {
+        const message = error.message ?? "Não foi possível continuar com o Google.";
         toast({
           title: "Erro ao entrar com Google",
           description: /popup|blocked/i.test(message)
@@ -87,8 +90,8 @@ export function GoogleAuthButton({
         return;
       }
 
-      if (result.redirected) return;
-      navigate(destination, { replace: true });
+      // supabase.auth.signInWithOAuth redireciona o navegador para o Google; nada a fazer aqui.
+      return;
     } catch (err) {
       console.error("Google sign-in error", err);
       toast({

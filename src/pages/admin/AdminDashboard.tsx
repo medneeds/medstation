@@ -44,7 +44,7 @@ interface KPIs {
 async function invokeAdmin<T>(name: string, query = ""): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
   const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
-  const url = `https://${projectId}.supabase.co/functions/v1/${name}${query}`;
+  const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${name}${query}`;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
   });
