@@ -15,7 +15,7 @@ serve(async (req) => {
   }
 
   const startTime = Date.now();
-  console.log('[CONSULTATION-TRANSCRIBE] Function started - Using OpenAI Whisper');
+  console.log('[CONSULTATION-TRANSCRIBE] Function started - ElevenLabs primary, OpenAI fallback');
 
   try {
     const { user } = await requirePlatformAccess(req);
@@ -24,13 +24,13 @@ serve(async (req) => {
     const { audio, mimeType: clientMimeType } = await req.json();
     if (!audio) throw new Error('Dados de áudio não fornecidos');
 
+    const elevenApiKey = Deno.env.get('ELEVENLABS_API_KEY');
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-    if (!openaiApiKey) {
-      console.error('[CONSULTATION-TRANSCRIBE] OPENAI_API_KEY not found');
+    if (!elevenApiKey && !openaiApiKey) {
+      console.error('[CONSULTATION-TRANSCRIBE] Nenhuma chave de transcrição configurada');
       throw new Error('Serviço de transcrição não configurado');
     }
 
-    console.log('[CONSULTATION-TRANSCRIBE] Processing audio with OpenAI Whisper...');
     console.log(`[CONSULTATION-TRANSCRIBE] Audio base64 length: ${audio.length}, mimeType: ${clientMimeType || 'not specified'}`);
 
     const getFileInfo = (mime: string | undefined): { extension: string; cleanMime: string } => {
@@ -50,63 +50,106 @@ serve(async (req) => {
     for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
     const audioSeconds = estimateAudioSecondsFromBytes(bytes.byteLength);
 
-    const audioFile = new File([bytes], `audio.${fileExtension}`, { type: mimeType });
-    const formData = new FormData();
-    formData.append('file', audioFile);
-    formData.append('model', 'whisper-1');
-    formData.append('language', 'pt');
-    formData.append('response_format', 'verbose_json');
-    formData.append('temperature', '0');
-    formData.append('prompt',
-      'Transcrição fiel de consulta médica em português brasileiro. ' +
-      'REGRA: transcreva APENAS o que foi dito. Se houver silêncio, não invente texto. ' +
-      'Termos médicos comuns: anamnese, queixa principal, história patológica pregressa, ' +
-      'hipótese diagnóstica, exame físico, ausculta, palpação, inspeção, percussão, ' +
-      'pressão arterial, frequência cardíaca, saturação, temperatura, hemograma, ' +
-      'glicemia, colesterol, creatinina, ureia, TGO, TGP, omeprazol, losartana, ' +
-      'metformina, sinvastatina, dipirona, paracetamol, amoxicilina, azitromicina, ' +
-      'pronto-socorro, Glasgow, SatO2, dispneia, síncope, precordialgia, dor torácica, ' +
-      'troponina, D-dímero, lactato, gasometria, ECG, tomografia, AAS, clopidogrel, ' +
-      'morfina, tramadol, ondansetrona, ceftriaxona, soro fisiológico, Ringer lactato.'
-    );
+    let transcription = '';
+    let usedModel = '';
+    let noSpeechProb = 0;
 
-    const sttStart = Date.now();
-    const whisperResponse = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${openaiApiKey}` },
-      body: formData,
-    });
-
-    if (!whisperResponse.ok) {
-      const errorText = await whisperResponse.text();
-      console.error('[CONSULTATION-TRANSCRIBE] Whisper API error:', whisperResponse.status, errorText);
-      void logAIUsage({
-        userId: user.id, assistant: 'consultorio', functionName: 'consultation-transcribe',
-        model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'error',
-      });
-      if (whisperResponse.status === 401) throw new Error('Chave de API inválida');
-      if (whisperResponse.status === 429) throw new Error('Limite de requisições excedido. Tente novamente em alguns segundos.');
-      throw new Error(`Erro na transcrição: ${whisperResponse.status}`);
+    // --- Primário: ElevenLabs scribe_v2 (créditos disponíveis) ---
+    if (elevenApiKey) {
+      const sttStart = Date.now();
+      try {
+        const fd = new FormData();
+        fd.append('file', new File([bytes], `audio.${fileExtension}`, { type: mimeType }));
+        fd.append('model_id', 'scribe_v2');
+        const resp = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
+          method: 'POST',
+          headers: { 'xi-api-key': elevenApiKey },
+          body: fd,
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          transcription = (data.text ?? '').trim();
+          usedModel = 'elevenlabs/scribe_v2';
+          void logAIUsage({
+            userId: user.id, assistant: 'consultorio', functionName: 'consultation-transcribe',
+            model: 'elevenlabs/scribe_v2', audioSeconds, latencyMs: Date.now() - sttStart, status: 'ok',
+          });
+        } else {
+          const err = await resp.text();
+          console.error('[CONSULTATION-TRANSCRIBE] ElevenLabs error, fallback OpenAI:', resp.status, err.slice(0, 200));
+          void logAIUsage({
+            userId: user.id, assistant: 'consultorio', functionName: 'consultation-transcribe',
+            model: 'elevenlabs/scribe_v2', audioSeconds, latencyMs: Date.now() - sttStart,
+            status: 'error', metadata: { error: err.slice(0, 200) },
+          });
+        }
+      } catch (e) {
+        console.error('[CONSULTATION-TRANSCRIBE] ElevenLabs threw, fallback OpenAI:', e);
+      }
     }
 
-    const whisperResult = await whisperResponse.json();
-    const transcription = whisperResult.text?.trim() || '';
-    void logAIUsage({
-      userId: user.id, assistant: 'consultorio', functionName: 'consultation-transcribe',
-      model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'ok',
-    });
+    // --- Fallback: OpenAI Whisper ---
+    if (!usedModel) {
+      if (!openaiApiKey) throw new Error('Serviço de transcrição não configurado');
+      const audioFile = new File([bytes], `audio.${fileExtension}`, { type: mimeType });
+      const formData = new FormData();
+      formData.append('file', audioFile);
+      formData.append('model', 'whisper-1');
+      formData.append('language', 'pt');
+      formData.append('response_format', 'verbose_json');
+      formData.append('temperature', '0');
+      formData.append('prompt',
+        'Transcrição fiel de consulta médica em português brasileiro. ' +
+        'REGRA: transcreva APENAS o que foi dito. Se houver silêncio, não invente texto. ' +
+        'Termos médicos comuns: anamnese, queixa principal, história patológica pregressa, ' +
+        'hipótese diagnóstica, exame físico, ausculta, palpação, inspeção, percussão, ' +
+        'pressão arterial, frequência cardíaca, saturação, temperatura, hemograma, ' +
+        'glicemia, colesterol, creatinina, ureia, TGO, TGP, omeprazol, losartana, ' +
+        'metformina, sinvastatina, dipirona, paracetamol, amoxicilina, azitromicina, ' +
+        'pronto-socorro, Glasgow, SatO2, dispneia, síncope, precordialgia, dor torácica, ' +
+        'troponina, D-dímero, lactato, gasometria, ECG, tomografia, AAS, clopidogrel, ' +
+        'morfina, tramadol, ondansetrona, ceftriaxona, soro fisiológico, Ringer lactato.'
+      );
 
-    const noSpeechProb = whisperResult.segments?.[0]?.no_speech_prob ?? 0;
+      const sttStart = Date.now();
+      const whisperResponse = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${openaiApiKey}` },
+        body: formData,
+      });
+
+      if (!whisperResponse.ok) {
+        const errorText = await whisperResponse.text();
+        console.error('[CONSULTATION-TRANSCRIBE] Whisper API error:', whisperResponse.status, errorText);
+        void logAIUsage({
+          userId: user.id, assistant: 'consultorio', functionName: 'consultation-transcribe',
+          model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'error',
+        });
+        if (whisperResponse.status === 401) throw new Error('Chave de API inválida');
+        if (whisperResponse.status === 429) throw new Error('Limite de requisições excedido. Tente novamente em alguns segundos.');
+        throw new Error(`Erro na transcrição: ${whisperResponse.status}`);
+      }
+
+      const whisperResult = await whisperResponse.json();
+      transcription = whisperResult.text?.trim() || '';
+      usedModel = 'whisper-1';
+      noSpeechProb = whisperResult.segments?.[0]?.no_speech_prob ?? 0;
+      void logAIUsage({
+        userId: user.id, assistant: 'consultorio', functionName: 'consultation-transcribe',
+        model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'ok',
+      });
+    }
+
     if (noSpeechProb > 0.7) {
       return new Response(
-        JSON.stringify({ text: '', processingTime: Date.now() - startTime, model: 'whisper-1', noSpeechProb }),
+        JSON.stringify({ text: '', processingTime: Date.now() - startTime, model: usedModel, noSpeechProb }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     const processingTime = Date.now() - startTime;
     return new Response(
-      JSON.stringify({ text: transcription, processingTime, model: 'whisper-1' }),
+      JSON.stringify({ text: transcription, processingTime, model: usedModel }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 

@@ -44,44 +44,82 @@ serve(async (req) => {
 
     console.log('Processando áudio de prescrição...');
 
+    const ELEVENLABS_API_KEY = Deno.env.get('ELEVENLABS_API_KEY');
     const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
     const OPENROUTER_API_KEY = Deno.env.get('OPENROUTER_API_KEY');
-    if (!OPENAI_API_KEY) throw new Error('OPENAI_API_KEY não configurada. Configure em Settings -> Secrets.');
+    if (!ELEVENLABS_API_KEY && !OPENAI_API_KEY) throw new Error('Serviço de transcrição não configurado');
     if (!OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY não configurada');
 
     const binaryAudio = processBase64Chunks(audio);
     const audioSeconds = estimateAudioSecondsFromBytes(binaryAudio.byteLength);
-    const formData = new FormData();
-    const blob = new Blob([binaryAudio], { type: 'audio/webm' });
-    formData.append('file', blob, 'prescription.webm');
-    formData.append('model', 'whisper-1');
-    formData.append('language', 'pt');
-    formData.append('response_format', 'json');
 
-    console.log('Transcrevendo áudio com Whisper...');
-    const sttStart = Date.now();
-    const transcriptionResponse = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${OPENAI_API_KEY}` },
-      body: formData,
-    });
+    let transcribedText = '';
 
-    if (!transcriptionResponse.ok) {
-      const error = await transcriptionResponse.text();
-      console.error('Erro na transcrição:', error);
-      void logAIUsage({
-        userId, assistant: 'prescriptus', functionName: 'transcribe-prescription',
-        model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'error',
-      });
-      throw new Error('Erro ao transcrever áudio. Verifique se a chave OPENAI_API_KEY está válida.');
+    // --- Primário: ElevenLabs scribe_v2 (créditos disponíveis) ---
+    if (ELEVENLABS_API_KEY) {
+      const sttStart = Date.now();
+      try {
+        const fd = new FormData();
+        fd.append('file', new Blob([binaryAudio], { type: 'audio/webm' }), 'prescription.webm');
+        fd.append('model_id', 'scribe_v2');
+        const resp = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
+          method: 'POST', headers: { 'xi-api-key': ELEVENLABS_API_KEY }, body: fd,
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          transcribedText = (data.text ?? '').trim();
+          void logAIUsage({
+            userId, assistant: 'prescriptus', functionName: 'transcribe-prescription',
+            model: 'elevenlabs/scribe_v2', audioSeconds, latencyMs: Date.now() - sttStart, status: 'ok',
+          });
+        } else {
+          const err = await resp.text();
+          console.error('ElevenLabs STT error, fallback OpenAI:', resp.status, err.slice(0, 200));
+          void logAIUsage({
+            userId, assistant: 'prescriptus', functionName: 'transcribe-prescription',
+            model: 'elevenlabs/scribe_v2', audioSeconds, latencyMs: Date.now() - sttStart,
+            status: 'error', metadata: { error: err.slice(0, 200) },
+          });
+        }
+      } catch (e) {
+        console.error('ElevenLabs STT threw, fallback OpenAI:', e);
+      }
     }
 
-    const transcription = await transcriptionResponse.json();
-    const transcribedText = transcription.text;
-    void logAIUsage({
-      userId, assistant: 'prescriptus', functionName: 'transcribe-prescription',
-      model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'ok',
-    });
+    // --- Fallback: OpenAI Whisper ---
+    if (!transcribedText && OPENAI_API_KEY) {
+      const formData = new FormData();
+      const blob = new Blob([binaryAudio], { type: 'audio/webm' });
+      formData.append('file', blob, 'prescription.webm');
+      formData.append('model', 'whisper-1');
+      formData.append('language', 'pt');
+      formData.append('response_format', 'json');
+
+      console.log('Transcrevendo áudio com Whisper (fallback)...');
+      const sttStart = Date.now();
+      const transcriptionResponse = await fetch('https://api.openai.com/v1/audio/transcriptions', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${OPENAI_API_KEY}` },
+        body: formData,
+      });
+
+      if (!transcriptionResponse.ok) {
+        const error = await transcriptionResponse.text();
+        console.error('Erro na transcrição:', error);
+        void logAIUsage({
+          userId, assistant: 'prescriptus', functionName: 'transcribe-prescription',
+          model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'error',
+        });
+        throw new Error('Erro ao transcrever áudio.');
+      }
+
+      const transcription = await transcriptionResponse.json();
+      transcribedText = transcription.text;
+      void logAIUsage({
+        userId, assistant: 'prescriptus', functionName: 'transcribe-prescription',
+        model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'ok',
+      });
+    }
 
     if (!transcribedText || transcribedText.trim().length === 0) {
       throw new Error('Não foi possível transcrever o áudio. Tente gravar novamente com melhor qualidade.');
