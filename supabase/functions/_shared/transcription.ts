@@ -3,8 +3,8 @@
 // que fica reservado para a legenda ao vivo. Sem dependências externas para
 // poder ser testado pelo vitest.
 
-export const GATEWAY_STT_MODEL = "openai/gpt-transcribe";
-export const GATEWAY_STT_URL = "https://ai.gateway.lovable.dev/v1/audio/transcriptions";
+export const GATEWAY_STT_MODEL = "gpt-4o-transcribe";
+export const GATEWAY_STT_URL = "https://api.openai.com/v1/audio/transcriptions";
 /** O endpoint aceita até 25 MiB por pedido; deixa folga para o envelope. */
 export const MAX_STT_BYTES = 24 * 1024 * 1024;
 
@@ -76,7 +76,7 @@ export async function transcribeWithGateway(
   form.append("response_format", "json");
   form.append("stream", "true");
   form.append("prompt", MEDICAL_STT_PROMPT);
-  form.append("languages", "pt");
+  form.append("language", "pt");
 
   let resp: Response;
   try {

@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { extractTextFromImage, OcrHttpError } from "../_shared/ocr.ts";
 
 const corsHeaders = {
@@ -18,7 +18,7 @@ serve(async (req) => {
   }
 
   try {
-    const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
+    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!lovableApiKey) {
       return new Response(JSON.stringify({ error: "AI gateway não configurado" }), {
         status: 500,

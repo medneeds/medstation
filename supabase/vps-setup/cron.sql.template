@@ -1,0 +1,8 @@
+-- Cron jobs do self-host (pg_cron). ATENÇÃO: substitua <SERVICE_ROLE_KEY> pela chave real na VPS.
+-- No ambiente de teste estão DESATIVADOS (active=false) p/ não disparar email/WhatsApp a usuários reais.
+-- job: boleto-reminders-hourly (schedule '17 * * * *', active f)
+select cron.schedule('boleto-reminders-hourly', '17 * * * *', ' select net.http_post(url:=''http://api-gw:8000/functions/v1/boleto-reminders'',headers:=''{"Content-Type":"application/json","Authorization":"Bearer <SERVICE_ROLE_KEY>"}''::jsonb,body:=''{}''::jsonb,timeout_milliseconds:=60000); ');
+-- job: black-recovery-reminders (schedule '17 * * * *', active f)
+select cron.schedule('black-recovery-reminders', '17 * * * *', ' select net.http_post(url:=''http://api-gw:8000/functions/v1/black-recovery-reminders'',headers:=''{"Content-Type":"application/json","Authorization":"Bearer <SERVICE_ROLE_KEY>"}''::jsonb,body:=''{}''::jsonb,timeout_milliseconds:=60000); ');
+-- job: whatsapp-recovery-run (schedule '23 * * * *', active f)
+select cron.schedule('whatsapp-recovery-run', '23 * * * *', ' select net.http_post(url:=''http://api-gw:8000/functions/v1/whatsapp-recovery-run'',headers:=''{"Content-Type":"application/json","Authorization":"Bearer <SERVICE_ROLE_KEY>"}''::jsonb,body:=''{}''::jsonb,timeout_milliseconds:=120000); ');

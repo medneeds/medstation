@@ -31,7 +31,9 @@ export function selectAgentModel({ agentType, directAHEMode, aheTemplate, operad
   // CODexus D.A.: CID e dias de afastamento vão para o atestado; mesma fidelidade.
   const codexusAfastamento = agentType === "codexus" && afastamentoMode === true;
   const strong = utiEvolucao || psf || agentType === "mediscuss" || operadorDocument || codexusAfastamento;
+  // OpenRouter não expõe a API /v1/responses: o modelo forte segue por
+  // chat/completions como o rápido (useResponsesApi sempre false).
   return strong
-    ? { model: STRONG_AGENT_MODEL, useResponsesApi: true }
+    ? { model: STRONG_AGENT_MODEL, useResponsesApi: false }
     : { model: FAST_AGENT_MODEL, useResponsesApi: false };
 }

@@ -2,7 +2,7 @@
 // Retorna KPIs globais, séries temporais e rankings, com filtros por período,
 // usuário, provider e assistente. Somente admin/support podem consultar.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

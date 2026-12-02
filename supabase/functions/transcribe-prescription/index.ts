@@ -45,9 +45,9 @@ serve(async (req) => {
     console.log('Processando áudio de prescrição...');
 
     const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    const OPENROUTER_API_KEY = Deno.env.get('OPENROUTER_API_KEY');
     if (!OPENAI_API_KEY) throw new Error('OPENAI_API_KEY não configurada. Configure em Settings -> Secrets.');
-    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY não configurada');
+    if (!OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY não configurada');
 
     const binaryAudio = processBase64Chunks(audio);
     const audioSeconds = estimateAudioSecondsFromBytes(binaryAudio.byteLength);
@@ -88,10 +88,10 @@ serve(async (req) => {
     }
 
     const extractionStart = Date.now();
-    const extractionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const extractionResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

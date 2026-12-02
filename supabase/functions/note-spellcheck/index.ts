@@ -41,7 +41,7 @@ serve(async (req) => {
     }
 
     const resp = await generateResponse({
-      model: "google/gemini-3-flash-preview",
+      model: "openai/gpt-6-astra",
       instructions: INSTRUCTIONS,
       input: text,
     });

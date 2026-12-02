@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveUserAccess, accessDeniedResponse } from "../_shared/access-control.ts";
 import { buildProfessorPrompt, isProfessorStyle, validateProfessorRequest } from "./professor.ts";
 import { MEDISCUSS_FIDELITY_RULES } from "./mediscuss.ts";
@@ -213,7 +213,7 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const lovableApiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY")!;
 
     // Verify user authentication
     const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey);
@@ -3131,13 +3131,13 @@ Regras:
     const startedAt = Date.now();
     const aiResponse = await fetch(
       useResponsesApi
-        ? "https://ai.gateway.lovable.dev/v1/responses"
-        : "https://ai.gateway.lovable.dev/v1/chat/completions",
+        ? "https://openrouter.ai/api/v1/chat/completions"
+        : "https://openrouter.ai/api/v1/chat/completions",
       {
       method: "POST",
       headers: {
         ...(useResponsesApi
-          ? { "Lovable-API-Key": lovableApiKey, "X-Lovable-AIG-SDK": "fetch" }
+          ? { Authorization: `Bearer ${lovableApiKey}` }
           : { Authorization: `Bearer ${lovableApiKey}` }),
         "Content-Type": "application/json",
       },

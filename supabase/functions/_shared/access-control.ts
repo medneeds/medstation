@@ -1,5 +1,5 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient, User } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { createClient, User } from "npm:@supabase/supabase-js@2.57.2";
 import { summarizeSubscriptions, type MinimalSubscription } from "./stripe-access.ts";
 import { collectCustomerIds } from "./payment-link.ts";
 

@@ -16,7 +16,7 @@ serve(async (req) => {
 
   try {
     const { user } = await requirePlatformAccess(req);
-    const lovableApiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY")!;
 
     const { file, fileName, mimeType } = await req.json();
 

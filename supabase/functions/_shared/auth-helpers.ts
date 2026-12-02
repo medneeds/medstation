@@ -1,7 +1,7 @@
 // Helpers de autenticação para edge functions Lovable-managed.
 // Extrai o user id do JWT Supabase enviado no header Authorization.
 // Retorna null quando não houver ou o token for inválido — não lança.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 export async function getUserIdFromAuth(req: Request): Promise<string | null> {
   try {

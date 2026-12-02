@@ -20,8 +20,8 @@ serve(async (req) => {
 
     if (!text) throw new Error('Nenhum texto fornecido');
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY não configurada');
+    const OPENROUTER_API_KEY = Deno.env.get('OPENROUTER_API_KEY');
+    if (!OPENROUTER_API_KEY) throw new Error('OPENROUTER_API_KEY não configurada');
 
     const systemPrompt = `Você é um assistente médico especializado em extrair informações de documentos médicos para criar casos clínicos estruturados.
 
@@ -34,10 +34,10 @@ Analise o documento e extraia as seguintes informações:
 Se alguma informação não estiver presente no documento, retorne null ou array vazio conforme apropriado.
 Extraia o máximo de informação relevante possível para o campo notes/descrição.`;
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

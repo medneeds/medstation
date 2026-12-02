@@ -32,9 +32,9 @@ serve(async (req) => {
       throw new Error('Transcrição não fornecida');
     }
 
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY não configurada');
+    const OPENROUTER_API_KEY = Deno.env.get('OPENROUTER_API_KEY');
+    if (!OPENROUTER_API_KEY) {
+      throw new Error('OPENROUTER_API_KEY não configurada');
     }
 
     if (typeof transcription === 'string' && transcription.length > 200_000) {
@@ -49,17 +49,15 @@ serve(async (req) => {
         + `\n\nDATA DE HOJE (Brasília): ${today}.`
         + (isAutoSpecialty ? '' : `\n\nESPECIALIDADE DO ATENDIMENTO: ${specialtyRaw}.`);
       const started = Date.now();
-      const dres = await fetch('https://ai.gateway.lovable.dev/v1/responses', {
+      const dres = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Lovable-API-Key': LOVABLE_API_KEY, 'X-Lovable-AIG-SDK': 'fetch', 'Content-Type': 'application/json' },
+        headers: { 'Authorization': `Bearer ${OPENROUTER_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: DOCUMENT_MODEL,
-          input: [
+          messages: [
             { role: 'system', content: system },
             { role: 'user', content: `Transcrição da consulta (Médico / Paciente / Acompanhante):\n\n${transcription}` },
           ],
-          reasoning: { effort: 'low' },
-          store: false,
         }),
       });
       if (!dres.ok) {
@@ -72,10 +70,10 @@ serve(async (req) => {
       const ddata = await dres.json();
       void logAIUsage({
         userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: DOCUMENT_MODEL,
-        inputTokens: ddata.usage?.input_tokens, outputTokens: ddata.usage?.output_tokens, totalTokens: ddata.usage?.total_tokens,
+        inputTokens: ddata.usage?.prompt_tokens, outputTokens: ddata.usage?.completion_tokens, totalTokens: ddata.usage?.total_tokens,
         latencyMs: Date.now() - started, status: 'ok',
       });
-      const document = cleanDocument(readResponsesText(ddata));
+      const document = cleanDocument(ddata.choices?.[0]?.message?.content ?? '');
       return new Response(JSON.stringify({ document, context: clinicalContext }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
@@ -87,9 +85,9 @@ serve(async (req) => {
       }
       const hint = typeof liveHint === 'string' && liveHint.trim() ? liveHint.slice(0, 40_000) : '';
       const started = Date.now();
-      const lres = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      const lres = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${LOVABLE_API_KEY}`, 'Content-Type': 'application/json' },
+        headers: { 'Authorization': `Bearer ${OPENROUTER_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: 'google/gemini-3-flash-preview',
           messages: [
@@ -118,17 +116,15 @@ serve(async (req) => {
       const system = prescriptionPromptFor(clinicalContext) + `\n\nDATA DE HOJE (Brasília): ${today}.`
         + (isAutoSpecialty ? '' : `\n\nESPECIALIDADE DO ATENDIMENTO: ${specialtyRaw}.`);
       const started = Date.now();
-      const pres = await fetch('https://ai.gateway.lovable.dev/v1/responses', {
+      const pres = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
-        headers: { 'Lovable-API-Key': LOVABLE_API_KEY, 'X-Lovable-AIG-SDK': 'fetch', 'Content-Type': 'application/json' },
+        headers: { 'Authorization': `Bearer ${OPENROUTER_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: DOCUMENT_MODEL,
-          input: [
+          messages: [
             { role: 'system', content: system },
             { role: 'user', content: `Transcrição da consulta (Médico / Paciente / Acompanhante):\n\n${transcription}` },
           ],
-          reasoning: { effort: 'low' },
-          store: false,
         }),
       });
       if (!pres.ok) {
@@ -141,10 +137,10 @@ serve(async (req) => {
       const pdata = await pres.json();
       void logAIUsage({
         userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: DOCUMENT_MODEL,
-        inputTokens: pdata.usage?.input_tokens, outputTokens: pdata.usage?.output_tokens, totalTokens: pdata.usage?.total_tokens,
+        inputTokens: pdata.usage?.prompt_tokens, outputTokens: pdata.usage?.completion_tokens, totalTokens: pdata.usage?.total_tokens,
         latencyMs: Date.now() - started, status: 'ok',
       });
-      const prescription = cleanPrescription(readResponsesText(pdata));
+      const prescription = cleanPrescription(pdata.choices?.[0]?.message?.content ?? '');
       return new Response(JSON.stringify({ prescription, context: clinicalContext }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
@@ -174,10 +170,10 @@ PENDÊNCIAS E ALERTAS
 PRÓXIMOS PASSOS
 - conduta e seguimento mencionados; se não houver, escreva "Não registrado na consulta"`;
 
-      const sres = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      const sres = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -253,10 +249,10 @@ SEÇÕES PARA ESTRUTURAR:
 - plan: Conduta proposta (se mencionada)
 - detectedSpecialty: Especialidade médica do atendimento (nome curto em português)${specialtyBlock}${liveContextHint(clinicalContext)}`;
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

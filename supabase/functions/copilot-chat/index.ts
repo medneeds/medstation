@@ -3,7 +3,7 @@
 // (viram botões no app). Preços entram na hora a partir do calendário de preços.
 // Não guarda as conversas; CPF, CNS, telefone e e-mail são retirados antes da IA.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { getUserIdFromAuth } from "../_shared/auth-helpers.ts";
 import { findExtractionMatch, logSecurityEvent } from "../_shared/prompt-shield.ts";
@@ -24,8 +24,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-2.5-flash";
+const GATEWAY_URL = "https://openrouter.ai/api/v1/chat/completions";
+const MODEL = "google/gemini-3-flash-preview";
 const AI_TIMEOUT_MS = 25_000;
 /** Perguntas por usuário por hora — segura o custo de IA sem atrapalhar o uso normal. */
 const RATE_LIMIT = 30;
@@ -142,9 +142,9 @@ serve(async (req) => {
       { role: "user", content: redactCopilotText(message) },
     ];
 
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
+    const apiKey = Deno.env.get("OPENROUTER_API_KEY");
     if (!apiKey) {
-      console.error("[copilot-chat] LOVABLE_API_KEY não configurada");
+      console.error("[copilot-chat] OPENROUTER_API_KEY não configurada");
       return json({ error: UNAVAILABLE }, 503);
     }
 

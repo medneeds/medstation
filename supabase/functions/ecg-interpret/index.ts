@@ -3,7 +3,7 @@
 // a imagem ORIGINAL do traçado chega ao modelo via image_url (nunca OCR).
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { requirePlatformAccess, accessDeniedResponse, type AccessResolution } from "../_shared/access-control.ts";
 import { logAIUsage, teeStreamWithUsage } from "../_shared/ai-logger.ts";
 import {
@@ -59,10 +59,10 @@ serve(async (req) => {
   const startedAt = Date.now();
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
 
   if (!supabaseUrl || !serviceKey) return json({ error: "Configuração do servidor incompleta" }, 500);
-  if (!LOVABLE_API_KEY) return json({ error: "LOVABLE_API_KEY não configurada" }, 500);
+  if (!OPENROUTER_API_KEY) return json({ error: "OPENROUTER_API_KEY não configurada" }, 500);
 
   // 1) Autenticação + acesso à plataforma ANTES de qualquer custo de IA
   let userId: string;
@@ -218,9 +218,9 @@ serve(async (req) => {
 
   let upstream: Response;
   try {
-    upstream = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: ECG_MODEL,
         messages: gatewayMessages,

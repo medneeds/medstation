@@ -1,6 +1,6 @@
 // Logger central para uso de IA — grava em ai_usage_logs via service_role.
 // Não deve lançar erros que quebrem a resposta ao usuário.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   estimateCostUSD,
   estimateSTTCostUSD,

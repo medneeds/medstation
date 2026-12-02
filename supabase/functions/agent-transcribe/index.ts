@@ -42,7 +42,7 @@ serve(async (req) => {
     const assistant = typeof context === "string" ? context.slice(0, 40) : "agent";
 
     // 1) IA da plataforma
-    const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+    const lovableKey = Deno.env.get("OPENAI_API_KEY");
     let gatewayFailure: { status: number; message: string } | null = null;
     if (lovableKey) {
       const sttStart = Date.now();

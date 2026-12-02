@@ -2,7 +2,7 @@
 // Isso é o que viabiliza a fila de recuperação (checkout abandonado / expirado).
 // Nunca concede acesso: a linha nasce como pending/started.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { normalizePaymentMethod, type OneTimePlan } from "./one-time-purchase.ts";
 
 function serviceClient() {
