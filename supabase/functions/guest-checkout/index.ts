@@ -4,6 +4,7 @@ import {
   checkoutSubmitMessage,
   buildOneTimeLineItem,
   BLACK_ANNUAL_PLAN_SLUG,
+  BLACK_REOPEN_PLAN_SLUG,
   getOneTimePlan,
   isAnnualPlan,
   isAsyncMethodUnavailableError,
@@ -18,6 +19,14 @@ import { monthlySubscriptionLineItem, pricingCohort } from "../_shared/pricing-s
 import { recordPurchaseAttempt } from "../_shared/purchase-attempts.ts";
 import { allowsPurchaseWithActiveSubscription } from "../_shared/annual-switch.ts";
 import { trackingMetadata, utmMetadata } from "../_shared/meta-capi.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import {
+  checkoutExpiresAtForPass,
+  isOfferPassTokenShape,
+  offerPassRefusal,
+  offerPassStatus,
+  type OfferPassRow,
+} from "../_shared/offer-pass.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,7 +43,32 @@ const CURRENT_PRICES: Record<string, string> = {
   pro_completo_yearly: "price_1U4ZoTACiwQRloW4f30FmEPb",
   [MONTHLY_PIX_PLAN_SLUG]: "one_time",
   [BLACK_ANNUAL_PLAN_SLUG]: "one_time",
+  [BLACK_REOPEN_PLAN_SLUG]: "one_time",
 };
+
+function serviceClient() {
+  return createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false } },
+  );
+}
+
+type PassCheck = { ok: true; pass: OfferPassRow & { id: string } } | { ok: false; message: string };
+
+/** Black reaberta: o link precisa existir, estar no prazo; o e-mail vem do próprio link. */
+async function checkOfferPass(token: unknown): Promise<PassCheck> {
+  if (!isOfferPassTokenShape(token)) return { ok: false, message: offerPassRefusal("not_found") };
+  const { data } = await serviceClient()
+    .from("offer_passes")
+    .select("id, token, email, expires_at, revoked_at, used_at")
+    .eq("token", token)
+    .maybeSingle();
+  if (!data) return { ok: false, message: offerPassRefusal("not_found") };
+  const status = offerPassStatus(data as OfferPassRow);
+  if (status !== "valid") return { ok: false, message: offerPassRefusal(status) };
+  return { ok: true, pass: data as OfferPassRow & { id: string } };
+}
 
 
 serve(async (req) => {
@@ -44,7 +78,7 @@ serve(async (req) => {
     logStep("Function started");
 
     const body = await req.json().catch(() => ({}));
-    const email = body.email?.trim().toLowerCase();
+    let email: string | undefined = body.email?.trim().toLowerCase();
     const billingPeriod = body.billingPeriod || "monthly";
     let couponCode: string | undefined = body.couponCode?.trim();
     const requestedPlan: string | undefined = body.plan;
@@ -60,6 +94,21 @@ serve(async (req) => {
       );
     }
 
+    // Black reaberta: só com link individual válido; o e-mail é sempre o do link.
+    let offerPass: (OfferPassRow & { id: string }) | null = null;
+    if (plan === BLACK_REOPEN_PLAN_SLUG) {
+      const check = await checkOfferPass(body.offerPass);
+      if (!check.ok) {
+        return new Response(
+          JSON.stringify({ error: check.message, code: "OFFER_PASS_INVALID" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      offerPass = check.pass;
+      email = check.pass.email;
+    }
+    const planOptions = { offerPassValid: offerPass !== null };
+
     // Black MedStation: só dentro da janela de novembro (horário de Brasília).
     if (plan === BLACK_ANNUAL_PLAN_SLUG && !isOfferedOneTimePlan(plan)) {
       return new Response(
@@ -72,7 +121,7 @@ serve(async (req) => {
     }
 
     // Pix retirado das opções: o plano Pix mensal não é mais vendido.
-    if (getOneTimePlan(plan) && !isOfferedOneTimePlan(plan)) {
+    if (getOneTimePlan(plan) && resolveOneTimePlan(plan, Date.now(), planOptions)?.offered !== true) {
       return new Response(
         JSON.stringify({
           error: "O pagamento via Pix não está mais disponível. Assine no cartão ou escolha o plano anual no cartão ou boleto.",
@@ -94,7 +143,7 @@ serve(async (req) => {
     let reusableCustomerId: string | undefined;
     // Anual à vista (comum ou Black) pode ser comprado por quem já tem o mensal:
     // o webhook encerra o mensal no fim do período pago, sem cobrança dupla.
-    const allowWithActiveSub = allowsPurchaseWithActiveSubscription(resolveOneTimePlan(plan)?.accessPeriod);
+    const allowWithActiveSub = allowsPurchaseWithActiveSubscription(resolveOneTimePlan(plan, Date.now(), planOptions)?.accessPeriod);
     let replacesSubscription: string | undefined;
 
     for (const customer of customers.data) {
@@ -126,7 +175,7 @@ serve(async (req) => {
     // Compra iniciada na página da Black (planos alternativos): volta para lá se desistir.
     const fromBlackPage = body.entry === "black_page";
     const annual = isAnnualPlan(plan);
-    const oneTimePlan = resolveOneTimePlan(plan);
+    const oneTimePlan = resolveOneTimePlan(plan, Date.now(), planOptions);
     // Oferta fechada não acumula cupom nem desconto de indicação.
     if (oneTimePlan?.offer) couponCode = undefined;
 
@@ -152,6 +201,7 @@ serve(async (req) => {
         access_period: oneTimePlan.accessPeriod,
         access_days: String(oneTimePlan.accessDays),
         ...(oneTimePlan.offer ? { offer: oneTimePlan.offer } : {}),
+        ...(offerPass ? { offer_pass_id: offerPass.id } : {}),
         ...(replacesSubscription ? { replaces_subscription: replacesSubscription } : {}),
       }
       : baseMetadata;
@@ -176,8 +226,11 @@ serve(async (req) => {
         metadata: oneTimeMetadata,
         payment_intent_data: { metadata: oneTimeMetadata },
         // Quem desiste ganha um link para retomar o mesmo pagamento (painel Black).
-        expires_at: Math.floor(Date.now() / 1000) + 3 * 3600,
-        after_expiration: { recovery: { enabled: true } },
+        // Na Black reaberta a sessão acompanha o prazo do link e não tem
+        // recuperação: o link de retomada do Stripe furaria o prazo.
+        ...(offerPass
+          ? { expires_at: checkoutExpiresAtForPass(offerPass.expires_at) }
+          : { expires_at: Math.floor(Date.now() / 1000) + 3 * 3600, after_expiration: { recovery: { enabled: true } } }),
       }
       : {
         customer: reusableCustomerId,
@@ -243,6 +296,14 @@ serve(async (req) => {
         stripeCustomerId: reusableCustomerId ?? null,
         metadata: oneTimeMetadata,
       });
+    }
+
+    if (offerPass) {
+      // Registro para o painel: última sessão aberta por este link.
+      await serviceClient().from("offer_passes")
+        .update({ checkout_session_id: session.id, last_checkout_at: new Date().toISOString() })
+        .eq("id", offerPass.id)
+        .then(({ error }) => { if (error) logStep("OFFER_PASS_UPDATE_FAILED", { message: error.message }); });
     }
 
 

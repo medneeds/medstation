@@ -28,3 +28,4 @@
 - Studio uses owner-only studio_* tables; drafts unsaved, AI via studio-chat, pure prompt coaching.
 - Modo Escuta retains original audio parts privately with cases, never concatenating containers.
 - Session safety shares idle activity across tabs, signs out locally, and verifies identity before onboarding writes to prevent stale-session failures.
+- Black reaberta (12/12/2026) sells only through an individual link: admin-offer-pass creates an offer_passes row (one e-mail, 24 h by default, max 72 h, audit_log), /oferta/:token shows a countdown from offer-pass (server time, masked e-mail) and guest-checkout accepts plan black_reaberta_2026 only with a valid pass, always charging the pass e-mail, card only, no Arsenal Med, Stripe session capped to the pass deadline and without recovery links; rules are pure in supabase/functions/_shared/offer-pass.ts, so the countdown is the same deadline the server enforces.

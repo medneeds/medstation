@@ -89,6 +89,7 @@ const AdminInternos = lazy(() => import("./pages/admin/AdminInternos"));
 const AdminWhatsappRecovery = lazy(() => import("./pages/admin/AdminWhatsappRecovery"));
 const Internos = lazy(() => import("./pages/Internos"));
 const Black = lazy(() => import("./pages/Black"));
+const OfertaReaberta = lazy(() => import("./pages/OfertaReaberta"));
 const Indicar = lazy(() => import("./pages/Indicar"));
 const ReferralRedirect = lazy(() => import("./pages/ReferralRedirect"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -130,6 +131,7 @@ const App = () => (
             <Route path="/" element={<HomeEntry />} />
             <Route path="/internos" element={<Internos />} />
             <Route path="/black" element={<Black />} />
+            <Route path="/oferta/:token" element={<OfertaReaberta />} />
             <Route path="/landing" element={<Navigate to="/" replace />} />
             <Route path="/tour" element={<Navigate to="/" replace />} />
             <Route path="/comecar" element={<BlackOnlyGate><Comecar /></BlackOnlyGate>} />

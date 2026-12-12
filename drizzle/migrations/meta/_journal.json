@@ -134,6 +134,13 @@
       "when": 1795992085886,
       "tag": "0018_private_consultation_audio",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797080000000,
+      "tag": "0019_offer_passes",
+      "breakpoints": true
     }
   ]
 }
