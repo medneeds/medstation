@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Copy, ExternalLink, Loader2, MessageCircle, RefreshCw } from "lucide-react";
 import { blackStatus } from "@/lib/pricingSchedule";
 import { whatsappLink, blackWhatsappMessage, type BlackContactKind } from "@/lib/blackAdmin";
+import { OfferPassPanel } from "@/components/admin/OfferPassPanel";
 
 type Dashboard = {
   offer: { startsAt: string; endsAt: string };
@@ -182,6 +183,8 @@ export default function AdminBlack() {
           Atualizar
         </Button>
       </div>
+
+      <OfferPassPanel />
 
       {error && <Card className="border-destructive/50 p-4 text-sm text-destructive">{error}</Card>}
       {loading && !data && (

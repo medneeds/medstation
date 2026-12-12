@@ -124,3 +124,9 @@ verify_jwt = false
 
 [functions.admin-whatsapp-recovery]
 verify_jwt = false
+
+[functions.offer-pass]
+verify_jwt = false
+
+[functions.admin-offer-pass]
+verify_jwt = false

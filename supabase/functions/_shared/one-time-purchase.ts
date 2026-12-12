@@ -26,10 +26,13 @@ export type RecoveryStatus = "not_needed" | "eligible" | "contacted" | "recovere
 export const ANNUAL_PLAN_SLUG = "pro_completo_yearly";
 export const MONTHLY_PIX_PLAN_SLUG = "pix_monthly_30d";
 export const BLACK_ANNUAL_PLAN_SLUG = BLACK_OFFER.slug;
+/** Black reaberta por link individual de 24 h (Artur, 12/12/2026): ver offer-pass.ts. */
+export const BLACK_REOPEN_PLAN_SLUG = "black_reaberta_2026";
 
 export const ANNUAL_PURPOSE = "annual_one_time_access";
 export const MONTHLY_PIX_PURPOSE = "monthly_pix_one_time_access";
 export const BLACK_ANNUAL_PURPOSE = "black_annual_one_time_access";
+export const BLACK_REOPEN_PURPOSE = "black_reopen_annual_one_time_access";
 
 export const ANNUAL_PRODUCT_ID = "prod_V4jGKeBPH2hGYg";
 /** Produto próprio da Black no catálogo do Stripe (separa vendas e relatórios). */
@@ -98,6 +101,25 @@ export const ONE_TIME_PLANS: Record<string, OneTimePlan> = {
     includesArsenalBonus: true,
     offer: "black_2026",
   },
+  [BLACK_REOPEN_PLAN_SLUG]: {
+    slug: BLACK_REOPEN_PLAN_SLUG,
+    purpose: BLACK_REOPEN_PURPOSE,
+    amountCents: BLACK_OFFER.amountCents,
+    currency: ONE_TIME_CURRENCY,
+    productId: BLACK_PRODUCT_ID,
+    category: "annual_one_time",
+    accessPeriod: "annual_12m",
+    accessDays: 365,
+    allowCardFallback: true,
+    // Só com um link individual válido (offer_passes): ver resolveOneTimePlan.
+    offered: false,
+    paymentMethodTypes: ["card"],
+    priceEnvVar: "",
+    label: "MedStation Completo — 12 meses (Black reaberta)",
+    // Decisão do Artur (12/12/2026): a reabertura é sem o bônus Arsenal Med.
+    includesArsenalBonus: false,
+    offer: BLACK_REOPEN_PLAN_SLUG,
+  },
   [MONTHLY_PIX_PLAN_SLUG]: {
     slug: MONTHLY_PIX_PLAN_SLUG,
     purpose: MONTHLY_PIX_PURPOSE,
@@ -133,6 +155,7 @@ export function getOneTimePlan(plan: string | undefined | null): OneTimePlan | n
 export function resolveOneTimePlan(
   plan: string | undefined | null,
   now: Date | number = Date.now(),
+  options: { offerPassValid?: boolean } = {},
 ): OneTimePlan | null {
   const base = getOneTimePlan(plan);
   if (!base) return null;
@@ -141,6 +164,10 @@ export function resolveOneTimePlan(
   }
   if (base.slug === BLACK_ANNUAL_PLAN_SLUG) {
     return { ...base, offered: isBlackActive(now) };
+  }
+  if (base.slug === BLACK_REOPEN_PLAN_SLUG) {
+    // O checkout confere o link (prazo, revogação, e-mail) antes de passar true.
+    return { ...base, offered: options.offerPassValid === true };
   }
   return { ...base };
 }
@@ -363,6 +390,9 @@ export function checkoutSubmitMessage(plan: OneTimePlan | null | undefined): str
   if (!plan) return `Assinatura mensal com ${assistants}. Cancele quando quiser. ${guarantee}`;
   if (plan.slug === BLACK_ANNUAL_PLAN_SLUG) {
     return `Black MedStation: 12 meses de ${assistants} + o e-book Arsenal Med, em pagamento único e sem renovação automática. ${guarantee}`;
+  }
+  if (plan.slug === BLACK_REOPEN_PLAN_SLUG) {
+    return `Black MedStation reaberta: 12 meses de ${assistants}, em pagamento único e sem renovação automática. ${guarantee}`;
   }
   if (plan.category === "annual_one_time") {
     const bonus = plan.includesArsenalBonus ? " Inclui o bônus Arsenal Med." : "";
