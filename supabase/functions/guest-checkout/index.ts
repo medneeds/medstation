@@ -19,7 +19,7 @@ import { monthlySubscriptionLineItem, pricingCohort } from "../_shared/pricing-s
 import { recordPurchaseAttempt } from "../_shared/purchase-attempts.ts";
 import { allowsPurchaseWithActiveSubscription } from "../_shared/annual-switch.ts";
 import { trackingMetadata, utmMetadata } from "../_shared/meta-capi.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import {
   checkoutExpiresAtForPass,
   isOfferPassTokenShape,

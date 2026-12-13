@@ -1,7 +1,7 @@
 // Admin: gera, lista e revoga links individuais da Black reaberta.
 // Cada ação fica no audit_log. Regras em ../_shared/offer-pass.ts.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import {
   clampOfferHours,
   generateOfferPassToken,

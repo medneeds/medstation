@@ -2,7 +2,7 @@
 // A página /oferta/:token usa o prazo e a hora do servidor para o cronômetro;
 // o e-mail sai mascarado. Regras em ../_shared/offer-pass.ts.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { isOfferPassTokenShape, maskOfferEmail, offerPassStatus, type OfferPassRow } from "../_shared/offer-pass.ts";
 import { BLACK_REOPEN_PLAN_SLUG, getOneTimePlan } from "../_shared/one-time-purchase.ts";
 import { currentPriceCents } from "../_shared/pricing-schedule.ts";
