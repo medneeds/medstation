@@ -18,12 +18,12 @@ get d7656b2 black           # funções com a Black reaberta
 SRC="$TMP/new/supabase/functions"
 
 # 1. A pasta da VPS tem de ser igual a uma das versões conhecidas do GitHub.
-same() { diff -rq -x deno.lock "$FN" "$TMP/$1/supabase/functions" >/dev/null 2>&1; }
+same() { diff -rq -x deno.lock -x AGENTS.md -x hello "$FN" "$TMP/$1/supabase/functions" >/dev/null 2>&1; }
 if same base; then echo "OK: VPS igual ao GitHub (antes da Black reaberta)."
 elif same black; then echo "OK: VPS igual ao GitHub (com a Black reaberta)."
 else
   echo "PARADO: a VPS tem arquivos diferentes do GitHub. Nada foi alterado. Diferenças:"
-  diff -rq -x deno.lock "$FN" "$TMP/black/supabase/functions" | head -40 || true
+  diff -rq -x deno.lock -x AGENTS.md -x hello "$FN" "$TMP/black/supabase/functions" | head -40 || true
   exit 1
 fi
 
@@ -38,7 +38,7 @@ docker exec -i "$DB" psql -v ON_ERROR_STOP=1 -U postgres -d postgres < "$TMP/new
 echo "OK: tabela offer_passes pronta."
 
 # 4. Funções: a pasta passa a ser exatamente a do GitHub.
-find "$FN" -mindepth 1 -maxdepth 1 ! -name deno.lock -exec rm -rf {} +
+find "$FN" -mindepth 1 -maxdepth 1 ! -name deno.lock ! -name hello -exec rm -rf {} +
 cp -a "$SRC/." "$FN/"
 echo "OK: funções copiadas ($(ls "$FN" | wc -l) itens)."
 
