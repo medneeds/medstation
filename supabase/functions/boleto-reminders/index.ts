@@ -2,7 +2,7 @@
 // boleto que aquela pessoa gerou: um no dia seguinte e outro no último dia.
 // Idempotente por compra + etapa; nunca concede acesso (isso é do webhook).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "../_shared/cors.ts";
 import { sendTemplateEmailWithLog } from "../_shared/transactional-email-templates/send-and-log.ts";
 import { boletoReminderStage } from "../_shared/boleto-reminder.ts";
 

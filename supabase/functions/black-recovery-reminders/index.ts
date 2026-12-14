@@ -4,7 +4,7 @@
 // reserva o envio em black_recovery_emails (único por e-mail + etapa) e envia.
 // Nunca concede acesso nem altera compras.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "../_shared/cors.ts";
 import { sendTemplateEmailWithLog } from "../_shared/transactional-email-templates/send-and-log.ts";
 import { BLACK_OFFER, isBlackActive } from "../_shared/pricing-schedule.ts";
 import {
