@@ -139,21 +139,20 @@ export default function Privacidade() {
       </p>
       <ul>
         <li>
-          <strong>Hospedagem e banco de dados:</strong> Lovable Cloud (infraestrutura Supabase).
+          <strong>Hospedagem e banco de dados:</strong> servidor próprio contratado na Hostinger, com banco de dados Supabase operado pela MedNeeds.
         </li>
         <li>
-          <strong>Inteligência artificial:</strong> o conteúdo que você envia aos assistentes passa pelo gateway de
-          IA da Lovable e é processado por modelos de terceiros, como Google (Gemini) e OpenAI, para gerar a
-          resposta.
+          <strong>Inteligência artificial:</strong> o conteúdo que você envia aos assistentes passa pelo OpenRouter e é
+          processado por modelos de terceiros, como Google (Gemini), OpenAI e Anthropic, para gerar a resposta.
         </li>
         <li>
-          <strong>Transcrição de voz:</strong> ElevenLabs, OpenAI e o serviço de transcrição da Lovable.
+          <strong>Transcrição de voz:</strong> ElevenLabs e OpenAI.
         </li>
         <li>
           <strong>Pagamentos:</strong> Stripe.
         </li>
         <li>
-          <strong>E-mails transacionais:</strong> serviço de e-mail da Lovable.
+          <strong>E-mails transacionais:</strong> Resend.
         </li>
         <li>
           <strong>Somente com seu consentimento:</strong> PostHog (análise de uso, servidores nos Estados

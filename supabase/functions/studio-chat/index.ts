@@ -1,12 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import {
-  generateChatCompletion,
-  generateMessage,
-  generateResponse,
-  GatewayError,
-  PaymentRequiredError,
-  RateLimitError,
-} from "npm:@lovable.dev/ai-gateway@0.1.11";
+import { MissingOpenRouterKeyError, OpenRouterError, openRouterText } from "../_shared/openrouter.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import { isStudioModel, MAX_STUDIO_CHARS, MAX_STUDIO_MESSAGES, MAX_STUDIO_SYSTEM_CHARS, STUDIO_MODELS } from "./models.ts";
 
@@ -22,13 +15,6 @@ Não invente dados clínicos, exames, doses ou referências. Se faltar informaç
 Não use títulos com # nem negrito/itálico com asteriscos; use títulos em MAIÚSCULAS, linhas em branco e marcadores.`;
 
 type Msg = { role: "user" | "assistant"; content: string };
-
-function responsesText(resp: unknown): string {
-  const r = resp as { output_text?: string; output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }> };
-  if (typeof r.output_text === "string") return r.output_text;
-  return (r.output ?? []).filter((o) => o.type === "message").flatMap((o) => o.content ?? [])
-    .filter((c) => c.type === "output_text" && typeof c.text === "string").map((c) => c.text).join("");
-}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -48,22 +34,12 @@ serve(async (req) => {
     const system = custom ? `${BASE}\n\nINSTRUÇÕES DO ASSISTENTE PERSONALIZADO DO MÉDICO:\n${custom}` : BASE;
 
     const surface = STUDIO_MODELS.find((m) => m.id === model)!.surface;
-    let text = "";
-    if (model === "openai/gpt-6-astra") {
-      const resp = await generateResponse({
-        model,
-        instructions: system,
-        input: messages.map((m) => ({ role: m.role, content: m.content })),
-      });
-      text = responsesText(resp);
-    } else if (model === "anthropic/claude-sonnet-5") {
-      const resp = await generateMessage({ model, system, max_tokens: 16000, messages });
-      text = ((resp as any).content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
-    } else {
-      const resp = await generateChatCompletion({ model, messages: [{ role: "system", content: system }, ...messages] });
-      const c = (resp as any).choices?.[0]?.message?.content;
-      text = typeof c === "string" ? c : "";
-    }
+    // Todos os modelos do Studio vão pelo OpenRouter (chat/completions). Se o escolhido
+    // falhar por saldo/limite, o cliente tenta uma vez o modelo rápido.
+    const { text } = await openRouterText(
+      { model, messages: [{ role: "system", content: system }, ...messages], max_tokens: 16000 },
+      { label: "studio-chat" },
+    );
     if (!text.trim()) return json({ error: "A IA não devolveu resposta. Tente de novo." }, 502);
     return json({ text, model, surface });
   } catch (error) {
@@ -71,11 +47,15 @@ serve(async (req) => {
       return accessDeniedResponse((error as Error & { access?: any }).access);
     }
     if (error instanceof Error && error.message === "UNAUTHENTICATED") return json({ error: "Não autorizado" }, 401);
-    if (error instanceof RateLimitError) return json({ error: "Muitas mensagens seguidas. Aguarde alguns segundos." }, 429);
-    if (error instanceof PaymentRequiredError) return json({ error: "Studio indisponível no momento." }, 402);
-    if (error instanceof GatewayError) {
-      console.error("studio-chat gateway", error.code, error.ids);
+    if (error instanceof OpenRouterError) {
+      console.error("studio-chat IA", error.status);
+      if (error.status === 429) return json({ error: "Muitas mensagens seguidas. Aguarde alguns segundos." }, 429);
+      if (error.status === 402) return json({ error: "Studio indisponível no momento." }, 402);
       return json({ error: "Não foi possível responder agora. Tente de novo." }, 502);
+    }
+    if (error instanceof MissingOpenRouterKeyError) {
+      console.error("studio-chat: OPENROUTER_API_KEY ausente");
+      return json({ error: "Studio indisponível no momento." }, 503);
     }
     console.error("studio-chat", error);
     return json({ error: "Não foi possível responder agora. Tente de novo." }, 500);

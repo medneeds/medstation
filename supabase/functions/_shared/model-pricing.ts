@@ -1,8 +1,8 @@
 // Preços aproximados por 1M tokens (USD) para modelos de texto,
 // e por minuto (USD) para modelos de fala. Ajuste conforme provider.
-// Fonte: gateway Lovable AI + OpenAI/ElevenLabs públicos (atualizar quando mudar).
+// Fonte: preços públicos OpenRouter + OpenAI/ElevenLabs (atualizar quando mudar).
 
-export type Provider = "lovable_ai" | "openai" | "elevenlabs" | "unknown";
+export type Provider = "openrouter" | "openai" | "elevenlabs" | "unknown";
 
 export interface ModelPrice {
   input: number;      // USD por 1M tokens de entrada  (chat/embed)
@@ -12,22 +12,20 @@ export interface ModelPrice {
 }
 
 export const MODEL_PRICING: Record<string, ModelPrice> = {
-  // Google Gemini via Lovable Gateway
-  "google/gemini-3.6-flash":         { input: 0.075, output: 0.30, provider: "lovable_ai" },
-  "google/gemini-3.7-flash":         { input: 0.075, output: 0.30, provider: "lovable_ai" },
-  "google/gemini-3.1-pro-preview":   { input: 1.25,  output: 5.0,  provider: "lovable_ai" },
-  "google/gemini-3-flash-preview":   { input: 0.075, output: 0.30, provider: "lovable_ai" },
-  "google/gemini-3-flash-preview":         { input: 0.075, output: 0.30, provider: "lovable_ai" },
-  "google/gemini-2.5-flash-lite":    { input: 0.04,  output: 0.15, provider: "lovable_ai" },
-  "google/gemini-3.1-pro-preview":           { input: 1.25,  output: 5.0,  provider: "lovable_ai" },
-  // OpenAI via Lovable Gateway (texto)
-  "openai/gpt-5-nano":               { input: 0.05,  output: 0.40, provider: "lovable_ai" },
-  "openai/gpt-5-mini":               { input: 0.25,  output: 2.0,  provider: "lovable_ai" },
-  "openai/gpt-5":                    { input: 1.25,  output: 10.0, provider: "lovable_ai" },
+  // Google Gemini via OpenRouter
+  "google/gemini-3.6-flash":         { input: 0.075, output: 0.30, provider: "openrouter" },
+  "google/gemini-3.7-flash":         { input: 0.075, output: 0.30, provider: "openrouter" },
+  "google/gemini-3.1-pro-preview":   { input: 1.25,  output: 5.0,  provider: "openrouter" },
+  "google/gemini-3-flash-preview":   { input: 0.075, output: 0.30, provider: "openrouter" },
+  "google/gemini-2.5-flash-lite":    { input: 0.04,  output: 0.15, provider: "openrouter" },
+  // OpenAI via OpenRouter (texto)
+  "openai/gpt-5-nano":               { input: 0.05,  output: 0.40, provider: "openrouter" },
+  "openai/gpt-5-mini":               { input: 0.25,  output: 2.0,  provider: "openrouter" },
+  "openai/gpt-5":                    { input: 1.25,  output: 10.0, provider: "openrouter" },
   // OpenAI direto (STT — cobrado por minuto)
   "openai/whisper-1":                { input: 0, output: 0, perMinute: 0.006, provider: "openai" },
   // Transcrição pela IA da plataforma (estimativa por minuto)
-  "openai/gpt-transcribe":           { input: 0, output: 0, perMinute: 0.006, provider: "lovable_ai" },
+  "openai/gpt-transcribe":           { input: 0, output: 0, perMinute: 0.006, provider: "openrouter" },
   // ElevenLabs direto (STT — cobrado por minuto; ~US$0.40/hora do Scribe v2)
   "elevenlabs/scribe_v2":            { input: 0, output: 0, perMinute: 0.0067, provider: "elevenlabs" },
   "elevenlabs/scribe_v2_realtime":   { input: 0, output: 0, perMinute: 0.0083, provider: "elevenlabs" },
@@ -62,7 +60,7 @@ export function providerFromModel(model: string | null | undefined): Provider {
   if (model.startsWith("openai/whisper")) return "openai";
   if (model.startsWith("elevenlabs/")) return "elevenlabs";
   if (model.startsWith("openai/") || model.startsWith("google/") || model.startsWith("anthropic/")) {
-    return "lovable_ai";
+    return "openrouter";
   }
   return "unknown";
 }

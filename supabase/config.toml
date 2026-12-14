@@ -1,4 +1,4 @@
-project_id = "rwiovxyftfbkvzbepfqi"
+project_id = "medstation"
 
 [functions]
   [functions.admin-bulk-courtesy]
@@ -73,8 +73,6 @@ project_id = "rwiovxyftfbkvzbepfqi"
   [functions.transcribe-prescription]
     verify_jwt = true
 
-[functions.preview-transactional-email]
-verify_jwt = false
 
 [functions.boleto-reminders]
 verify_jwt = false

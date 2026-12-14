@@ -130,3 +130,33 @@ export async function sendTemplateEmail(
 
   return { sent: true }
 }
+
+/**
+ * Envia um e-mail já montado (React Email) pelo Resend. Usado pelo hook de e-mail
+ * de autenticação (auth-email-hook), que monta assunto e corpo por tipo de ação.
+ */
+export async function sendRenderedEmail(opts: {
+  to: string
+  subject: string
+  element: React.ReactElement
+  idempotencyKey?: string
+}): Promise<void> {
+  const apiKey = Deno.env.get('RESEND_API_KEY')
+  if (!apiKey) throw new Error('RESEND_API_KEY is not configured')
+  const from = Deno.env.get('EMAIL_FROM') || DEFAULT_FROM
+  const html = await renderAsync(opts.element)
+  const text = await renderAsync(opts.element, { plainText: true })
+  const res = await fetch(RESEND_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': opts.idempotencyKey || crypto.randomUUID(),
+    },
+    body: JSON.stringify({ from, to: opts.to, subject: opts.subject, html, text }),
+  })
+  if (!res.ok) {
+    const body = await res.text()
+    throw new EmailAPIError(res.status, 'send_failed', `Resend ${res.status}: ${body.slice(0, 300)}`)
+  }
+}

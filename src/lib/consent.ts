@@ -4,7 +4,7 @@
 // Categorias:
 // - necessários: login, segurança do aparelho, tema, preferências. Sempre ativos
 //   (execução do contrato / legítimo interesse) e não passam por aqui.
-// - analytics: PostHog (terceiro; região definida em VITE_LOVABLE_CONNECTOR_POSTHOG_REGION,
+// - analytics: PostHog (terceiro; região definida em VITE_POSTHOG_REGION,
 //   hoje "us"). Só carrega com consentimento.
 // - marketing: Meta Pixel. Só carrega com consentimento.
 //

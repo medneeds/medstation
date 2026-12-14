@@ -64,7 +64,7 @@ export const Fecho: React.FC = () => {
             }}
           >
             <span style={{ fontFamily: mono, fontSize: 20, letterSpacing: 4, color: COLORS.green }}>
-              MEDSTATION-AI.LOVABLE.APP
+              MEDSTATION-AI.COM.BR
             </span>
           </div>
 

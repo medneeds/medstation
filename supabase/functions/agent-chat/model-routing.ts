@@ -1,11 +1,13 @@
-// Escolha da IA por assistente. Pedidos que vão para a IA mais forte usam a API
-// Responses; os demais seguem na IA rápida padrão.
+// Escolha da IA por assistente (OpenRouter chat/completions). O forte cai para o
+// rápido automaticamente em falha de saldo/limite (ver _shared/openrouter.ts).
 import { OPERADOR_FAST_ACTIONS, isOperadorAction } from "./operador.ts";
 import { isUtiEvolucaoTemplate } from "./uti-evolucao.ts";
 import { isPrimaryCareTemplate } from "../_shared/primary-care-notes.ts";
 
-export const FAST_AGENT_MODEL = "google/gemini-3-flash-preview";
-export const STRONG_AGENT_MODEL = "openai/gpt-6-astra";
+import { FAST_MODEL, STRONG_MODEL } from "../_shared/ai-models.ts";
+
+export const FAST_AGENT_MODEL = FAST_MODEL;
+export const STRONG_AGENT_MODEL = STRONG_MODEL;
 
 export interface AgentModelRequest {
   agentType: string;
@@ -17,7 +19,6 @@ export interface AgentModelRequest {
 
 export function selectAgentModel({ agentType, directAHEMode, aheTemplate, operadorAction, afastamentoMode }: AgentModelRequest): {
   model: string;
-  useResponsesApi: boolean;
 } {
   // Evoluções de UTI (plantão e institucional): fidelidade aos dados vem antes da velocidade.
   const utiEvolucao = agentType === "clinicus" && Boolean(directAHEMode) && isUtiEvolucaoTemplate(aheTemplate);
@@ -31,9 +32,7 @@ export function selectAgentModel({ agentType, directAHEMode, aheTemplate, operad
   // CODexus D.A.: CID e dias de afastamento vão para o atestado; mesma fidelidade.
   const codexusAfastamento = agentType === "codexus" && afastamentoMode === true;
   const strong = utiEvolucao || psf || agentType === "mediscuss" || operadorDocument || codexusAfastamento;
-  // OpenRouter não expõe a API /v1/responses: o modelo forte segue por
-  // chat/completions como o rápido (useResponsesApi sempre false).
   return strong
-    ? { model: STRONG_AGENT_MODEL, useResponsesApi: false }
-    : { model: FAST_AGENT_MODEL, useResponsesApi: false };
+    ? { model: STRONG_AGENT_MODEL }
+    : { model: FAST_AGENT_MODEL };
 }

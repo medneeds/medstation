@@ -18,8 +18,8 @@ serve(async (req) => {
   }
 
   try {
-    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY");
-    if (!lovableApiKey) {
+    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
+    if (!openRouterKey) {
       return new Response(JSON.stringify({ error: "AI gateway não configurado" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -109,7 +109,7 @@ serve(async (req) => {
 
     let ocr;
     try {
-      ocr = await extractTextFromImage(lovableApiKey, file, mimeType);
+      ocr = await extractTextFromImage(openRouterKey, file, mimeType);
     } catch (err) {
       const status = err instanceof OcrHttpError ? err.status : 500;
       console.error("[public-extract-text] AI error:", status, err instanceof Error ? err.message : err);

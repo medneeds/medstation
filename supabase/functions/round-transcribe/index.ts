@@ -54,10 +54,10 @@ serve(async (req) => {
     if (bytes.byteLength > MAX_STT_BYTES) return json({ error: "Parte da gravação grande demais" }, 413);
     const audioSeconds = estimateAudioSecondsFromBytes(bytes.byteLength, 32);
 
-    const lovableKey = Deno.env.get("OPENAI_API_KEY");
-    if (lovableKey) {
+    const openAiKey = Deno.env.get("OPENAI_API_KEY");
+    if (openAiKey) {
       const t0 = Date.now();
-      const r = await transcribeWithGateway(bytes, mimeType || file.type, lovableKey);
+      const r = await transcribeWithGateway(bytes, mimeType || file.type, openAiKey);
       void logAIUsage({
         userId: user.id, assistant: "carpe-diem", functionName: "round-transcribe",
         model: GATEWAY_STT_MODEL, audioSeconds: r.ok && r.seconds ? r.seconds : audioSeconds,

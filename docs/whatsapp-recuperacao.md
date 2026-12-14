@@ -35,12 +35,12 @@ ou o botão) ou o WhatsApp **recusa o número**.
 1. **Número próprio no Bird.** Hoje o workspace só tem números do sistema do Bird. Conectar o número da MedStation/MedNeeds
    (WhatsApp Business → Bird, de preferência em coexistência para continuar usando o app no celular).
 2. **Modelos.** Criar no Bird os 6 modelos abaixo, categoria **Marketing**, idioma **pt_BR**, e enviar para aprovação da Meta.
-3. **Segredos das funções** (Lovable Cloud → Edge Functions → Secrets):
+3. **Segredos das funções** (`app-secrets.env` das functions na VPS):
    - `BIRD_API_KEY` — chave de API do workspace do Bird
    - `BIRD_WHATSAPP_FROM` — número conectado, em E.164 (ex.: `+5598981862510`)
    - `BIRD_WEBHOOK_SECRET` — segredo `whsec_...` do webhook (passo 4)
    - opcionais: `WA_RECOVERY_DAILY_CAP` (padrão 30), `WA_RECOVERY_LANDING_PATH` (padrão `/black`; trocar para `/pricing` em 01/12)
-4. **Webhook** no Bird apontando para `https://rwiovxyftfbkvzbepfqi.supabase.co/functions/v1/bird-whatsapp-webhook`,
+4. **Webhook** no Bird apontando para `https://api.medstation-ai.com.br/functions/v1/bird-whatsapp-webhook`,
    com os eventos `whatsapp.accepted`, `whatsapp.sent`, `whatsapp.delivered`, `whatsapp.read`, `whatsapp.failed`,
    `whatsapp.rejected`, `whatsapp.received` e `whatsapp_suppression.created`.
 5. No painel: **Simular rodada**, depois **Incluir e enviar 1ª** para 2 ou 3 pessoas, conferir entrega/leitura e só então

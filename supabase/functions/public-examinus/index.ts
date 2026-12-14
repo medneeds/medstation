@@ -34,8 +34,8 @@ serve(async (req) => {
   }
 
   try {
-    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY");
-    if (!lovableApiKey) {
+    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
+    if (!openRouterKey) {
       throw new Error("OPENROUTER_API_KEY not configured");
     }
 
@@ -349,8 +349,8 @@ VERSÃO DEMO: Esta é versão gratuita limitada. Crie conta para acesso completo
       ];
     }
 
-    // Call Lovable AI API
-    console.log("Calling Lovable AI with messages:", messages.length);
+    // Chamada ao OpenRouter
+    console.log("Calling AI with messages:", messages.length);
     
     // SHIELD: bloqueia tentativa de extração na entrada do usuário
     const lastUserText = (() => {
@@ -384,7 +384,7 @@ VERSÃO DEMO: Esta é versão gratuita limitada. Crie conta para acesso completo
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${lovableApiKey}`,
+        "Authorization": `Bearer ${openRouterKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -404,7 +404,7 @@ VERSÃO DEMO: Esta é versão gratuita limitada. Crie conta para acesso completo
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Lovable AI error:", response.status, errorText);
+      console.error("AI error:", response.status, errorText);
       
       if (response.status === 429) {
         return new Response(

@@ -44,7 +44,7 @@ interface UsageResponse {
 }
 
 const PROVIDER_LABEL: Record<string, string> = {
-  lovable_ai: "Lovable AI",
+  openrouter: "OpenRouter",
   openai: "OpenAI direto",
   elevenlabs: "ElevenLabs",
   unknown: "—",
@@ -136,7 +136,7 @@ export default function AdminAIUsage() {
             <SelectTrigger className="w-40"><SelectValue placeholder="Provider" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos providers</SelectItem>
-              <SelectItem value="lovable_ai">Lovable AI</SelectItem>
+              <SelectItem value="openrouter">OpenRouter</SelectItem>
               <SelectItem value="openai">OpenAI direto</SelectItem>
               <SelectItem value="elevenlabs">ElevenLabs</SelectItem>
             </SelectContent>

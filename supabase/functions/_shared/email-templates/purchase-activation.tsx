@@ -135,7 +135,7 @@ const button = {
 const footer = { fontSize: '12px', lineHeight: '1.55', color: '#999999', margin: '28px 0 0' }
 
 /**
- * Entrada só para a prévia (preview-transactional-email). O envio de verdade é
+ * Dados de exemplo do template (prévia). O envio de verdade é
  * do auth-email-hook, que tem o link de ativação: não envie por sendTemplateEmail.
  */
 export const previewTemplate = {

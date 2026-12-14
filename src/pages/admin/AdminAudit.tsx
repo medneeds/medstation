@@ -15,7 +15,6 @@ export default function AdminAudit() {
     (async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
         const [a, s, m] = await Promise.all([
           supabase.from("audit_log").select("*").order("created_at", { ascending: false }).limit(200),
           supabase.from("security_events").select("*").order("created_at", { ascending: false }).limit(200),

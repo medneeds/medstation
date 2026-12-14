@@ -4,7 +4,7 @@ import { MEDISCUSS_FIDELITY_RULES } from "../../../supabase/functions/agent-chat
 
 describe("IA de cada assistente", () => {
   it("Mediscuss usa a IA mais forte", () => {
-    expect(selectAgentModel({ agentType: "mediscuss" })).toEqual({ model: "openai/gpt-6-astra", useResponsesApi: true });
+    expect(selectAgentModel({ agentType: "mediscuss" })).toEqual({ model: "openai/gpt-6-astra" });
   });
   it("evolução de UTI do Clínicus continua na IA mais forte", () => {
     expect(selectAgentModel({ agentType: "clinicus", directAHEMode: true, aheTemplate: "uti_evolucao_v2" }).model).toBe("openai/gpt-6-astra");

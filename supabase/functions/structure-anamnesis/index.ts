@@ -4,8 +4,9 @@ import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-c
 import { cleanPrescription, prescriptionPromptFor } from "./prescription.ts";
 import { acceptLabeledTranscript, SPEAKERS_PROMPT } from "./speakers.ts";
 import { cleanDocument, documentPromptFor, liveContextHint, parseClinicalContext, readResponsesText } from "./clinical-context.ts";
+import { openRouterChat, STRONG_MODEL } from '../_shared/openrouter.ts';
 
-const DOCUMENT_MODEL = "openai/gpt-6-astra";
+const DOCUMENT_MODEL = STRONG_MODEL;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -49,17 +50,13 @@ serve(async (req) => {
         + `\n\nDATA DE HOJE (Brasília): ${today}.`
         + (isAutoSpecialty ? '' : `\n\nESPECIALIDADE DO ATENDIMENTO: ${specialtyRaw}.`);
       const started = Date.now();
-      const dres = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${OPENROUTER_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const dres = await openRouterChat({
           model: DOCUMENT_MODEL,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: `Transcrição da consulta (Médico / Paciente / Acompanhante):\n\n${transcription}` },
           ],
-        }),
-      });
+        }, { label: "structure-anamnesis:document" }).then((r) => r.response);
       if (!dres.ok) {
         console.error('Document error:', dres.status, await dres.text());
         void logAIUsage({ userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: DOCUMENT_MODEL, latencyMs: Date.now() - started, status: 'error' });
@@ -116,17 +113,13 @@ serve(async (req) => {
       const system = prescriptionPromptFor(clinicalContext) + `\n\nDATA DE HOJE (Brasília): ${today}.`
         + (isAutoSpecialty ? '' : `\n\nESPECIALIDADE DO ATENDIMENTO: ${specialtyRaw}.`);
       const started = Date.now();
-      const pres = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${OPENROUTER_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const pres = await openRouterChat({
           model: DOCUMENT_MODEL,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: `Transcrição da consulta (Médico / Paciente / Acompanhante):\n\n${transcription}` },
           ],
-        }),
-      });
+        }, { label: "structure-anamnesis:prescription" }).then((r) => r.response);
       if (!pres.ok) {
         console.error('Prescription error:', pres.status, await pres.text());
         void logAIUsage({ userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: DOCUMENT_MODEL, latencyMs: Date.now() - started, status: 'error' });
@@ -187,7 +180,7 @@ PRÓXIMOS PASSOS
 
       if (!sres.ok) {
         const errText = await sres.text();
-        console.error('Lovable AI summary error:', errText);
+        console.error('AI summary error:', errText);
         if (sres.status === 429) {
           return new Response(
             JSON.stringify({ error: 'Limite de requisições excedido. Tente novamente em alguns segundos.' }),
@@ -295,7 +288,7 @@ SEÇÕES PARA ESTRUTURAR:
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('Lovable AI error:', errorText);
+      console.error('AI error:', errorText);
       if (response.status === 429) {
         return new Response(
           JSON.stringify({ error: 'Limite de requisições excedido. Tente novamente em alguns segundos.' }),

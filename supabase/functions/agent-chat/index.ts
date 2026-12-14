@@ -7,6 +7,7 @@ import { UTI_CONDUTAS_BLOCK, UTI_PARAMETROS_BLOCK, isUtiEvolucaoTemplate, utiAnt
 import { isReceitaRequest, RECEITA_FINAL_RULES } from "./receita.ts";
 import { AI_PRESCRIPTION_NOTICE } from "../_shared/ai-prescription-notice.ts";
 import { selectAgentModel } from "./model-routing.ts";
+import { openRouterChat } from "../_shared/openrouter.ts";
 import { buildOperadorPrompt, isOperadorAction, validateOperadorRequest } from "./operador.ts";
 import { buildAfastamentoPrompt, validateCodexusRequest } from "./codexus-afastamento.ts";
 import { clinicusPrimaryCarePrompt, isPrimaryCareTemplate } from "../_shared/primary-care-notes.ts";
@@ -137,60 +138,6 @@ function buildShieldRefusalSSE(): ReadableStream<Uint8Array> {
     },
   });
 }
-
-function responsesToChatCompletionSSE(upstream: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
-  const decoder = new TextDecoder();
-  const encoder = new TextEncoder();
-  let buffer = "";
-
-  return new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const reader = upstream.getReader();
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() ?? "";
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line.startsWith("data:")) continue;
-            const payload = line.slice(5).trim();
-            if (!payload || payload === "[DONE]") continue;
-
-            try {
-              const event = JSON.parse(payload);
-              if (event.type === "response.output_text.delta" && typeof event.delta === "string") {
-                const chunk = { choices: [{ index: 0, delta: { content: event.delta }, finish_reason: null }] };
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
-              } else if (event.type === "response.completed") {
-                const sourceUsage = event.response?.usage;
-                const usage = sourceUsage ? {
-                  prompt_tokens: sourceUsage.input_tokens ?? 0,
-                  completion_tokens: sourceUsage.output_tokens ?? 0,
-                  total_tokens: sourceUsage.total_tokens ?? ((sourceUsage.input_tokens ?? 0) + (sourceUsage.output_tokens ?? 0)),
-                } : undefined;
-                const chunk = { choices: [{ index: 0, delta: {}, finish_reason: "stop" }], ...(usage ? { usage } : {}) };
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
-              } else if (event.type === "error") {
-                const message = event.error?.message || event.message || "A análise clínica não pôde ser concluída.";
-                const chunk = { choices: [{ index: 0, delta: { content: `ERRO: ${message}` }, finish_reason: "stop" }] };
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
-              }
-            } catch {
-              // Ignore malformed upstream events while preserving the remaining stream.
-            }
-          }
-        }
-      } finally {
-        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-        controller.close();
-      }
-    },
-  });
-}
 // ─────────────────────────────────────────────────────────────────────────────
 
 
@@ -213,7 +160,7 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY")!;
+    
 
     // Verify user authentication
     const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey);
@@ -3126,54 +3073,35 @@ Regras:
       ...messages,
     ];
 
-    // Call Lovable AI with streaming
-    const { model, useResponsesApi } = selectAgentModel({ agentType, directAHEMode, aheTemplate, operadorAction, afastamentoMode });
+    // IA via OpenRouter (cliente único em _shared/openrouter.ts): teto de resposta e,
+    // se o modelo forte falhar por saldo/limite/instabilidade, uma tentativa no rápido.
+    const { model: routedModel } = selectAgentModel({ agentType, directAHEMode, aheTemplate, operadorAction, afastamentoMode });
     const startedAt = Date.now();
-    const aiResponse = await fetch(
-      useResponsesApi
-        ? "https://openrouter.ai/api/v1/chat/completions"
-        : "https://openrouter.ai/api/v1/chat/completions",
+    const { response: aiResponse, model, fellBack, firstStatus } = await openRouterChat(
       {
-      method: "POST",
-      headers: {
-        ...(useResponsesApi
-          ? { Authorization: `Bearer ${lovableApiKey}` }
-          : { Authorization: `Bearer ${lovableApiKey}` }),
-        "Content-Type": "application/json",
+        model: routedModel,
+        messages: messagesForAI,
+        temperature: agentType === "examinus" ? (examSuggestMode ? 0.3 : 0) : undefined,
+        stream: true,
       },
-      body: JSON.stringify(useResponsesApi ? {
-          model,
-          input: messagesForAI,
-          stream: true,
-          // O prompt já executa inventário, reconciliação e auditoria de cobertura.
-          // Esforço baixo evita uma segunda deliberação extensa sem reduzir esses controles.
-          reasoning: { effort: "low" },
-          store: false,
-        } : {
-          model,
-          messages: messagesForAI,
-          temperature: agentType === "examinus" ? (examSuggestMode ? 0.3 : 0) : undefined,
-          stream: true,
-          stream_options: { include_usage: true },
-        }),
-      },
+      { label: `agent-chat:${agentType}` },
     );
 
     if (!aiResponse.ok) {
-      console.error("AI response failed with status:", aiResponse.status);
+      console.error("AI response failed with status:", aiResponse.status, "model:", model);
+      const status = aiResponse.status === 429 ? 429 : 500;
       return new Response(
-        JSON.stringify({ error: "Falha ao processar requisição. Tente novamente." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ error: status === 429 ? "Muitas solicitações em sequência. Aguarde alguns segundos." : "Falha ao processar requisição. Tente novamente." }),
+        { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+    if (fellBack) console.warn(`[agent-chat] ${agentType}: ${routedModel} → ${model} (status ${firstStatus})`);
 
     console.log("AI streaming response started");
 
     // Instrumenta stream — captura usage do chunk final e loga.
     const { teeStreamWithUsage } = await import("../_shared/ai-logger.ts");
-    const clientCompatibleStream = useResponsesApi
-      ? responsesToChatCompletionSSE(aiResponse.body!)
-      : aiResponse.body!;
+    const clientCompatibleStream = aiResponse.body!;
     const instrumented = teeStreamWithUsage(
       clientCompatibleStream,
       {
@@ -3182,7 +3110,7 @@ Regras:
         functionName: "agent-chat",
         model,
         status: "ok",
-        metadata: { streaming: true },
+        metadata: { streaming: true, ...(fellBack ? { fallback_from: routedModel, first_status: firstStatus } : {}) },
       },
       startedAt,
     );
