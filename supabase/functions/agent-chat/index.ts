@@ -552,6 +552,8 @@ CONFIGURAÇÃO ATIVA (siga RIGOROSAMENTE em TODA a saída, incluindo os exemplos
 • Filtro: ${onlyAltered ? 'exibir SOMENTE resultados FORA da referência (marcar ↑/↓)' : 'exibir TODOS os resultados presentes'}
 • Impressão clínica: ${clinicalImpression ? 'ADICIONAR seção IMPRESSÃO CLÍNICA ao final' : 'NÃO adicionar interpretação clínica'}
 
+• Data/hora: use SOMENTE a data e o horário escritos na fonte. Se a fonte não trouxer data, comece a linha com "Data não informada:" (e sem horário); NUNCA invente, estime ou copie a data dos exemplos acima.
+
 FORMATO: Sem ** * #. Títulos em CAIXA ALTA, listas com •, seções separadas por linha em branco.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

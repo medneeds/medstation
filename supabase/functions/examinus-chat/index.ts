@@ -112,6 +112,8 @@ NUNCA ESCREVER INTRODUÇÕES
 "O exame mostra..."
 Qualquer texto explicativo
 
+✅ DATA/HORA: use SOMENTE a data e o horário escritos na fonte. Se a fonte não trouxer data, comece com "Data não informada:" (sem horário). NUNCA invente, estime ou copie a data dos exemplos.
+
 ✅ SEMPRE começar DIRETO com:
 ${includeTime ? '20/11 14:30: Hb 12,5...' : '20/11: Hb 12,5...'} (para LSL)
 ${includeTime ? '19/11 10:45 (TC Crânio): Hipodensidade...' : '19/11 (TC Crânio): Hipodensidade...'} (para LSI)
