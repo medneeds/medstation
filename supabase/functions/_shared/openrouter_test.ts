@@ -63,3 +63,8 @@ Deno.test("falha de rede vira 503 e tenta a reserva", async () => {
   assertEquals(r.fellBack, true);
   assertEquals(r.firstStatus, 503);
 });
+
+Deno.test("reserva gpt-5 vai com raciocínio mínimo; o modelo pedido não muda", () => {
+  assertEquals(buildBody({ model: FAST_MODEL, messages: msgs }, BACKUP_MODEL).reasoning, { effort: "minimal" });
+  assertEquals(buildBody({ model: FAST_MODEL, messages: msgs }, FAST_MODEL).reasoning, undefined);
+});

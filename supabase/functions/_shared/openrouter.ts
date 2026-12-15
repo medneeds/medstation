@@ -72,6 +72,9 @@ export function shouldFallback(status: number): boolean {
 /** Monta o corpo enviado ao OpenRouter, sempre com teto de resposta. */
 export function buildBody(req: ChatRequest, model: string): Record<string, unknown> {
   const body: Record<string, unknown> = { ...req, model, max_tokens: req.max_tokens ?? DEFAULT_MAX_TOKENS };
+  // A reserva (gpt-5-mini) raciocina antes de responder; no esforço mínimo ela responde
+  // no tempo de um modelo rápido, sem estourar o limite das funções.
+  if (model !== req.model && model.startsWith("openai/gpt-5")) body.reasoning = { effort: "minimal" };
   if (req.stream) body.stream_options = { include_usage: true, ...(req.stream_options as object ?? {}) };
   for (const k of Object.keys(body)) if (body[k] === undefined) delete body[k];
   return body;
