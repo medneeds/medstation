@@ -2,6 +2,7 @@
 // e reprocessamento automático quando a primeira leitura vem pobre.
 
 export const OCR_PRIMARY_MODEL = "google/gemini-3.7-flash";
+import { openRouterFetch } from './openrouter.ts';
 export const OCR_FALLBACK_MODEL = "google/gemini-3.1-pro-preview";
 
 const SYSTEM_PROMPT = `Você é um sistema de OCR clínico de alta precisão. Sua função é transcrever, não interpretar.
@@ -38,7 +39,7 @@ async function callOcr(
   model: string,
   dataUrl: string,
 ): Promise<{ text: string; usage?: OcrResult["usage"] }> {
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await openRouterFetch({
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({

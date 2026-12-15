@@ -1,4 +1,4 @@
-// Transcrição de áudio completo pela IA da plataforma (Lovable AI Gateway).
+// Transcrição de áudio completo pela API da OpenAI (gpt-4o-transcribe).
 // Serve de cópia de seguranca do ditado: não depende do saldo da ElevenLabs,
 // que fica reservado para a legenda ao vivo. Sem dependências externas para
 // poder ser testado pelo vitest.

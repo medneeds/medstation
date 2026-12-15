@@ -10,8 +10,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getConsent, hasMarketingConsent, onConsentChange } from "@/lib/consent";
 
-const TOKEN = import.meta.env.VITE_LOVABLE_CONNECTOR_POSTHOG_API_KEY as string | undefined;
-const REGION = (import.meta.env.VITE_LOVABLE_CONNECTOR_POSTHOG_REGION as string | undefined) ?? "eu";
+const TOKEN = import.meta.env.VITE_POSTHOG_API_KEY as string | undefined;
+const REGION = (import.meta.env.VITE_POSTHOG_REGION as string | undefined) ?? "eu";
 const HOST = REGION === "us" ? "https://us.i.posthog.com" : "https://eu.i.posthog.com";
 const META_PIXEL_ID = "1120398934987866";
 

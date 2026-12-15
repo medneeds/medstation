@@ -77,7 +77,6 @@ export default function AdminSupport() {
   const load = async () => {
     setLoading(true);
     const { data: { session } } = await supabase.auth.getSession();
-    const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
     const [ticketsRes, metricsRes] = await Promise.all([
       supabase
         .from("support_tickets")

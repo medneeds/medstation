@@ -38,7 +38,7 @@ describe("Modo Operador", () => {
   it("conversa livre e escolha de assistente usam a IA rápida; documentos usam a mais forte", () => {
     expect(selectAgentModel({ agentType: "operador", operadorAction: "livre" }).model).toBe("google/gemini-3-flash-preview");
     expect(selectAgentModel({ agentType: "operador", operadorAction: "qual_assistente" }).model).toBe("google/gemini-3-flash-preview");
-    expect(selectAgentModel({ agentType: "operador", operadorAction: "soap" })).toEqual({ model: "openai/gpt-6-astra", useResponsesApi: true });
+    expect(selectAgentModel({ agentType: "operador", operadorAction: "soap" })).toEqual({ model: "openai/gpt-6-astra" });
     expect(selectAgentModel({ agentType: "operador", operadorAction: "exames" }).model).toBe("openai/gpt-6-astra");
   });
 

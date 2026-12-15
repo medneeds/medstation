@@ -5,7 +5,7 @@ import {
   type SendTemplateEmailResult,
 } from './send-email.ts'
 
-// Server-only helper: sends through Lovable's managed email API and mirrors the
+// Server-only helper: sends through Resend (send-email.ts) and mirrors the
 // outcome into the project's own email_send_log table (app history only — it
 // never decides whether a send happens).
 export async function sendTemplateEmailWithLog(

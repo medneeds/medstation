@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 
 const corsHeaders = {
@@ -111,6 +112,8 @@ NUNCA ESCREVER INTRODUÇÕES
 "Segue a formatação..."
 "O exame mostra..."
 Qualquer texto explicativo
+
+✅ DATA/HORA: use SOMENTE a data e o horário escritos na fonte. Se a fonte não trouxer data, comece com "Data não informada:" (sem horário). NUNCA invente, estime ou copie a data dos exemplos.
 
 ✅ SEMPRE começar DIRETO com:
 ${includeTime ? '20/11 14:30: Hb 12,5...' : '20/11: Hb 12,5...'} (para LSL)
@@ -235,7 +238,7 @@ SE NÃO FOR EXAME: "Envie um laudo de exame."`;
       });
     }
 
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await openRouterFetch({
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,

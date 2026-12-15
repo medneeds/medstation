@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient, type User } from 'npm:@supabase/supabase-js@2'
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { corsHeaders } from './cors.ts'
 
 import { trustExpiresIso } from './device-trust.ts'
 

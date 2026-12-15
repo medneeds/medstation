@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,8 +35,8 @@ serve(async (req) => {
   }
 
   try {
-    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY");
-    if (!lovableApiKey) {
+    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
+    if (!openRouterKey) {
       throw new Error("OPENROUTER_API_KEY not configured");
     }
 
@@ -238,6 +239,8 @@ NUNCA ESCREVER INTRODUÇÕES
 "O exame mostra..."
 Qualquer texto explicativo
 
+✅ DATA/HORA: use SOMENTE a data e o horário escritos na fonte. Se a fonte não trouxer data, comece com "Data não informada:" (sem horário). NUNCA invente, estime ou copie a data dos exemplos.
+
 ✅ SEMPRE começar DIRETO com:
 ${directStart1} (para LSL)
 ${directStart2} (para LSI)
@@ -349,8 +352,8 @@ VERSÃO DEMO: Esta é versão gratuita limitada. Crie conta para acesso completo
       ];
     }
 
-    // Call Lovable AI API
-    console.log("Calling Lovable AI with messages:", messages.length);
+    // Chamada ao OpenRouter
+    console.log("Calling AI with messages:", messages.length);
     
     // SHIELD: bloqueia tentativa de extração na entrada do usuário
     const lastUserText = (() => {
@@ -381,10 +384,10 @@ VERSÃO DEMO: Esta é versão gratuita limitada. Crie conta para acesso completo
       });
     }
 
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await openRouterFetch({
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${lovableApiKey}`,
+        "Authorization": `Bearer ${openRouterKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -404,7 +407,7 @@ VERSÃO DEMO: Esta é versão gratuita limitada. Crie conta para acesso completo
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Lovable AI error:", response.status, errorText);
+      console.error("AI error:", response.status, errorText);
       
       if (response.status === 429) {
         return new Response(

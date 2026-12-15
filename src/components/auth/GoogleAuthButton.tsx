@@ -64,7 +64,7 @@ export function GoogleAuthButton({
     }
 
     try {
-      // O broker OAuth (Lovable Cloud Auth) só é baixado no primeiro clique,
+      // O cliente Supabase (OAuth do Google no Auth próprio) só é baixado no primeiro clique,
       // mantendo o botão fora do caminho crítico da landing.
       const { supabase } = await import("@/integrations/supabase/client");
       const { error } = await supabase.auth.signInWithOAuth({

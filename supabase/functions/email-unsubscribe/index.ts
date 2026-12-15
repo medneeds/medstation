@@ -3,7 +3,7 @@
 // POST { token } ou ?token -> grava em suppressed_emails (motivo "unsubscribe") e marca o token como usado.
 // Público de propósito (o link vem no e-mail); só o token decide qual endereço é descadastrado.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "../_shared/cors.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {

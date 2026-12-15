@@ -18,6 +18,7 @@ import {
   redactCopilotText,
   sanitizeCopilotHistory,
 } from "./catalog.ts";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,7 +42,7 @@ function json(body: unknown, status = 200) {
 }
 
 async function callGateway(apiKey: string, messages: unknown[], jsonMode: boolean): Promise<Response> {
-  return await fetch(GATEWAY_URL, {
+  return await openRouterFetch({
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(AI_TIMEOUT_MS),

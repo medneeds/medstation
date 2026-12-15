@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -130,7 +131,7 @@ serve(async (req) => {
         content: m.content.slice(0, MAX_CHARS),
       }));
 
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await openRouterFetch({
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,
@@ -160,7 +161,7 @@ serve(async (req) => {
     }
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Lovable AI error:", response.status, errorText);
+      console.error("AI error:", response.status, errorText);
       throw new Error(`Erro ao processar com IA: ${response.status}`);
     }
 

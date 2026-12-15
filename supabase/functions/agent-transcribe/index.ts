@@ -42,11 +42,11 @@ serve(async (req) => {
     const assistant = typeof context === "string" ? context.slice(0, 40) : "agent";
 
     // 1) IA da plataforma
-    const lovableKey = Deno.env.get("OPENAI_API_KEY");
+    const openAiKey = Deno.env.get("OPENAI_API_KEY");
     let gatewayFailure: { status: number; message: string } | null = null;
-    if (lovableKey) {
+    if (openAiKey) {
       const sttStart = Date.now();
-      const r = await transcribeWithGateway(audioBytes, clientMimeType, lovableKey);
+      const r = await transcribeWithGateway(audioBytes, clientMimeType, openAiKey);
       void logAIUsage({
         userId: user.id, assistant, functionName: "agent-transcribe",
         model: GATEWAY_STT_MODEL, audioSeconds: r.ok && r.seconds ? r.seconds : audioSeconds,

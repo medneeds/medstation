@@ -1,6 +1,6 @@
 import * as React from 'npm:react@18.3.1'
-import { renderAsync } from 'npm:@react-email/components@0.0.22'
-import { createAuthEmailHandler } from 'npm:@lovable.dev/email-js@0.1.0'
+import { Webhook } from 'npm:standardwebhooks@1.0.0'
+import { sendRenderedEmail } from '../_shared/transactional-email-templates/send-email.ts'
 import { SignupEmail } from '../_shared/email-templates/signup.tsx'
 import { InviteEmail } from '../_shared/email-templates/invite.tsx'
 import { MagicLinkEmail } from '../_shared/email-templates/magic-link.tsx'
@@ -20,78 +20,42 @@ import {
   type AuthEmailAction,
 } from '../_shared/purchase-activation.ts'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-lovable-signature, x-lovable-timestamp, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-}
+// Hook "Send Email" do Supabase Auth (GoTrue self-hosted na VPS), sem terceiros:
+// o GoTrue chama esta função assinada (Standard Webhooks) e ela envia pelo Resend
+// com os templates da MedStation. Ativação no compose do GoTrue:
+//   GOTRUE_HOOK_SEND_EMAIL_ENABLED=true
+//   GOTRUE_HOOK_SEND_EMAIL_URI=http://functions:9000/auth-email-hook   (rede interna)
+//   GOTRUE_HOOK_SEND_EMAIL_SECRETS=v1,whsec_<segredo>   (mesmo valor em SEND_EMAIL_HOOK_SECRET)
+// Sem o hook ativo, o GoTrue segue enviando pelo SMTP (Resend) com os templates dele.
 
-// Configuration
 const SITE_NAME = "MedStation"
-const SENDER_DOMAIN = "notify.medstation-ai.com.br"
 const ROOT_DOMAIN = "medstation-ai.com.br"
-const FROM_DOMAIN = "medstation-ai.com.br"
 const SITE_URL = `https://${ROOT_DOMAIN}`
+// URL pública do Auth para os links de confirmação (o site_url do payload pode ser interno).
+const AUTH_PUBLIC_URL = (Deno.env.get('AUTH_PUBLIC_URL') || 'https://api.medstation-ai.com.br/auth/v1').replace(/\/$/, '')
 // Mesmo contato de src/config/company.ts (COMPANY.contactEmail).
 const SUPPORT_EMAIL = "contato@medstation-ai.com.br"
 
-// Template mapping for preview mode
-const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
-  signup: SignupEmail,
-  invite: InviteEmail,
-  magiclink: MagicLinkEmail,
-  recovery: RecoveryEmail,
-  email_change: EmailChangeEmail,
-  reauthentication: ReauthenticationEmail,
-  // Convite vindo de um pagamento confirmado (ver purchaseActivationContent).
-  invite_purchase: PurchaseActivationEmail,
+type Content = { subject: string; element: React.ReactElement }
+
+interface HookPayload {
+  user: { id?: string; email: string; new_email?: string; email_new?: string }
+  email_data: {
+    token: string
+    token_hash: string
+    redirect_to: string
+    email_action_type: string
+    site_url?: string
+    token_new?: string
+    token_hash_new?: string
+  }
 }
 
-// Sample data for preview mode ONLY (not used in actual email sending).
-// URLs are baked in at scaffold time from the project's real data.
-// The sample email uses a fixed placeholder (RFC 6761 .test TLD) so the Go backend
-// can always find-and-replace it with the actual recipient when sending test emails,
-// even if the project's domain has changed since the template was scaffolded.
-const SAMPLE_PROJECT_URL = "https://medstation-ai.lovable.app"
-const SAMPLE_EMAIL = "user@example.test"
-const SAMPLE_DATA: Record<string, object> = {
-  signup: {
-    siteName: SITE_NAME,
-    siteUrl: SAMPLE_PROJECT_URL,
-    recipient: SAMPLE_EMAIL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  magiclink: {
-    siteName: SITE_NAME,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  recovery: {
-    siteName: SITE_NAME,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  invite: {
-    siteName: SITE_NAME,
-    siteUrl: SAMPLE_PROJECT_URL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  email_change: {
-    siteName: SITE_NAME,
-    oldEmail: SAMPLE_EMAIL,
-    email: SAMPLE_EMAIL,
-    newEmail: SAMPLE_EMAIL,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-  },
-  reauthentication: {
-    token: '123456',
-  },
-  invite_purchase: {
-    siteName: SITE_NAME,
-    confirmationUrl: SAMPLE_PROJECT_URL,
-    recipient: SAMPLE_EMAIL,
-    planName: 'Black MedStation',
-    planDetails: ['12 meses de acesso completo', 'Pagamento único no cartão de crédito', 'Sem renovação automática'],
-    supportEmail: SUPPORT_EMAIL,
-  },
+/** Link de verificação do GoTrue (o mesmo que o template padrão monta). */
+export function verifyUrl(tokenHash: string, type: string, redirectTo: string): string {
+  const q = new URLSearchParams({ token: tokenHash, type })
+  if (redirectTo) q.set('redirect_to', redirectTo)
+  return `${AUTH_PUBLIC_URL}/verify?${q.toString()}`
 }
 
 /**
@@ -134,132 +98,96 @@ async function purchaseActivationContent(
   }
 }
 
-// Preview endpoint handler - returns rendered HTML without sending email
-async function handlePreview(req: Request): Promise<Response> {
-  const previewCorsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, content-type',
+async function contentFor(action: string, email: string, url: string, token: string): Promise<Content | null> {
+  switch (action) {
+    case 'signup':
+      return (await purchaseActivationContent('signup', { email, url })) ?? {
+        subject: 'Confirme seu e-mail — MedStation',
+        element: React.createElement(SignupEmail, { siteName: SITE_NAME, siteUrl: SITE_URL, recipient: email, confirmationUrl: url }),
+      }
+    case 'invite':
+      return (await purchaseActivationContent('invite', { email, url })) ?? {
+        subject: 'Você foi convidado para a MedStation',
+        element: React.createElement(InviteEmail, { siteName: SITE_NAME, siteUrl: SITE_URL, confirmationUrl: url }),
+      }
+    case 'magiclink':
+      return (await purchaseActivationContent('magiclink', { email, url })) ?? {
+        subject: 'Seu link de acesso — MedStation',
+        element: React.createElement(MagicLinkEmail, { siteName: SITE_NAME, confirmationUrl: url }),
+      }
+    case 'recovery':
+      return {
+        subject: 'Redefinição de senha — MedStation',
+        element: React.createElement(RecoveryEmail, { siteName: SITE_NAME, confirmationUrl: url, token: token || undefined, codeUrl: `${SITE_URL}/reset-password` }),
+      }
+    case 'reauthentication':
+      return {
+        subject: 'Seu código de verificação — MedStation',
+        element: React.createElement(ReauthenticationEmail, { token }),
+      }
+    default:
+      return null
   }
-
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: previewCorsHeaders })
-  }
-
-  const apiKey = Deno.env.get('LOVABLE_API_KEY')
-  const authHeader = req.headers.get('Authorization')
-
-  if (!apiKey || authHeader !== `Bearer ${apiKey}`) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { ...previewCorsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
-
-  let type: string
-  try {
-    const body = await req.json()
-    type = body.type
-  } catch (error) {
-    return new Response(JSON.stringify({ error: 'Invalid JSON in request body' }), {
-      status: 400,
-      headers: { ...previewCorsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
-
-  const EmailTemplate = EMAIL_TEMPLATES[type]
-
-  if (!EmailTemplate) {
-    return new Response(JSON.stringify({ error: `Unknown email type: ${type}` }), {
-      status: 400,
-      headers: { ...previewCorsHeaders, 'Content-Type': 'application/json' },
-    })
-  }
-
-  const sampleData = SAMPLE_DATA[type] || {}
-  const html = await renderAsync(React.createElement(EmailTemplate, sampleData))
-
-  return new Response(html, {
-    status: 200,
-    headers: { ...previewCorsHeaders, 'Content-Type': 'text/html; charset=utf-8' },
-  })
 }
 
-// The SDK handler owns verification, dispatch, and retry semantics; this file
-// owns only the email decisions: subjects, templates, and per-type props.
-const handler = createAuthEmailHandler({
-  apiKey: Deno.env.get('LOVABLE_API_KEY')!,
-  from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
-  senderDomain: SENDER_DOMAIN,
-  sendUrl: Deno.env.get('LOVABLE_SEND_URL'),
-  emails: {
-    signup: async (data) =>
-      (await purchaseActivationContent('signup', data)) ?? {
-        subject: 'Confirme seu e-mail — MedStation',
-        element: React.createElement(SignupEmail, {
+async function handle(payload: HookPayload): Promise<void> {
+  const { user, email_data: d } = payload
+  const action = d.email_action_type
+  const newEmail = user.new_email || user.email_new || ''
+
+  if (action === 'email_change') {
+    // Nomes históricos do GoTrue: token_hash_new vai para o e-mail ATUAL (user.email)
+    // e token_hash para o NOVO (user.new_email). Com troca segura, os dois chegam.
+    const sends: Array<{ to: string; hash: string }> = []
+    if (d.token_hash_new && user.email) sends.push({ to: user.email, hash: d.token_hash_new })
+    if (d.token_hash && (newEmail || !d.token_hash_new)) sends.push({ to: newEmail || user.email, hash: d.token_hash })
+    for (const s of sends) {
+      await sendRenderedEmail({
+        to: s.to,
+        subject: 'Confirme seu novo e-mail — MedStation',
+        element: React.createElement(EmailChangeEmail, {
           siteName: SITE_NAME,
-          siteUrl: SITE_URL,
-          recipient: data.email,
-          confirmationUrl: data.url,
+          oldEmail: user.email,
+          email: user.email,
+          newEmail,
+          confirmationUrl: verifyUrl(s.hash, 'email_change', d.redirect_to),
         }),
-      },
-    invite: async (data) =>
-      (await purchaseActivationContent('invite', data)) ?? {
-        subject: 'Você foi convidado para a MedStation',
-        element: React.createElement(InviteEmail, {
-          siteName: SITE_NAME,
-          siteUrl: SITE_URL,
-          confirmationUrl: data.url,
-        }),
-      },
-    magiclink: async (data) =>
-      (await purchaseActivationContent('magiclink', data)) ?? {
-        subject: 'Seu link de acesso — MedStation',
-        element: React.createElement(MagicLinkEmail, {
-          siteName: SITE_NAME,
-          confirmationUrl: data.url,
-        }),
-      },
-    recovery: {
-      subject: 'Redefinição de senha — MedStation',
-      render: (data) =>
-        React.createElement(RecoveryEmail, {
-          siteName: SITE_NAME,
-          confirmationUrl: data.url,
-          token: data.token ?? undefined,
-          codeUrl: `${SITE_URL}/reset-password`,
-        }),
-    },
-    email_change: {
-      subject: 'Confirme seu novo e-mail — MedStation',
-      render: (data) =>
-        React.createElement(EmailChangeEmail, {
-          siteName: SITE_NAME,
-          oldEmail: data.old_email ?? '',
-          email: data.email,
-          newEmail: data.new_email ?? '',
-          confirmationUrl: data.url,
-        }),
-    },
-    reauthentication: {
-      subject: 'Seu código de verificação — MedStation',
-      render: (data) =>
-        React.createElement(ReauthenticationEmail, { token: data.token ?? '' }),
-    },
-  },
-})
+        idempotencyKey: `auth-email-change-${s.hash}`,
+      })
+    }
+    return
+  }
+
+  const url = verifyUrl(d.token_hash, action, d.redirect_to)
+  const content = await contentFor(action, user.email, url, d.token)
+  if (!content) {
+    console.warn('[auth-email-hook] tipo de e-mail sem template:', action)
+    return
+  }
+  await sendRenderedEmail({ to: user.email, ...content, idempotencyKey: `auth-${action}-${d.token_hash}` })
+}
 
 Deno.serve(async (req) => {
-  const url = new URL(req.url)
-
-  // Handle CORS preflight for main endpoint
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders })
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 })
+  const secret = Deno.env.get('SEND_EMAIL_HOOK_SECRET')
+  if (!secret) {
+    console.error('[auth-email-hook] SEND_EMAIL_HOOK_SECRET não configurado')
+    return Response.json({ error: { http_code: 500, message: 'hook not configured' } }, { status: 500 })
   }
-
-  // Route to preview handler for /preview path
-  if (url.pathname.endsWith('/preview')) {
-    return handlePreview(req)
+  const raw = await req.text()
+  let payload: HookPayload
+  try {
+    const wh = new Webhook(secret.replace(/^v1,whsec_/, ''))
+    payload = wh.verify(raw, Object.fromEntries(req.headers)) as HookPayload
+  } catch (error) {
+    console.error('[auth-email-hook] assinatura inválida', (error as Error)?.message)
+    return Response.json({ error: { http_code: 401, message: 'invalid signature' } }, { status: 401 })
   }
-
-  return handler(req)
+  try {
+    await handle(payload)
+    return Response.json({})
+  } catch (error) {
+    console.error('[auth-email-hook] falha ao enviar', (error as Error)?.message)
+    return Response.json({ error: { http_code: 500, message: 'failed to send email' } }, { status: 500 })
+  }
 })

@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { generateResponse, GatewayError, PaymentRequiredError, RateLimitError } from "npm:@lovable.dev/ai-gateway@0.1.11";
+import { FAST_MODEL, MissingOpenRouterKeyError, OpenRouterError, openRouterText } from "../_shared/openrouter.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import { checkSpellingOnly, MAX_SPELLCHECK_CHARS } from "./guard.ts";
 
@@ -17,17 +17,6 @@ NÃO altere: números, doses, unidades, datas, horários, siglas e abreviações
 NÃO acrescente nem remova informações, não reescreva frases e não troque palavras corretas por sinônimos.
 Devolva apenas o texto corrigido, sem comentários.`;
 
-function outputText(resp: unknown): string {
-  const r = resp as { output_text?: string; output?: Array<{ type?: string; content?: Array<{ type?: string; text?: string }> }> };
-  if (typeof r.output_text === "string") return r.output_text;
-  return (r.output ?? [])
-    .filter((o) => o.type === "message")
-    .flatMap((o) => o.content ?? [])
-    .filter((c) => c.type === "output_text" && typeof c.text === "string")
-    .map((c) => c.text)
-    .join("");
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -40,12 +29,18 @@ serve(async (req) => {
       return json({ error: `Selecione até ${MAX_SPELLCHECK_CHARS.toLocaleString("pt-BR")} caracteres por vez.` }, 400);
     }
 
-    const resp = await generateResponse({
-      model: "openai/gpt-6-astra",
-      instructions: INSTRUCTIONS,
-      input: text,
-    });
-    const corrected = outputText(resp).replace(/^\n+/, "");
+    // Correção ortográfica é tarefa leve: modelo rápido (econômico). O guard.ts devolve
+    // o texto original se a IA mexer em números, linhas ou tamanho.
+    const { text: aiText } = await openRouterText(
+      {
+        model: FAST_MODEL,
+        messages: [{ role: "system", content: INSTRUCTIONS }, { role: "user", content: text }],
+        temperature: 0,
+        max_tokens: Math.min(8000, Math.ceil(text.length / 2) + 500),
+      },
+      { label: "note-spellcheck" },
+    );
+    const corrected = aiText.replace(/^\n+/, "");
     // Keep the doctor's own trailing whitespace.
     const trailing = text.match(/\s*$/)?.[0] ?? "";
     const finalText = corrected.replace(/\s+$/, "") + trailing;
@@ -58,12 +53,13 @@ serve(async (req) => {
       return accessDeniedResponse((error as Error & { access?: any }).access);
     }
     if (error instanceof Error && error.message === "UNAUTHENTICATED") return json({ error: "Não autorizado" }, 401);
-    if (error instanceof RateLimitError) return json({ error: "Muitas correções seguidas. Aguarde alguns segundos." }, 429);
-    if (error instanceof PaymentRequiredError) return json({ error: "Correção indisponível no momento." }, 402);
-    if (error instanceof GatewayError) {
-      console.error("note-spellcheck gateway", error.code, error.ids);
+    if (error instanceof OpenRouterError) {
+      console.error("note-spellcheck IA", error.status);
+      if (error.status === 429) return json({ error: "Muitas correções seguidas. Aguarde alguns segundos." }, 429);
+      if (error.status === 402) return json({ error: "Correção indisponível no momento." }, 402);
       return json({ error: "Não foi possível corrigir agora. Tente de novo." }, 502);
     }
+    if (error instanceof MissingOpenRouterKeyError) return json({ error: "Correção indisponível no momento." }, 503);
     console.error("note-spellcheck", error);
     return json({ error: "Não foi possível corrigir agora. Tente de novo." }, 500);
   }

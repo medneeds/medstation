@@ -31,7 +31,7 @@ function providerOf(row: Row): string {
   const m = row.model ?? "";
   if (m.startsWith("openai/whisper")) return "openai";
   if (m.startsWith("elevenlabs/")) return "elevenlabs";
-  if (m.startsWith("openai/") || m.startsWith("google/") || m.startsWith("anthropic/")) return "lovable_ai";
+  if (m.startsWith("openai/") || m.startsWith("google/") || m.startsWith("anthropic/")) return "openrouter";
   return "unknown";
 }
 

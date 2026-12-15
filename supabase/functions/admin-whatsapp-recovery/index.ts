@@ -4,7 +4,7 @@
 // Toda ação manual vai para audit_log. O envio usa as mesmas checagens da rodada automática.
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "../_shared/cors.ts";
 import {
   AUTO_FLAG,
   birdConfigFromEnv,

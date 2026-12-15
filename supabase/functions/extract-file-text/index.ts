@@ -16,7 +16,7 @@ serve(async (req) => {
 
   try {
     const { user } = await requirePlatformAccess(req);
-    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY")!;
+    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY")!;
 
     const { file, fileName, mimeType } = await req.json();
 
@@ -41,7 +41,7 @@ serve(async (req) => {
 
     let result;
     try {
-      result = await extractTextFromImage(lovableApiKey, file, mimeType);
+      result = await extractTextFromImage(openRouterKey, file, mimeType);
     } catch (err) {
       const status = err instanceof OcrHttpError ? err.status : 500;
       console.error("[extract-file-text] AI error:", status, err instanceof Error ? err.message : err);
@@ -52,7 +52,7 @@ serve(async (req) => {
         });
       }
       if (status === 402) {
-        return new Response(JSON.stringify({ error: "Créditos esgotados. Adicione créditos no Lovable Cloud." }), {
+        return new Response(JSON.stringify({ error: "Créditos de IA esgotados. Tente novamente mais tarde." }), {
           status: 402,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });

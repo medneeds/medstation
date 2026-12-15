@@ -6,7 +6,6 @@ import type { AdminMetrics } from "./types";
 
 async function fetchMetrics(): Promise<AdminMetrics> {
   const { data: { session } } = await supabase.auth.getSession();
-  const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
   const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-metrics`, {
     headers: { Authorization: `Bearer ${session?.access_token ?? ""}` },
   });

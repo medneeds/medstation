@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -58,7 +59,10 @@ serve(async (req) => {
     const patient = body?.patient ?? {};
     const previous = typeof body?.previousRound === "string" ? body.previousRound.slice(0, 20000) : "";
     const changes = typeof body?.changes === "string" ? body.changes.slice(0, 10000).trim() : "";
-    const roundDate = typeof body?.roundDate === "string" ? body.roundDate.slice(0, 20) : "";
+    const rawDate = typeof body?.roundDate === "string" ? body.roundDate.slice(0, 20) : "";
+    // Data por extenso (DD/MM/AAAA) para a IA copiar literalmente; ISO confundia o modelo.
+    const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(rawDate);
+    const roundDate = iso ? `${iso[3]}/${iso[2]}/${iso[1]}` : rawDate;
     const mode = body?.mode === "refine" ? "refine" : "generate";
     const currentRound = typeof body?.currentRound === "string" ? body.currentRound.slice(0, 20000) : "";
     const instruction = typeof body?.instruction === "string" ? body.instruction.slice(0, 5000).trim() : "";
@@ -87,7 +91,7 @@ serve(async (req) => {
     const userPrompt = `DADOS DO PACIENTE
 ${patientBlock || "Não informados"}
 
-DATA DA EVOLUÇÃO DE HOJE: ${roundDate || "hoje"}
+DATA DA EVOLUÇÃO DE HOJE: ${roundDate || "não informada"} (copie exatamente esta data; não calcule nem altere)\nDIA DE INTERNAÇÃO: ${patient.dayOfStay ? `D${patient.dayOfStay}` : "não informado — escreva \"Não informado\", nunca estime"}
 
 EVOLUÇÃO ANTERIOR
 ${previous || "Nenhuma evolução anterior registrada."}
@@ -109,7 +113,7 @@ ${instruction}
 Reescreva a evolução completa já com esse ajuste.`;
 
     const started = Date.now();
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const res = await openRouterFetch({
       method: "POST",
       headers: {
         "Content-Type": "application/json",

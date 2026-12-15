@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,7 +17,7 @@ serve(async (req) => {
     const { user } = await requirePlatformAccess(req);
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const lovableApiKey = Deno.env.get("OPENROUTER_API_KEY")!;
+    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY")!;
 
     console.log(`Authorized user: ${user.id}`);
 
@@ -111,10 +112,10 @@ serve(async (req) => {
     let metadata: any = {};
 
     if (evidence.type === "pdf" || evidence.type === "image") {
-      const aiResponse = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      const aiResponse = await openRouterFetch({
         method: "POST",
         headers: {
-          Authorization: `Bearer ${lovableApiKey}`,
+          Authorization: `Bearer ${openRouterKey}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({

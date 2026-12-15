@@ -106,7 +106,6 @@ export default function AdminReferrals() {
     setLoading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
       const [{ data: s }, { data: refs }, metricsRes] = await Promise.all([
         supabase.from("referral_settings").select("*").eq("id", 1).maybeSingle(),

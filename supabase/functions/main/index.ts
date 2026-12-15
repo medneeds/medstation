@@ -111,7 +111,8 @@ Deno.serve(async (req: Request) => {
   console.error(`serving the request with ${servicePath}`)
 
   const memoryLimitMb = 150
-  const workerTimeoutMs = 1 * 60 * 1000
+  // 150 s, como no Supabase gerenciado: a cadeia de reserva da IA pode somar tentativas.
+  const workerTimeoutMs = 150 * 1000
   const noModuleCache = false
   // A common import map for all functions; a per-function scope would have to be
   // resolved dynamically from service_name.

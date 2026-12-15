@@ -79,7 +79,7 @@ export async function logAIUsage(p: LogUsageParams): Promise<void> {
 }
 
 /**
- * Encapsula um ReadableStream SSE do gateway Lovable/OpenAI para:
+ * Encapsula um ReadableStream SSE do OpenRouter/OpenAI para:
  *  - repassar todos os chunks ao cliente sem alteração
  *  - capturar o objeto `usage` (se presente) do último chunk
  *  - logar automaticamente ao encerrar

@@ -2,7 +2,7 @@
 // boletos em aberto, quem começou e não pagou, e de onde veio cada venda.
 // Agregação por service role; o navegador só lê o resultado.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "../_shared/cors.ts";
 import { BLACK_OFFER } from "../_shared/pricing-schedule.ts";
 import { abandonedCheckouts, isTestEmail } from "../_shared/black-recovery.ts";
 

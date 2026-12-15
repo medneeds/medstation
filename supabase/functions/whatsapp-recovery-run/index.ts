@@ -3,7 +3,7 @@
 // regra pura em _shared/whatsapp-recovery.ts; envio e reservas em _shared/whatsapp-recovery-engine.ts.
 // Chamar de novo não duplica nada: cada etapa é única por contato e cada pessoa entra uma vez.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders } from "../_shared/cors.ts";
 import { loadState, runRecovery } from "../_shared/whatsapp-recovery-engine.ts";
 
 const json = (body: unknown, status = 200) =>

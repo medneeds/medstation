@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
+import { openRouterChat, STRONG_MODEL } from "../_shared/openrouter.ts";
 import {
   ROUND_MAX_TRANSCRIPT_CHARS,
   ROUND_SYSTEM_PROMPT,
@@ -22,7 +23,7 @@ const json = (body: unknown, status = 200) =>
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Mesma IA forte usada no documento final do Modo Escuta.
-const MODEL = "openai/gpt-6-astra";
+const MODEL = STRONG_MODEL;
 
 function dayOfStay(admittedOn: string, ref: string) {
   const a = new Date(`${admittedOn}T00:00:00Z`).getTime();
@@ -92,18 +93,14 @@ serve(async (req) => {
     const OPENROUTER_API_KEY = Deno.env.get("OPENROUTER_API_KEY");
     if (!OPENROUTER_API_KEY) throw new Error("OPENROUTER_API_KEY não configurada");
     const t0 = Date.now();
-    const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${OPENROUTER_API_KEY}` },
-      body: JSON.stringify({
+    const res = await openRouterChat({
         model: MODEL,
         messages: [
           { role: "system", content: ROUND_SYSTEM_PROMPT },
           { role: "user", content: buildRoundUserPrompt({ unitName: session.unit_name ?? "", roundDate, patients, transcript }) },
         ],
         stream: false,
-      }),
-    });
+      }, { label: "round-structure" }).then((r) => r.response);
     if (!res.ok) {
       const t = await res.text();
       console.error("[ROUND-STRUCTURE] AI error:", res.status, t.slice(0, 300));
