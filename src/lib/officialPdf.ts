@@ -138,16 +138,34 @@ function docTitle(doc: jsPDF, y: number, text: string, label?: string) {
   return y + 8;
 }
 
-function field(doc: jsPDF, y: number, label: string, value: string): number {
+/** Starts a continuation page and returns the y where content resumes. */
+type NewPage = () => number;
+
+function field(doc: jsPDF, y: number, label: string, value: string, flow?: { limit: number; newPage: NewPage }): number {
   doc.setFontSize(10.5);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(...INK);
   doc.text(`${label}:`, M, y);
   const lw = doc.getTextWidth(`${label}: `);
   doc.setFont("helvetica", "normal");
-  const lines = doc.splitTextToSize(value, W - 2 * M - lw);
-  doc.text(lines, M + lw, y);
-  return y + 5.5 * lines.length;
+  const lines: string[] = doc.splitTextToSize(value, W - 2 * M - lw);
+  if (!flow) {
+    doc.text(lines, M + lw, y);
+    return y + 5.5 * lines.length;
+  }
+  // Long values (e.g. clinical indication) continue on the next page instead of
+  // running over the signature and footer.
+  for (const line of lines) {
+    if (y > flow.limit) {
+      y = flow.newPage();
+      doc.setFontSize(10.5);
+      doc.setFont("helvetica", "normal");
+      doc.setTextColor(...INK);
+    }
+    doc.text(line, M + lw, y);
+    y += 5.5;
+  }
+  return y;
 }
 
 function patientBlock(doc: jsPDF, y: number, p: PdfPatient, opts: { ageSex: boolean; address: boolean }): number {
@@ -171,7 +189,7 @@ function patientBlock(doc: jsPDF, y: number, p: PdfPatient, opts: { ageSex: bool
 }
 
 /** Writes a block of wrapped text; returns the new y, adding a page when needed. */
-function para(doc: jsPDF, y: number, text: string, opts: { bold?: boolean; size?: number; indent?: number; color?: [number, number, number]; limit: number }): number {
+function para(doc: jsPDF, y: number, text: string, opts: { bold?: boolean; size?: number; indent?: number; color?: [number, number, number]; limit: number; newPage?: NewPage }): number {
   doc.setFont("helvetica", opts.bold ? "bold" : "normal");
   doc.setFontSize(opts.size ?? 10.5);
   doc.setTextColor(...(opts.color ?? INK));
@@ -179,8 +197,15 @@ function para(doc: jsPDF, y: number, text: string, opts: { bold?: boolean; size?
   const lines: string[] = doc.splitTextToSize(text, W - 2 * M - indent);
   for (const line of lines) {
     if (y > opts.limit) {
-      doc.addPage();
-      y = M + 6;
+      if (opts.newPage) {
+        y = opts.newPage();
+      } else {
+        doc.addPage();
+        y = M + 6;
+      }
+      doc.setFont("helvetica", opts.bold ? "bold" : "normal");
+      doc.setFontSize(opts.size ?? 10.5);
+      doc.setTextColor(...(opts.color ?? INK));
     }
     doc.text(line, M + indent, y);
     y += (opts.size ?? 10.5) * 0.5;
@@ -230,7 +255,7 @@ function buyerSupplierBoxes(doc: jsPDF, top: number) {
   doc.text("Data: ____/____/______", rx, top + 32);
 }
 
-function footer(doc: jsPDF, d: PdfDoctor, id: string, number: string, issuedAt: Date) {
+function footer(doc: jsPDF, d: PdfDoctor, id: string, number: string, issuedAt: Date, page?: { n: number; of: number }) {
   const place = [d.address, [d.city, d.state].filter(Boolean).join("/")].filter(Boolean).join(" · ");
   const contact = [place, d.clinicPhone || d.phone].filter(Boolean).join(" · ");
   doc.setDrawColor(213, 221, 216);
@@ -240,7 +265,8 @@ function footer(doc: jsPDF, d: PdfDoctor, id: string, number: string, issuedAt: 
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
   if (contact) doc.text(doc.splitTextToSize(contact, W - 2 * M)[0], W / 2, H - 15, { align: "center" });
-  doc.text(`Documento nº ${number}  ·  Código ${documentCode(id)}  ·  Emitido em ${shortDateTime(issuedAt)}`, W / 2, H - 10.5, { align: "center" });
+  const pageText = page && page.of > 1 ? `  ·  Página ${page.n} de ${page.of}` : "";
+  doc.text(`Documento nº ${number}  ·  Código ${documentCode(id)}  ·  Emitido em ${shortDateTime(issuedAt)}${pageText}`, W / 2, H - 10.5, { align: "center" });
 }
 
 const RX_TITLE: Record<Exclude<RxCategory, "talonario">, string> = {
@@ -287,22 +313,42 @@ export function buildExamRequestPdf(input: PdfExamInput): jsPDF {
   const { doctor: d, patient: p } = input;
   const sigTop = H - 58;
   const limit = sigTop - 8;
+  const priorityLabel = input.priority ? PRIORITY[input.priority.toLowerCase()] : undefined;
+  // Every continuation page repeats the doctor header and identifies the patient,
+  // so a loose page still says whose request it is.
+  const newPage: NewPage = () => {
+    doc.addPage();
+    let y = header(doc, d);
+    y = docTitle(doc, y, "SOLICITAÇÃO DE EXAMES (continuação)", priorityLabel);
+    y = field(doc, y, "Paciente", p.name);
+    doc.setDrawColor(213, 221, 216);
+    doc.setLineWidth(0.2);
+    doc.line(M, y, W - M, y);
+    return y + 7;
+  };
+  const flow = { limit, newPage };
   let y = header(doc, d);
-  y = docTitle(doc, y, "SOLICITAÇÃO DE EXAMES", input.priority ? PRIORITY[input.priority.toLowerCase()] : undefined);
+  y = docTitle(doc, y, "SOLICITAÇÃO DE EXAMES", priorityLabel);
   y = patientBlock(doc, y, p, { ageSex: !!p.dateOfBirth, address: true });
-  if (input.clinicalIndication?.trim()) y = field(doc, y, "Indicação clínica", input.clinicalIndication) + 1;
-  if (input.cid) y = field(doc, y, "CID", input.cid) + 1;
+  if (input.clinicalIndication?.trim()) y = field(doc, y, "Indicação clínica", input.clinicalIndication, flow) + 1;
+  if (input.cid) y = field(doc, y, "CID", input.cid, flow) + 1;
   y += 3;
   input.exams
     .filter((e) => e.name?.trim())
     .forEach((e, i) => {
-      y = para(doc, y, `${i + 1}. ${e.name}`, { bold: true, size: 11, limit });
-      if (e.instructions?.trim()) y = para(doc, y + 0.5, e.instructions, { indent: 5, color: MUTED, limit });
+      y = para(doc, y, `${i + 1}. ${e.name}`, { bold: true, size: 11, limit, newPage });
+      if (e.instructions?.trim()) y = para(doc, y + 0.5, e.instructions, { indent: 5, color: MUTED, limit, newPage });
       y += 3;
     });
-  if (input.observations?.trim()) para(doc, y + 2, `Observações: ${input.observations}`, { size: 9.5, limit });
+  if (input.observations?.trim()) para(doc, y + 2, `Observações: ${input.observations}`, { size: 9.5, limit, newPage });
   signatureBlock(doc, sigTop, d, input.issuedAt, input.signature);
-  footer(doc, d, input.id, input.number, input.issuedAt);
+  // Footer (document number, code, date and page) on every page.
+  const pages = doc.getNumberOfPages();
+  for (let n = 1; n <= pages; n++) {
+    doc.setPage(n);
+    footer(doc, d, input.id, input.number, input.issuedAt, { n, of: pages });
+  }
+  doc.setPage(pages);
   return doc;
 }
 
