@@ -31,6 +31,7 @@ import {
   validateEcgOutputMode,
   type EcgEvidenceRowLike,
 } from "../_shared/ecg-interpreter.ts";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -218,7 +219,7 @@ serve(async (req) => {
 
   let upstream: Response;
   try {
-    upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    upstream = await openRouterFetch({
       method: "POST",
       headers: { Authorization: `Bearer ${OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

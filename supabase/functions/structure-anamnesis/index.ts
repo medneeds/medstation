@@ -5,6 +5,7 @@ import { cleanPrescription, prescriptionPromptFor } from "./prescription.ts";
 import { acceptLabeledTranscript, SPEAKERS_PROMPT } from "./speakers.ts";
 import { cleanDocument, documentPromptFor, liveContextHint, parseClinicalContext, readResponsesText } from "./clinical-context.ts";
 import { openRouterChat, STRONG_MODEL } from '../_shared/openrouter.ts';
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const DOCUMENT_MODEL = STRONG_MODEL;
 
@@ -82,7 +83,7 @@ serve(async (req) => {
       }
       const hint = typeof liveHint === 'string' && liveHint.trim() ? liveHint.slice(0, 40_000) : '';
       const started = Date.now();
-      const lres = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      const lres = await openRouterFetch({
         method: 'POST',
         headers: { 'Authorization': `Bearer ${OPENROUTER_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -163,7 +164,7 @@ PENDÊNCIAS E ALERTAS
 PRÓXIMOS PASSOS
 - conduta e seguimento mencionados; se não houver, escreva "Não registrado na consulta"`;
 
-      const sres = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      const sres = await openRouterFetch({
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
@@ -242,7 +243,7 @@ SEÇÕES PARA ESTRUTURAR:
 - plan: Conduta proposta (se mencionada)
 - detectedSpecialty: Especialidade médica do atendimento (nome curto em português)${specialtyBlock}${liveContextHint(clinicalContext)}`;
 
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const response = await openRouterFetch({
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,

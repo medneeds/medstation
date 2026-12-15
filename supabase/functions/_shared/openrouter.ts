@@ -8,14 +8,16 @@
 //      o modelo de reserva, para o médico não ficar sem resposta.
 
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-import { FAST_MODEL, STRONG_MODEL } from "./ai-models.ts";
-export { FAST_MODEL, STRONG_MODEL };
+import { BACKUP_MODEL, FAST_MODEL, STRONG_MODEL } from "./ai-models.ts";
+export { BACKUP_MODEL, FAST_MODEL, STRONG_MODEL };
 
 /** Teto padrão de resposta. Cobre notas e discussões longas sem reservar o máximo do modelo. */
 export const DEFAULT_MAX_TOKENS = 12000;
 
 /** Respostas que justificam tentar o modelo de reserva (saldo, limite, instabilidade). */
-export const FALLBACK_STATUSES: ReadonlySet<number> = new Set([402, 408, 429, 500, 502, 503, 504]);
+// 403/404 entram porque o provedor pode recusar a conta (ex.: Google bloqueou a chave em 15/12/2026)
+// ou retirar o modelo; nesses casos o pedido em si está certo e outro modelo resolve.
+export const FALLBACK_STATUSES: ReadonlySet<number> = new Set([402, 403, 404, 408, 429, 500, 502, 503, 504]);
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: unknown };
 
@@ -49,9 +51,18 @@ export function openRouterKey(): string {
   return key;
 }
 
-/** Modelo de reserva padrão: o forte cai para o rápido; o rápido não tem reserva. */
+function backupModel(): string {
+  return Deno.env.get("AI_BACKUP_MODEL") || BACKUP_MODEL;
+}
+
+/** Cadeia de reserva padrão: qualquer modelo cai para o rápido e, depois, para outro provedor. */
+export function defaultFallbacks(model: string): string[] {
+  return [FAST_MODEL, backupModel()].filter((m, i, a) => m !== model && a.indexOf(m) === i);
+}
+
+/** Primeiro modelo de reserva (compatibilidade). */
 export function defaultFallback(model: string): string | undefined {
-  return model === FAST_MODEL ? undefined : FAST_MODEL;
+  return defaultFallbacks(model)[0];
 }
 
 export function shouldFallback(status: number): boolean {
@@ -91,24 +102,39 @@ async function post(key: string, body: Record<string, unknown>, fetchImpl: typeo
  */
 export async function openRouterChat(
   req: ChatRequest,
-  opts: { fallbackModel?: string | null; label?: string; fetchImpl?: typeof fetch; key?: string } = {},
+  opts: { fallbackModel?: string | null; fallbackModels?: string[]; label?: string; fetchImpl?: typeof fetch; key?: string } = {},
 ): Promise<OpenRouterResult> {
   const key = opts.key ?? openRouterKey();
   const fetchImpl = opts.fetchImpl ?? fetch;
   const label = opts.label ?? "openrouter";
-  const fallback = opts.fallbackModel === null ? undefined : (opts.fallbackModel ?? defaultFallback(req.model));
+  const chain = opts.fallbackModel === null
+    ? []
+    : (opts.fallbackModels ?? (opts.fallbackModel ? [opts.fallbackModel, ...defaultFallbacks(req.model)] : defaultFallbacks(req.model)))
+      .filter((m, i, a) => m !== req.model && a.indexOf(m) === i);
 
-  const first = await post(key, buildBody(req, req.model), fetchImpl);
-  if (first.ok || !fallback || fallback === req.model || !shouldFallback(first.status)) {
-    if (!first.ok) console.error(`[${label}] ${req.model} falhou: ${first.status} ${(await first.clone().text()).slice(0, 300)}`);
-    return { response: first, model: req.model, fellBack: false };
+  let model = req.model;
+  let res = await post(key, buildBody(req, model), fetchImpl);
+  let firstStatus: number | undefined;
+  for (const next of chain) {
+    if (res.ok || !shouldFallback(res.status)) break;
+    const detail = (await res.text()).slice(0, 300);
+    firstStatus ??= res.status;
+    console.warn(`[${label}] ${model} falhou (${res.status}: ${detail}); usando ${next}`);
+    model = next;
+    res = await post(key, buildBody(req, model), fetchImpl);
   }
+  if (!res.ok) console.error(`[${label}] ${model} falhou: ${res.status} ${(await res.clone().text()).slice(0, 300)}`);
+  return { response: res, model, fellBack: model !== req.model, firstStatus };
+}
 
-  const detail = (await first.text()).slice(0, 300);
-  console.warn(`[${label}] ${req.model} falhou (${first.status}: ${detail}); usando ${fallback}`);
-  const second = await post(key, buildBody(req, fallback), fetchImpl);
-  if (!second.ok) console.error(`[${label}] reserva ${fallback} também falhou: ${second.status} ${(await second.clone().text()).slice(0, 300)}`);
-  return { response: second, model: fallback, fellBack: true, firstStatus: first.status };
+/**
+ * Substituto de fetch(OPENROUTER_CHAT_URL, init) para as funções antigas: lê o corpo
+ * JSON, aplica teto e a cadeia de reserva, e devolve a Response final.
+ */
+export async function openRouterFetch(init: RequestInit & { label?: string }): Promise<Response> {
+  const body = JSON.parse(String(init.body ?? "{}")) as ChatRequest;
+  const { response } = await openRouterChat(body, { label: init.label ?? "openrouter-fetch" });
+  return response;
 }
 
 /** Texto da primeira escolha de uma resposta chat/completions não-stream. */

@@ -1,5 +1,5 @@
 import { deepStrictEqual as assertEquals } from "node:assert";
-import { buildBody, DEFAULT_MAX_TOKENS, FAST_MODEL, openRouterChat, STRONG_MODEL } from "./openrouter.ts";
+import { BACKUP_MODEL, buildBody, DEFAULT_MAX_TOKENS, FAST_MODEL, openRouterChat, STRONG_MODEL } from "./openrouter.ts";
 
 function fakeFetch(statuses: number[]) {
   const calls: Array<Record<string, unknown>> = [];
@@ -35,9 +35,23 @@ Deno.test("erro do pedido (400) não troca de modelo", async () => {
   assertEquals(calls.length, 1);
 });
 
-Deno.test("modelo rápido não tem reserva", async () => {
-  const { impl, calls } = fakeFetch([429]);
+Deno.test("Google recusando a conta (403 via 502) cai para outro provedor (caso 15/12)", async () => {
+  const { impl, calls } = fakeFetch([502, 200]);
   const r = await openRouterChat({ model: FAST_MODEL, messages: msgs }, { fetchImpl: impl, key: "k" });
+  assertEquals(r.response.status, 200);
+  assertEquals(calls.map((c) => c.model), [FAST_MODEL, BACKUP_MODEL]);
+});
+
+Deno.test("forte → rápido → reserva quando os dois primeiros falham", async () => {
+  const { impl, calls } = fakeFetch([402, 403, 200]);
+  const r = await openRouterChat({ model: STRONG_MODEL, messages: msgs }, { fetchImpl: impl, key: "k" });
+  assertEquals(r.response.status, 200);
+  assertEquals(calls.map((c) => c.model), [STRONG_MODEL, FAST_MODEL, BACKUP_MODEL]);
+});
+
+Deno.test("fallbackModel null desliga a reserva", async () => {
+  const { impl, calls } = fakeFetch([429]);
+  const r = await openRouterChat({ model: FAST_MODEL, messages: msgs }, { fetchImpl: impl, key: "k", fallbackModel: null });
   assertEquals(r.response.status, 429);
   assertEquals(calls.length, 1);
 });

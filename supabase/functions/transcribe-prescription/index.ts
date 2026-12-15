@@ -3,6 +3,7 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { estimateAudioSecondsFromBytes } from "../_shared/auth-helpers.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -126,7 +127,7 @@ serve(async (req) => {
     }
 
     const extractionStart = Date.now();
-    const extractionResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    const extractionResponse = await openRouterFetch({
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,

@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
+import { openRouterFetch } from "../_shared/openrouter.ts";
 
 
 const corsHeaders = {
@@ -237,7 +238,7 @@ SE NÃO FOR EXAME: "Envie um laudo de exame."`;
       });
     }
 
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await openRouterFetch({
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENROUTER_API_KEY}`,
