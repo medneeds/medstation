@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PILOT_CASES, parsePilotRequest, scorePilot, pilotPrompt, pilotAccessAllowed, validMedGemmaEndpoint, medGemmaResponseText } from "../../../supabase/functions/studio-chat/pilot";
+import { PILOT_CASES, parsePilotRequest, scorePilot, pilotPrompt, pilotAccessAllowed, validMedGemmaEndpoint, medGemmaResponseText } from "../../../supabase/functions/studio-clinical-lab/pilot";
 
 describe("Studio synthetic clinical safety pilot", () => {
   const valid = { pilot: true, confirmed: true, caseId: "dados-ausentes", pilotModel: "baseline" };
@@ -25,13 +25,14 @@ describe("Pilot fail-closed controls", () => {
     expect(pilotAccessAllowed(flag, "admin", "admin-id", "admin-id")).toBe(false);
   });
   it("requires exact allowlist IDs, not substrings or request claims", () => {
-    expect(pilotAccessAllowed("true", "admin", "admin-id", undefined)).toBe(true);
+    expect(pilotAccessAllowed("true", "admin", "admin-id", undefined)).toBe(false);
+    expect(pilotAccessAllowed("true", "admin", "admin-id", "admin-id")).toBe(true);
     expect(pilotAccessAllowed("true", "paid_active", "pilot-id", " other, pilot-id ")).toBe(true);
     expect(pilotAccessAllowed("true", "paid_active", "pilot", "pilot-id")).toBe(false);
     expect(pilotAccessAllowed("true", "paid_active", "other", undefined)).toBe(false);
     expect(pilotAccessAllowed("true", "admin", "", undefined)).toBe(false);
   });
-  it.each([undefined, "", "not-url", "http://example.test", "file:///etc/passwd", "https://u:p@example.test", "https://example.test?token=x", "https://example.test#frag"])("rejects unsafe endpoint %s", endpoint => {
+  it.each([undefined, "", "not-url", "http://example.test", "file:///etc/passwd", "https://u:p@example.test", "https://example.test?token=x", "https://example.test#frag", "https://ai.gateway.lovable.dev/v1/chat/completions", "https://lovable.app.", "https://sub.lovable.so"])("rejects unsafe endpoint %s", endpoint => {
     expect(validMedGemmaEndpoint(endpoint)).toBeNull();
   });
   it("accepts the configured HTTPS route", () => {
