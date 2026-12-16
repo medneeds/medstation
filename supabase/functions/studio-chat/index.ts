@@ -32,6 +32,14 @@ function responsesText(resp: unknown): string {
     .filter((c) => c.type === "output_text" && typeof c.text === "string").map((c) => c.text).join("");
 }
 
+function validMedGemmaEndpoint(endpoint: string | undefined): URL | null {
+  try {
+    if (!endpoint) return null;
+    const url = new URL(endpoint);
+    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash ? url : null;
+  } catch { return null; }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
@@ -42,10 +50,15 @@ serve(async (req) => {
       if (Deno.env.get("STUDIO_PILOT_ENABLED") !== "true" || (access.status !== "admin" && !approved.includes(user.id))) {
         return json({ error: "Piloto indisponível para esta conta." }, 403);
       }
+      if (body.pilot === "status" && Object.keys(body).length === 1) {
+        const configured = Boolean(Deno.env.get("STUDIO_MEDGEMMA_TOKEN") && Deno.env.get("STUDIO_MEDGEMMA_MODEL") && validMedGemmaEndpoint(Deno.env.get("STUDIO_MEDGEMMA_ENDPOINT")));
+        return json({ baseline: "configured", medgemma: configured ? "configured" : "not_configured", pilotVersion: PILOT_VERSION });
+      }
       const pilot = parsePilotRequest(body);
       if (!pilot) return json({ error: "Requisição experimental inválida. Use somente casos fictícios do catálogo." }, 400);
       const prompt = pilotPrompt(pilot.scenario);
       const messages = [{ role: "system" as const, content: prompt.system }, { role: "user" as const, content: prompt.user }];
+      const started = performance.now();
       let raw = "";
       let modelId: string = PILOT_BASELINE_MODEL;
       try {
@@ -54,8 +67,8 @@ serve(async (req) => {
           const token = Deno.env.get("STUDIO_MEDGEMMA_TOKEN");
           const model = Deno.env.get("STUDIO_MEDGEMMA_MODEL");
           if (!endpoint || !token || !model) return json({ error: "MedGemma ainda não está configurado." }, 503);
-          const url = new URL(endpoint);
-          if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return json({ error: "Endpoint experimental inválido." }, 503);
+          const url = validMedGemmaEndpoint(endpoint);
+          if (!url) return json({ error: "Endpoint experimental inválido." }, 503);
           modelId = model;
           // This endpoint must be an approved OpenAI-compatible MedGemma serving adapter.
           // Only the fixed public synthetic scenario is sent; never account IDs or chat history.
@@ -75,7 +88,7 @@ serve(async (req) => {
         }
         const score = typeof raw === "string" ? scorePilot(pilot.scenario, raw) : null;
         if (!score) return json({ error: "Saída fora do formato experimental; resultado bloqueado." }, 422);
-        return json({ ...score, pilotVersion: PILOT_VERSION, model: modelId, caseId: pilot.scenario.id });
+        return json({ ...score, pilotVersion: PILOT_VERSION, model: modelId, caseId: pilot.scenario.id, latencyMs: Math.round(performance.now() - started) });
       } catch {
         return json({ error: "Falha no experimento. Nenhum resultado clínico foi emitido." }, 502);
       }
