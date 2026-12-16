@@ -8,6 +8,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { SUPPORT_CHAT_EVENT } from "@/components/SupportChat";
 import { LogoMark } from "@/components/LogoMark";
+import { Wordmark } from "@/components/Wordmark";
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar";
 import { SideGroup, SideOrb, SideTile, sideRow } from "@/components/shell/SideParts";
 import { StudioSidebarSection } from "@/components/studio/StudioSidebarSection";
@@ -135,7 +136,7 @@ export function AppSidebar() {
       <div data-tone={toneOf(pathname)} className="glass-scope side-skin flex h-full min-h-0 w-full flex-col overflow-hidden md:rounded-[1.75rem]">
         <div className="flex items-center gap-3 pb-2 pl-4 pr-3 pt-3">
           <LogoMark className="h-9 w-9 shrink-0" />
-          <span className="flex-1 text-lg font-bold tracking-tight">MedStation</span>
+          <span className="min-w-0 flex-1"><Wordmark className="h-[1.2rem]" /></span>
           <button type="button" onClick={toggleSidebar} aria-label="Fechar o menu" title="Fechar o menu" className="side-row grid h-11 w-11 place-items-center rounded-full">
             <PanelLeftClose className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>

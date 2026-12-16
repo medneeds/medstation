@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { LogoMark } from "@/components/LogoMark";
+import { Wordmark } from "@/components/Wordmark";
 
 const SESSION_KEY = "medstation_brand_intro_played";
 const PENDING_KEY = "medstation_brand_intro_pending";
@@ -88,9 +89,7 @@ export function BrandIntro({ onFinish, force = false }: BrandIntroProps) {
         )}
       </div>
 
-      <span className="mt-6 font-display text-3xl md:text-5xl font-medium tracking-[0.06em] text-foreground">
-        MedStation
-      </span>
+      <Wordmark cut="display" className="mt-7 h-10 text-foreground md:h-14" />
     </div>
   );
 

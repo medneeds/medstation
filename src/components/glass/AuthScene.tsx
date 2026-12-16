@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { LogoMark } from "@/components/LogoMark";
+import { Wordmark } from "@/components/Wordmark";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ALL_ASSISTANTS } from "@/lib/discoveryPaths";
 import robot from "@/assets/medstation-robot-walking.webp";
@@ -35,7 +36,7 @@ export function AuthScene({ children, scene = true }: { children: ReactNode; sce
       <GlassBackdrop />
       <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[96rem] flex-col px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(0.9rem,env(safe-area-inset-top))] sm:px-8 xl:px-12">
         <header className="flex items-center justify-between">
-          <span className="flex items-center gap-2.5 text-xl font-bold tracking-tight"><LogoMark className="h-10 w-10" /> MedStation</span>
+          <span className="flex items-center gap-3"><LogoMark className="h-10 w-10" /> <Wordmark className="h-6" /></span>
           <div className="glass rounded-full [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-full"><ThemeToggle /></div>
         </header>
         <div className={`flex flex-1 items-center justify-center py-5 lg:py-3 ${scene ? "lg:grid lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:gap-8 xl:gap-16" : ""}`}>

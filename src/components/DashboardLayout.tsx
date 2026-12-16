@@ -12,6 +12,7 @@ import { SupportChat } from "@/components/SupportChat";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { BottomNav, TopNav } from "@/components/shell/MainNav";
 import { LogoLine, LogoMark } from "@/components/LogoMark";
+import { Wordmark } from "@/components/Wordmark";
 import { hubTone, showsBottomNav, toneOf } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AnnouncementsBanner } from "@/components/AnnouncementsBanner";
@@ -44,9 +45,9 @@ function HeaderBrand() {
   const { open, isMobile } = useSidebar();
   if (open && !isMobile) return null;
   return (
-    <Link to="/dashboard" className="flex shrink-0 items-center gap-2 rounded-full pr-2 text-lg font-bold tracking-tight" aria-label="MedStation, início">
+    <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5 rounded-full pr-2" aria-label="MedStation, início">
       <LogoMark className="h-9 w-9" />
-      <span className="max-[360px]:hidden lg:max-xl:hidden">MedStation</span>
+      <Wordmark className="h-4 sm:h-[1.2rem] max-[374px]:hidden lg:max-xl:hidden" />
     </Link>
   );
 }
@@ -63,7 +64,7 @@ function HeaderWatermark({ named }: { named?: boolean }) {
     <Link to="/dashboard" aria-label="MedStation, início" title="MedStation, início"
       className="flex h-11 shrink-0 items-center gap-2 rounded-full px-1 text-foreground opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100">
       <LogoLine className="h-5 w-[1.6rem]" />
-      {named && <span className="hidden text-base font-semibold tracking-tight min-[1440px]:inline">MedStation</span>}
+      {named && <Wordmark mono className="hidden h-[1.05rem] min-[1440px]:block" />}
     </Link>
   );
 }
