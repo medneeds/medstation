@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findPersonalData, formatRating, matchesSearch, validatePromptecaDraft } from "../prompteca";
+import { PROMPTECA_LIMITS, findPersonalData, formatRating, matchesSearch, routeDescriptionPaste, validatePromptecaDraft } from "../prompteca";
+import { MAX_STUDIO_CHARS, fitStudioHistory } from "../../../supabase/functions/studio-chat/models";
 
 const ok = {
   kind: "prompt" as const,
@@ -40,5 +41,25 @@ describe("Prompteca", () => {
     const item = { title: "Evolução de UTI", description: "", content: "", author_name: "Ana Souza" };
     expect(matchesSearch(item, "evolucao ana")).toBe(true);
     expect(matchesSearch(item, "pediatria")).toBe(false);
+  });
+
+  it("um prompt no tamanho máximo cabe no Studio com os dados do caso", () => {
+    expect(MAX_STUDIO_CHARS).toBeGreaterThanOrEqual(PROMPTECA_LIMITS.content + 10000);
+  });
+
+  it("prompt colado em \"Para que serve\" vai para o campo do prompt, sem corte", () => {
+    const long = "x".repeat(5000);
+    expect(routeDescriptionPaste("Resume a alta.", "")).toBeNull();
+    expect(routeDescriptionPaste(long, "")).toEqual({ content: long });
+    expect(routeDescriptionPaste(long, "já escrito")?.content).toBe(`já escrito\n\n${long}`);
+  });
+
+  it("histórico longo do Studio perde o começo, nunca a última mensagem", () => {
+    const m = (role: string, n: number) => ({ role, content: "x".repeat(n) });
+    const msgs = [m("user", 50), m("assistant", 50), m("user", 50), m("assistant", 50), m("user", 50)];
+    expect(fitStudioHistory(msgs, 1000)).toEqual(msgs);
+    expect(fitStudioHistory(msgs, 160)).toEqual(msgs.slice(2));
+    expect(fitStudioHistory(msgs, 210)).toEqual(msgs.slice(2));
+    expect(fitStudioHistory([m("user", 900)], 100)).toHaveLength(1);
   });
 });

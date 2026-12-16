@@ -60,7 +60,7 @@ export function VaultSpotlight() {
   };
 
   return (
-    <section className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4 md:p-6">
+    <section className="glass rounded-[1.8rem] p-4 md:p-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-primary/15 p-2 md:p-3 text-primary">

@@ -398,7 +398,7 @@ export function SupportChat() {
     <Card
       className="fixed z-50 flex flex-col shadow-2xl animate-in slide-in-from-bottom-4 overflow-hidden
         inset-x-4 bottom-4 h-[80vh] max-h-[640px]
-        md:inset-x-auto md:bottom-6 md:left-[calc(var(--sidebar-width,16rem)+1rem)] md:w-[400px] md:h-[640px]"
+        md:inset-x-auto md:bottom-6 md:left-6 md:w-[400px] md:h-[640px]"
     >
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-primary text-primary-foreground">
