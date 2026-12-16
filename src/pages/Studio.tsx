@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Copy, Loader2, SendHorizonal, Bot, Paperclip, X, FileText, Check, ChevronDown, Plus, Sparkles, Library } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -10,6 +10,7 @@ import { applySpoken } from "@/lib/voiceAccess";
 import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioFile } from "@/lib/studioFiles";
 import { toast } from "sonner";
 import { Robot } from "@/components/Robot";
+import { ClinicalPilot } from "@/components/studio/ClinicalPilot";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +27,9 @@ export default function Studio() {
   const [thread, setThread] = useState<StudioThread | undefined>(() => (threadId ? getThread(threadId) : undefined));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pilotOpen = searchParams.get("lab") === "1";
+  const setPilotOpen = (open: boolean) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (open) next.set("lab", "1"); else next.delete("lab"); return next; });
   const [attachments, setAttachments] = useState<{ id: string; name: string; text: string }[]>([]);
   const [reading, setReading] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -33,6 +37,7 @@ export default function Studio() {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (pilotOpen) return;
     if (!threadId) {
       const t = createThread();
       navigate(`/studio/${t.id}`, { replace: true });
@@ -56,10 +61,11 @@ export default function Studio() {
     setAttachments([]);
     inputRef.current?.focus();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threadId, navigate, loaded]);
+  }, [threadId, navigate, loaded, pilotOpen]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [thread?.messages.length, busy]);
 
+  if (pilotOpen) return <ClinicalPilot onClose={() => setPilotOpen(false)} />;
   if (!thread) {
     return (
       <div className="flex animate-fade-in items-center justify-center gap-2 py-20 text-sm text-muted-foreground" style={{ animationDelay: "400ms", animationFillMode: "both" }}>
@@ -143,6 +149,7 @@ export default function Studio() {
             </span>
           )}
         </div>
+        <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Clinical Lab</Button>
         <Select value={thread.model} onValueChange={(v) => update({ ...thread, model: v as StudioModelId })}>
           <SelectTrigger className="h-9 w-[200px]" aria-label="Modelo de IA"><SelectValue /></SelectTrigger>
           <SelectContent>

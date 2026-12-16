@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
-import { Bot, Library, MessageSquare, Pencil, Plus, Trash2 } from "lucide-react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Bot, FlaskConical, Library, MessageSquare, Pencil, Plus, Trash2 } from "lucide-react";
 import { SideGroup, SideOrb, sideRow } from "@/components/shell/SideParts";
 import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
@@ -15,6 +15,8 @@ export function StudioSidebarSection() {
   const { threads, assistants } = useStudioStore();
   const navigate = useNavigate();
   const [doomed, setDoomed] = useState<StudioThread | null>(null);
+  const location = useLocation();
+  const labActive = location.pathname.startsWith("/studio") && new URLSearchParams(location.search).get("lab") === "1";
   const startEditing = (a?: StudioAssistant) => navigate(a ? `/studio/assistente/${a.id}` : "/studio/assistente/novo");
   const open = (a?: StudioAssistant) => navigate(`/studio/${createThread(a).id}`);
 
@@ -30,6 +32,9 @@ export function StudioSidebarSection() {
         </button>
         <NavLink to="/prompteca" className={({ isActive }) => cn(sideRow(false), isActive && "side-current")}>
           <SideOrb icon={Library} tone="agua" /> Prompteca
+        </NavLink>
+        <NavLink to="/studio?lab=1" className={cn(sideRow(false), labActive && "side-current")} aria-current={labActive ? "page" : undefined}>
+          <SideOrb icon={FlaskConical} tone="agua" /> Clinical Lab
         </NavLink>
       </div>
 
