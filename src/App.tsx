@@ -46,6 +46,9 @@ const Operador = lazy(() => import("./pages/Operador"));
 const Studio = lazy(() => import("./pages/Studio"));
 const StudioAssistantEditor = lazy(() => import("./pages/StudioAssistantEditor"));
 const Prompteca = lazy(() => import("./pages/Prompteca"));
+const Assistentes = lazy(() => import("./pages/Assistentes"));
+const Modos = lazy(() => import("./pages/Modos"));
+const Registros = lazy(() => import("./pages/Registros"));
 
 const Examinus = lazy(() => import("./pages/Examinus"));
 const Scorius = lazy(() => import("./pages/Scorius"));
@@ -230,6 +233,37 @@ const App = () => (
                 <ProtectedRoute>
                   <DashboardLayout>
                     <Prompteca />
+                  </DashboardLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/assistentes"
+              element={
+                <ProtectedRoute>
+                  <DashboardLayout>
+                    <Assistentes />
+                  </DashboardLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/modos"
+              element={
+                <ProtectedRoute>
+                  <DashboardLayout>
+                    <Modos />
+                  </DashboardLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/registros"
+              element={
+                <ProtectedRoute>
+                  <DashboardLayout>
+                    <Registros />
                   </DashboardLayout>
                 </ProtectedRoute>
               }

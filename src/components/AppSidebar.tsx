@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 const MODULES_KEY = "ms_sidebar_closed_modules";
@@ -137,11 +137,16 @@ const subItemClass = ({ isActive }: { isActive: boolean }) =>
 
 
 export function AppSidebar() {
-  const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const { isMobile, setOpenMobile } = useSidebar();
+  // O menu é uma gaveta: ou aparece inteiro, com os nomes, ou não aparece.
+  const collapsed: boolean = false;
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const studio = useStudioStore();
+  // No telefone a gaveta cobre a tela: escolher um destino a fecha.
+  useEffect(() => { if (isMobile) setOpenMobile(false); }, [pathname, isMobile, setOpenMobile]);
+  // Conversas do Studio só aparecem dentro dele; nas outras telas o menu mostra todas as ferramentas.
+  const studioMode = studio.enabled && /^\/(studio|prompteca)(\/|$)/.test(pathname);
   const [closedModules, setClosedModules] = useState<Record<string, boolean>>(() => {
     try { return JSON.parse(localStorage.getItem(MODULES_KEY) || "{}"); } catch { return {}; }
   });
@@ -161,7 +166,7 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="z-30 border-r border-hairline bg-sidebar shadow-[8px_0_24px_-12px_hsl(var(--foreground)/0.18)]">
+    <Sidebar collapsible="offcanvas" className="z-30 border-r border-hairline bg-sidebar shadow-[8px_0_24px_-12px_hsl(var(--foreground)/0.18)]">
       <SidebarContent className="gap-0 bg-sidebar">
         {/* Brand mark */}
         <div className={cn("flex items-center gap-3 hairline-b px-4 h-20", collapsed && "px-2 justify-center h-16")}>
@@ -184,13 +189,13 @@ export function AppSidebar() {
             </label>
             <Switch
               id="studio-toggle"
-              checked={studio.enabled}
+              checked={studioMode}
               onCheckedChange={(on) => { setStudioEnabled(on); navigate(on ? "/studio" : "/dashboard"); }}
             />
           </div>
         )}
 
-        {studio.enabled ? (collapsed ? <StudioSidebarCollapsed /> : <StudioSidebarSection />) : <>
+        {studioMode ? (collapsed ? <StudioSidebarCollapsed /> : <StudioSidebarSection />) : <>
         {/* Início */}
         <SidebarGroup className="py-3 group-data-[collapsible=icon]:px-1">
           <SidebarGroupContent>

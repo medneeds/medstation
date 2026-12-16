@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Logo } from "@/components/Logo";
+import { AuthScene } from "@/components/glass/AuthScene";
 import { Eye, EyeOff, Loader2, KeyRound } from "lucide-react";
 
 type Status = "checking" | "ready" | "invalid" | "done";
@@ -158,24 +158,14 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-background flex items-center justify-center px-4 py-10">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 -left-40 h-[36rem] w-[36rem] rounded-full bg-primary/15 blur-[120px]" />
-        <div className="absolute -bottom-40 -right-40 h-[32rem] w-[32rem] rounded-full bg-primary/10 blur-[120px]" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-md space-y-6">
-        <div className="flex justify-center">
-          <Logo size="md" />
-        </div>
-
-        <Card>
+    <AuthScene scene={false}>
+        <Card className="glass rounded-[2.1rem] border-0 bg-transparent text-inherit">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-2xl">
               <KeyRound className="h-5 w-5" />
               Criar nova senha
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="glass-muted text-base">
               {status === "invalid"
                 ? "Este link expirou ou já foi usado."
                 : status === "done"
@@ -198,6 +188,7 @@ export default function ResetPassword() {
                   <div className="relative">
                     <Input
                       id="new-password"
+                    className="glass-field h-[3.25rem] rounded-2xl text-base"
                       type={show ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -220,6 +211,7 @@ export default function ResetPassword() {
                   <Label htmlFor="confirm-password">Confirmar nova senha</Label>
                   <Input
                     id="confirm-password"
+                    className="glass-field h-[3.25rem] rounded-2xl text-base"
                     type={show ? "text" : "password"}
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
@@ -229,7 +221,7 @@ export default function ResetPassword() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full" disabled={saving}>
+                <Button type="submit" className="glass-cta h-[3.25rem] w-full rounded-full text-base" disabled={saving}>
                   {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   Salvar nova senha
                 </Button>
@@ -237,14 +229,14 @@ export default function ResetPassword() {
             )}
 
             {status === "done" && (
-              <Button className="w-full" onClick={() => navigate("/dashboard", { replace: true })}>
+              <Button className="h-[3.25rem] w-full rounded-full text-base" onClick={() => navigate("/dashboard", { replace: true })}>
                 Ir para a plataforma
               </Button>
             )}
 
             {status === "invalid" && (
               <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
+                <p className="glass-muted">
                   Por segurança, o link vale por pouco tempo e só pode ser usado uma vez.
                   Use o código de 6 dígitos que está no mesmo e-mail ou peça um novo envio.
                 </p>
@@ -252,6 +244,7 @@ export default function ResetPassword() {
                   <Label htmlFor="resend-email">Seu e-mail</Label>
                   <Input
                     id="resend-email"
+                    className="glass-field h-[3.25rem] rounded-2xl text-base"
                     type="email"
                     value={resendEmail}
                     onChange={(e) => setResendEmail(e.target.value)}
@@ -268,25 +261,24 @@ export default function ResetPassword() {
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder="000000"
-                    className="tracking-[0.4em] text-center text-lg"
+                    className="glass-field h-[3.25rem] rounded-2xl text-center text-lg tracking-[0.4em]"
                   />
                 </div>
-                <Button className="w-full" onClick={handleVerifyCode} disabled={verifying}>
+                <Button className="h-[3.25rem] w-full rounded-full text-base" onClick={handleVerifyCode} disabled={verifying}>
                   {verifying && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   Confirmar código
                 </Button>
-                <Button variant="outline" className="w-full" onClick={handleResend} disabled={resending}>
+                <Button variant="outline" className="h-[3.25rem] w-full rounded-full text-base" onClick={handleResend} disabled={resending}>
                   {resending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   Enviar novo e-mail
                 </Button>
-                <Button variant="ghost" className="w-full" onClick={() => navigate("/auth")}>
+                <Button variant="ghost" className="h-[3.25rem] w-full rounded-full text-base" onClick={() => navigate("/auth")}>
                   Voltar para o login
                 </Button>
               </div>
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+    </AuthScene>
   );
 }
