@@ -125,14 +125,14 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
         ref={listRef}
         className={cn(
           "space-y-3 overflow-y-auto",
-          isHero && (hasConversation ? "glass max-h-[45vh] rounded-b-[1.7rem] px-5 pb-4 pt-2 md:max-h-80 [&_.bg-muted]:bg-[color:var(--glass-fill-in)] [&_.bg-muted]:text-inherit" : "order-last mt-3.5 overflow-visible"),
+          isHero && (hasConversation ? "glass max-h-[45vh] rounded-b-[1.7rem] px-5 pb-4 pt-2 md:max-h-80 [&_.bg-muted]:bg-[color:var(--glass-fill-in)] [&_.bg-muted]:text-inherit" : "hidden"),
           isCard && "max-h-[45vh] md:max-h-80 px-4 md:px-5 pt-3",
           variant === "panel" && "flex-1 min-h-0 px-1",
           !hasConversation && isCard && "pt-1",
         )}
         aria-busy={loading}
       >
-        {!hasConversation && (
+        {!hasConversation && !isHero && (
           <div className="flex flex-wrap gap-2" aria-label="Sugestões de perguntas" role="group">
             {COPILOT_SUGGESTIONS.map((s) => (
               <button
@@ -140,9 +140,7 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
                 type="button"
                 onClick={() => void send(s, "sugestao")}
                 disabled={loading}
-                className={cn("min-h-11 rounded-full px-3 py-1.5 text-left disabled:opacity-50", isHero
-                  ? "glass px-4 text-sm font-medium max-sm:[&:nth-child(n+3)]:hidden"
-                  : "border border-border bg-background text-xs text-foreground hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9 md:text-sm")}
+                className="min-h-11 rounded-full border border-border bg-background px-3 py-1.5 text-left text-xs text-foreground hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:min-h-9 md:text-sm"
               >
                 {s}
               </button>
@@ -242,7 +240,7 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizontal className="h-4 w-4" />}
         </Button>
       </form>
-      {(isCard || isHero) && (
+      {(isCard || (isHero && (hasConversation || draft.trim()))) && (
         <p className={isHero ? "glass-muted order-last mt-3 px-1 text-[0.82rem] leading-snug" : "-mt-2 px-4 pb-4 text-[11px] text-muted-foreground md:px-5"}>
           Para dúvidas de uso da plataforma, não para conduta clínica. Não envie dados de pacientes aqui.
         </p>

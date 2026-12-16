@@ -8,7 +8,7 @@ export default function Legalis() {
 
   return (
     <PremiumAgentGuard agentName="Legalis">
-      <div className="h-[calc(100dvh-3.5rem)] -m-4 md:-m-6 lg:-m-8">
+      <div className="assistant-page">
         <AgentChat
           agentName="Legalis"
           agentIcon={<Scale className="h-8 w-8" />}

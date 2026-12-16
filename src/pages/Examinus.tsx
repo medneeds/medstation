@@ -6,7 +6,7 @@ export default function Examinus() {
   const caseId = searchParams.get("caseId") || undefined;
 
   return (
-    <div className="h-[calc(100dvh-3.5rem)] -m-4 md:-m-6 lg:-m-8">
+    <div className="assistant-page">
       <AgentChat
         agentName="Examinus"
         agentIcon={<Activity className="h-8 w-8" />}

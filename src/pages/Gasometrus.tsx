@@ -8,7 +8,7 @@ export default function Gasometrus() {
 
   return (
     <PremiumAgentGuard agentName="Gasometrus">
-      <div className="h-[calc(100dvh-3.5rem)] -m-4 md:-m-6 lg:-m-8">
+      <div className="assistant-page">
         <AgentChat
           agentName="Gasometrus"
           agentIcon={<Wind className="h-8 w-8" />}

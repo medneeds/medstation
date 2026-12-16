@@ -8,7 +8,7 @@ export default function Clinicus() {
 
   return (
     <PremiumAgentGuard agentName="Clínicus">
-      <div className="h-[calc(100dvh-3.5rem)] -m-4 md:-m-6 lg:-m-8">
+      <div className="assistant-page">
         <AgentChat
           agentName="Clínicus"
           agentIcon={<Stethoscope className="h-8 w-8" />}

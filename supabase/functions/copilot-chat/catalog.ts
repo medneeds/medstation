@@ -286,9 +286,9 @@ export const COPILOT_FEATURES: CopilotFeature[] = [
     kind: "organizacao",
     route: "/dashboard",
     where: "Menu lateral > Início",
-    what: "Painel inicial com o Copiloto, os três caminhos (Documentação, Decisão, Fluxo) e seus atalhos.",
+    what: "Tela inicial com o campo do Copiloto, os três modos de trabalho e a sua última conversa.",
     when: "Para começar o dia ou escolher por onde ir.",
-    how: ["Abra Início", "Escolha um caminho ou pergunte ao Copiloto"],
+    how: ["Abra Início", "Escolha um modo, continue a última conversa ou pergunte ao Copiloto"],
     keywords: ["inicio", "painel", "comecar", "por onde comeco", "primeiros passos"],
   },
   {

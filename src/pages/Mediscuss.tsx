@@ -8,7 +8,7 @@ export default function Mediscuss() {
 
   return (
     <PremiumAgentGuard agentName="Mediscuss">
-      <div className="h-[calc(100dvh-3.5rem)] -m-4 md:-m-6 lg:-m-8">
+      <div className="assistant-page">
         <AgentChat
           agentName="Mediscuss"
           agentIcon={<MessagesSquare className="h-8 w-8" />}

@@ -1,68 +1,47 @@
-import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { BedDouble, Mic, Workflow } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { useProfile } from "@/contexts/ProfileContext";
-import { AnnualBonusCard } from "@/components/AnnualBonusCard";
 import { CopilotChat } from "@/components/copilot/CopilotChat";
 import { FreeExaminusSpotlight } from "@/components/FreeExaminusSpotlight";
-import { MedStationDiscovery } from "@/components/MedStationDiscovery";
-import { VaultSpotlight } from "@/components/VaultSpotlight";
-import { AreaCard } from "@/components/glass/AreaCard";
 import { RecentWork } from "@/components/glass/RecentWork";
 import { greeting } from "@/lib/relativeTime";
 import robot from "@/assets/medstation-robot-laptop.webp";
 
+const MODES = [
+  { to: "/consultorio", icon: Mic, title: "Modo Escuta", short: "Escuta" },
+  { to: "/rotina", icon: BedDouble, title: "Modo Rotineiro", short: "Rotineiro" },
+  { to: "/operador", icon: Workflow, title: "Modo Operador", short: "Operador" },
+];
+
+/** Início: uma tela só, sem rolagem. Saudação, um campo, os três modos e a última conversa. O resto mora no menu. */
 export default function Dashboard() {
-  const { isAnnual } = useSubscription();
+  const { isTrial } = useSubscription();
   const { profile } = useProfile();
-  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const firstName = profile?.full_name?.trim().split(/\s+/)[0];
 
-  // Só o e-mail da conta (cartão do bônus anual); sem contagens que nada exibe.
-  useEffect(() => {
-    let active = true;
-    supabase.auth
-      .getUser()
-      .then(({ data: { user } }) => {
-        if (active) setAccountEmail(user?.email ?? null);
-      })
-      .catch((error) => console.error("Error fetching user:", error));
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
-    <div className="mx-auto w-full max-w-[84rem] space-y-8 md:space-y-10">
-      <section className="grid items-center gap-x-10 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-w-0 lg:py-8">
-          <div className="flex items-end justify-between gap-2">
-            <div className="min-w-0 pb-4 md:pb-6">
-              <h1 className="text-[2.1rem] leading-[1.02] sm:text-5xl xl:text-[4.2rem]">{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
-              <p className="glass-muted mt-2 text-base md:text-xl">Pergunte onde fica ou peça a ferramenta certa.</p>
-            </div>
-            <img src={robot} alt="" width={600} height={600} className="-mb-3 h-32 w-32 shrink-0 object-contain sm:h-44 sm:w-44 lg:hidden" />
-          </div>
-          <CopilotChat variant="hero" className="relative max-w-[44rem]" />
-        </div>
-        <img src={robot} alt="" width={600} height={600} className="hidden h-[21rem] w-[21rem] object-contain drop-shadow-[0_30px_34px_rgb(3_40_28/0.35)] lg:block xl:h-[25rem] xl:w-[25rem]" />
-      </section>
+    <div className="home-screen mx-auto flex w-full max-w-[44rem] flex-col justify-center">
+      <div className="flex flex-col items-center text-center">
+        <img src={robot} alt="" width={600} height={600} className="home-robot object-contain drop-shadow-[0_22px_24px_rgb(3_40_28/0.3)]" />
+        <h1 className="mt-3 text-balance text-[2.1rem] leading-[1.04] sm:text-5xl">{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
+      </div>
 
-      <section aria-label="Modos de trabalho" className="grid gap-3 md:grid-cols-3 md:gap-4">
-        <AreaCard to="/consultorio" icon={Mic} title="Modo Escuta" text="A consulta vira anamnese" />
-        <AreaCard to="/rotina" icon={BedDouble} title="Modo Rotineiro" text="A visita, leito por leito" />
-        <AreaCard to="/operador" icon={Workflow} title="Modo Operador" text="Documentos e burocracia" />
-      </section>
+      <CopilotChat variant="hero" className="mt-6 md:mt-8" />
+
+      <nav aria-label="Modos de trabalho" className="mt-4 grid grid-cols-3 gap-2.5 md:mt-5 md:gap-3">
+        {MODES.map(({ to, icon: Icon, title, short }) => (
+          <Link key={to} to={to} aria-label={title} className="glass glass-lift flex min-w-0 flex-col items-center gap-2 rounded-[1.4rem] px-2 py-3.5 sm:flex-row sm:gap-3 sm:p-3">
+            <span className="glass-orb h-10 w-10 rounded-[0.85rem]"><Icon className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" /></span>
+            <span className="truncate text-sm font-semibold sm:text-base">{short}</span>
+          </Link>
+        ))}
+      </nav>
 
       <RecentWork />
 
-      <FreeExaminusSpotlight />
-      {isAnnual && <AnnualBonusCard variant="member" accountEmail={accountEmail} />}
-
-      <VaultSpotlight />
-
-      <MedStationDiscovery />
+      {/* Durante o teste, a faixa do topo já avisa; aqui só quando o acesso terminou. */}
+      {!isTrial && <FreeExaminusSpotlight />}
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const onGo = (area: NavArea) => () => { if (area.id === "studio") setStudioEnabled(true); };
 
 /** Menu do computador. Nas telas de trabalho fica só com ícones, para sobrar espaço ao cabeçalho do assistente. */
-export function TopNav({ compact = false, glass = false }: { compact?: boolean; glass?: boolean }) {
+export function TopNav({ compact = false, glass = false, tight = false }: { compact?: boolean; glass?: boolean; tight?: boolean }) {
   const active = areaOf(useLocation().pathname);
   const { open } = useSidebar(); // com a gaveta aberta, telas menores mostram só os ícones
   return (
@@ -18,11 +18,11 @@ export function TopNav({ compact = false, glass = false }: { compact?: boolean; 
         const on = a.id === active;
         return (
           <Link key={a.id} to={a.url} onClick={onGo(a)} aria-current={on ? "page" : undefined}
-            aria-label={a.label} title={compact || open ? a.label : undefined}
+            aria-label={a.label} title={compact || open || tight ? a.label : undefined}
             className={cn("flex items-center gap-2 rounded-full text-sm font-semibold transition-colors", compact ? "h-9 w-9 justify-center" : "h-10 px-3.5 xl:px-4",
               on ? "glass-cta" : glass ? "hover:bg-[color:var(--glass-fill-in)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
             <a.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-            {!compact && <span className={cn(open && "max-[1439px]:hidden")}>{a.label}</span>}
+            {!compact && <span className={cn(open ? "max-[1439px]:hidden" : tight && "max-xl:hidden")}>{a.label}</span>}
           </Link>
         );
       })}

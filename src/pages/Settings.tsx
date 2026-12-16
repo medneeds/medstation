@@ -14,6 +14,7 @@ import { profileSchema } from "@/lib/validations";
 import { z } from "zod";
 import { useProfile } from "@/contexts/ProfileContext";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
+import { AnnualBonusCard } from "@/components/AnnualBonusCard";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
@@ -40,7 +41,7 @@ const MEDICAL_SPECIALTIES = [
 export default function Settings() {
   const { toast } = useToast();
   const { refreshProfile } = useProfile();
-  const { subscribed, productId, subscriptionEnd, loading: subscriptionLoading, checkSubscription } = useSubscription();
+  const { subscribed, isAnnual, productId, subscriptionEnd, loading: subscriptionLoading, checkSubscription } = useSubscription();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(true);
@@ -69,6 +70,7 @@ export default function Settings() {
     state: "",
     postal_code: "",
   });
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -82,6 +84,7 @@ export default function Settings() {
       if (!user) throw new Error("Usuário não autenticado");
 
       setUserId(user.id);
+      setAccountEmail(user.email ?? null);
 
       const { data, error } = await supabase
         .from("profiles")
@@ -476,6 +479,8 @@ export default function Settings() {
           )}
         </CardContent>
       </Card>
+
+      {isAnnual && <AnnualBonusCard variant="member" accountEmail={accountEmail} />}
 
       {/* Conta e segurança */}
       <AccountSecurityCard />
