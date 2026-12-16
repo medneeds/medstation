@@ -438,7 +438,7 @@
   .home-screen { min-height: calc(100dvh - 12.5rem); }
   .home-robot { width: clamp(6rem, 24dvh, 13rem); height: clamp(6rem, 24dvh, 13rem); }
   @media (max-height: 600px) { .home-robot { display: none; } }
-  @media (min-width: 768px) { .home-screen { min-height: calc(100dvh - 7.5rem); } }
+  @media (min-width: 768px) { .home-screen { min-height: calc(100dvh - 8.5rem); } }
 
   /* Telefones: desfoque menor, mesma leitura */
   @media (max-width: 767px) {
