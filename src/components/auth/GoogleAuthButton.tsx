@@ -20,6 +20,8 @@ interface GoogleAuthButtonProps {
   sharedComputer?: boolean;
   /** Inicia o login ao montar (toque feito no topo instantâneo da landing). */
   autoStart?: boolean;
+  /** Visual de vidro da tela de acesso. */
+  glass?: boolean;
 }
 
 export function GoogleAuthButton({
@@ -30,6 +32,7 @@ export function GoogleAuthButton({
   source = "auth",
   sharedComputer = false,
   autoStart = false,
+  glass = false,
 }: GoogleAuthButtonProps) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -115,7 +118,9 @@ export function GoogleAuthButton({
         disabled={loading}
         aria-busy={loading}
         aria-label={label}
-        className="w-full h-11 gap-2 transition-all hover:scale-[1.01] active:scale-[0.99]"
+        className={glass
+          ? "h-[3.25rem] w-full gap-3 rounded-full border-0 bg-white text-[1.05rem] font-semibold text-[#14261f] shadow-[0_0_0_1px_rgb(13_70_52/0.12)] hover:bg-white/90 hover:text-[#14261f]"
+          : "w-full h-11 gap-2 transition-all hover:scale-[1.01] active:scale-[0.99]"}
       >
         {loading ? (
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -129,7 +134,12 @@ export function GoogleAuthButton({
         )}
         {loading ? "Conectando ao Google..." : label}
       </Button>
-      {!hideDivider && (
+      {!hideDivider && glass && (
+        <div className="flex items-center gap-3 text-[0.9rem] font-medium">
+          <span className="h-px flex-1 bg-[color:var(--glass-line)]" />ou com e-mail<span className="h-px flex-1 bg-[color:var(--glass-line)]" />
+        </div>
+      )}
+      {!hideDivider && !glass && (
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t border-border" />

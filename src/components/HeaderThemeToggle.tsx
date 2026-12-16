@@ -2,7 +2,7 @@ import { useTheme } from "next-themes";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function HeaderThemeToggle() {
+export function HeaderThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
   const mode = (theme ?? "system") as "system" | "light" | "dark";
   const label =
@@ -18,6 +18,7 @@ export function HeaderThemeToggle() {
         "relative h-11 w-11 md:h-8 md:w-8 rounded-sm border border-hairline grid place-items-center overflow-hidden",
         "hover:bg-accent hover:border-foreground/40 transition-colors outline-none",
         "focus-visible:border-primary",
+        className,
       )}
     >
       <Monitor

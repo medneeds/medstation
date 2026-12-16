@@ -10,7 +10,7 @@ import { isAfastamentoResponse } from "@/lib/codexusAfastamento";
 import { clinicusModeMetadata, resolveClinicusTeachingModes, restoreClinicusTeachingMode, type ProfessorStyle } from "@/lib/clinicusProfessor";
 
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal, flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1566,6 +1566,19 @@ export function AgentChat({
     restoreTeachingMode(messages);
     setHistoryOpen(false); // Close the history sidebar after loading
   };
+
+  // "Continue de onde parou", na tela inicial: abre a conversa escolhida uma única vez.
+  const { state: routeState } = useLocation();
+  const requestedConversation = (routeState as { openConversation?: string } | null)?.openConversation;
+  const openedRequest = useRef<string | null>(null);
+  useEffect(() => {
+    if (!requestedConversation || openedRequest.current === requestedConversation) return;
+    const target = conversations.find((c) => c.id === requestedConversation);
+    if (!target) return;
+    openedRequest.current = requestedConversation;
+    void loadConversation(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedConversation, conversations]);
 
   // Handle voice transcription
   const handleVoiceTranscription = (transcription: string, options?: VoiceDeliveryOptions) => {
