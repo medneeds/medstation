@@ -10,6 +10,8 @@ import {
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import { isStudioModel, MAX_STUDIO_CHARS, MAX_STUDIO_MESSAGES, MAX_STUDIO_SYSTEM_CHARS, STUDIO_MODELS } from "./models.ts";
 
+import { parsePilotRequest, pilotPrompt, scorePilot, PILOT_VERSION, PILOT_BASELINE_MODEL } from "./pilot.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -33,8 +35,51 @@ function responsesText(resp: unknown): string {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    await requirePlatformAccess(req);
+    const { user, access } = await requirePlatformAccess(req);
     const body = await req.json().catch(() => null);
+    if (body && Object.prototype.hasOwnProperty.call(body, "pilot")) {
+      const approved = (Deno.env.get("STUDIO_PILOT_USER_IDS") ?? "").split(",").map(x => x.trim()).filter(Boolean);
+      if (Deno.env.get("STUDIO_PILOT_ENABLED") !== "true" || (access.status !== "admin" && !approved.includes(user.id))) {
+        return json({ error: "Piloto indisponível para esta conta." }, 403);
+      }
+      const pilot = parsePilotRequest(body);
+      if (!pilot) return json({ error: "Requisição experimental inválida. Use somente casos fictícios do catálogo." }, 400);
+      const prompt = pilotPrompt(pilot.scenario);
+      const messages = [{ role: "system" as const, content: prompt.system }, { role: "user" as const, content: prompt.user }];
+      let raw = "";
+      let modelId: string = PILOT_BASELINE_MODEL;
+      try {
+        if (pilot.model === "medgemma") {
+          const endpoint = Deno.env.get("STUDIO_MEDGEMMA_ENDPOINT");
+          const token = Deno.env.get("STUDIO_MEDGEMMA_TOKEN");
+          const model = Deno.env.get("STUDIO_MEDGEMMA_MODEL");
+          if (!endpoint || !token || !model) return json({ error: "MedGemma ainda não está configurado." }, 503);
+          const url = new URL(endpoint);
+          if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) return json({ error: "Endpoint experimental inválido." }, 503);
+          modelId = model;
+          // This endpoint must be an approved OpenAI-compatible MedGemma serving adapter.
+          // Only the fixed public synthetic scenario is sent; never account IDs or chat history.
+          const resp = await fetch(url, {
+            method: "POST", redirect: "error", signal: AbortSignal.timeout(45000),
+            headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model, messages, temperature: 0, max_tokens: 256 }),
+          });
+          if (!resp.ok) return json({ error: "MedGemma indisponível. Nenhum modelo substituto foi usado." }, 502);
+          const data = await resp.json();
+          // Refuse mislabeled or unidentified served models.
+          if (data.model !== model) return json({ error: "Identidade do modelo não confirmada." }, 502);
+          raw = data.choices?.[0]?.message?.content ?? "";
+        } else {
+          const resp = await generateChatCompletion({ model: PILOT_BASELINE_MODEL, messages });
+          raw = (resp as any).choices?.[0]?.message?.content ?? "";
+        }
+        const score = typeof raw === "string" ? scorePilot(pilot.scenario, raw) : null;
+        if (!score) return json({ error: "Saída fora do formato experimental; resultado bloqueado." }, 422);
+        return json({ ...score, pilotVersion: PILOT_VERSION, model: modelId, caseId: pilot.scenario.id });
+      } catch {
+        return json({ error: "Falha no experimento. Nenhum resultado clínico foi emitido." }, 502);
+      }
+    }
     const model = body?.model;
     if (!isStudioModel(model)) return json({ error: "Modelo inválido" }, 400);
     const raw = Array.isArray(body?.messages) ? body.messages : [];
