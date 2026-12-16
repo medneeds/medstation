@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { getAgentGreeting, getAgentSuggestions } from "../agentIntro";
 import { ALL_ASSISTANTS } from "../discoveryPaths";
-import { ASSISTANT_SEGMENTS, areaOf, hubTone, showsBottomNav } from "../navigation";
+import { ASSISTANT_SEGMENTS, areaOf, hubTone, showsBottomNav, toneOf } from "../navigation";
 
 describe("navegação principal", () => {
   it("todo assistente acende a área Assistentes", () => {
@@ -25,5 +26,25 @@ describe("navegação principal", () => {
   it("a barra do telefone não cobre o campo de digitação", () => {
     for (const p of ["/clinicus", "/studio/abc", "/consultorio", "/notes/1", "/prescricoes/nova"]) expect(showsBottomNav(p)).toBe(false);
     for (const p of ["/dashboard", "/prompteca", "/patients", "/prescricoes"]) expect(showsBottomNav(p)).toBe(true);
+  });
+});
+
+describe("cor de cada área", () => {
+  it("menu lateral e fundo usam a mesma cor da área aberta", () => {
+    for (const p of ["/studio", "/studio/abc", "/studio/assistente/novo"]) expect(toneOf(p)).toBe("indigo");
+    for (const p of ["/prompteca", "/assistentes", ...ASSISTANT_SEGMENTS.map((s) => `/${s}`)]) expect(toneOf(p)).toBe("agua");
+    expect(toneOf("/consultorio/historico")).toBe("azul");
+    expect(toneOf("/operador/exames")).toBe("ambar");
+    for (const p of ["/dashboard", "/rotina", "/patients/1"]) expect(toneOf(p)).toBe("verde");
+  });
+});
+
+describe("abertura dos assistentes", () => {
+  it("todo assistente e o Operador têm apresentação própria e quatro sugestões", () => {
+    for (const id of [...ASSISTANT_SEGMENTS, "operador"]) {
+      const s = getAgentSuggestions(id);
+      expect([id, s.length, new Set(s.map((x) => x.text)).size]).toEqual([id, 4, 4]);
+      expect(getAgentGreeting(id, "X").title).not.toContain("X a postos");
+    }
   });
 });

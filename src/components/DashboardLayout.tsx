@@ -1,7 +1,7 @@
-import { ReactNode, Suspense, useEffect, useState } from "react";
+import { type CSSProperties, ReactNode, Suspense, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FolderOpen, Sparkles } from "lucide-react";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { Search } from "lucide-react";
 import { SearchDialog } from "@/components/SearchDialog";
@@ -35,6 +35,18 @@ function PageFallback() {
       <div className="h-4 w-80 max-w-full rounded bg-muted/40" />
       <div className="h-64 w-full rounded-2xl bg-muted/30" />
     </div>
+  );
+}
+
+/** Marca no cabeçalho. Com o menu lateral aberto ela já está lá, então sai daqui e dá espaço às áreas. */
+function HeaderBrand() {
+  const { open, isMobile } = useSidebar();
+  if (open && !isMobile) return null;
+  return (
+    <Link to="/dashboard" className="flex shrink-0 items-center gap-2 rounded-full pr-2 text-lg font-bold tracking-tight" aria-label="MedStation, início">
+      <LogoMark className="h-9 w-9" />
+      <span className="max-[360px]:hidden lg:max-xl:hidden">MedStation</span>
+    </Link>
   );
 }
 
@@ -151,9 +163,9 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
   return (
     <AssistantHeaderSlotProvider target={assistantHeaderTarget}>
       {/* Menu completo em gaveta; no Studio do computador já abre, porque é onde ficam as conversas. */}
-      <SidebarProvider key={inStudio ? "studio" : "app"} defaultOpen={inStudio}>
+      <SidebarProvider key={inStudio ? "studio" : "app"} defaultOpen={inStudio} style={{ "--sidebar-width": "17.5rem" } as CSSProperties}>
         <GlassBackdrop tone={tone} />
-        <div className="app-shell relative flex min-h-screen w-full">
+        <div data-tone={tone} className="app-shell relative flex min-h-screen w-full">
           <AppSidebar />
           <div className="flex min-w-0 flex-1 flex-col">
             <header className={cn(
@@ -166,10 +178,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
                 <SidebarTrigger aria-label="Abrir o menu completo" title="Menu completo"
                   className="glass h-11 w-11 shrink-0 rounded-full hover:bg-transparent" />
                 {hub ? (
-                  <Link to="/dashboard" className="flex shrink-0 items-center gap-2 rounded-full pr-2 text-lg font-bold tracking-tight" aria-label="MedStation, início">
-                    <LogoMark className="h-9 w-9" />
-                    <span className="max-[360px]:hidden lg:max-xl:hidden">MedStation</span>
-                  </Link>
+                  <HeaderBrand />
                 ) : (
                   <>
                     {isAssistant && <TopNav glass compact />}

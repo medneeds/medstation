@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { getAgentSuggestions } from "@/lib/agentIntro";
+import { getAgentGreeting, getAgentSuggestions } from "@/lib/agentIntro";
+import { AgentIntro } from "@/components/chat/AgentIntro";
 import { OutputControl } from "@/components/chat/OutputControl";
 import { AssistantGlyph } from "@/components/AssistantGlyph";
 import { ProfessorControls } from "@/components/chat/ProfessorControls";
@@ -2029,7 +2030,7 @@ export function AgentChat({
       <>
       {assistantHeaderSlot && createPortal(
         <div className="flex min-w-0 flex-1 items-center gap-1.5 md:gap-2">
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <AssistantGlyph size="xs" className={`shrink-0 ${agentColor}`}>
               <span className="block [&>svg]:h-4 [&>svg]:w-4">{agentIcon}</span>
             </AssistantGlyph>
@@ -2271,94 +2272,13 @@ export function AgentChat({
 
       <ScrollArea className="flex-1 py-2 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)]">
         {!currentConversation || currentConversation.messages.length === 0 ? (
-          (() => {
-            const greetings: Record<string, { title: string; subtitle: string }> = {
-              clinicus: {
-                title: "Às ordens, doutor(a). O caso é seu, a digitação é minha.",
-                subtitle: "Pode falar livre — sintomas soltos, exame físico, áudio do plantão. Eu organizo, estruturo e devolvo a anamnese pronta para colar no prontuário.",
-              },
-              examinus: {
-                title: "Laboratório e imagem na mesa. Pode mandar.",
-                subtitle: "Cole resultados, envie PDF ou foto — laboratoriais ou laudos de imagem (TC, RM, USG, RX). Devolvo em segundos só o que está alterado e muda a sua conduta.",
-              },
-              prescriptus: {
-                title: "Receituário pronto. Qual o cenário?",
-                subtitle: "Descreva o paciente — eu devolvo prescrição com dose, via, ajuste renal e a evidência por trás. Sem chute.",
-              },
-              gasometrus: {
-                title: "Pode soltar a gasometria.",
-                subtitle: "Em segundos: distúrbio, compensação esperada, ânion gap e a conduta à beira-leito.",
-              },
-              atestus: {
-                title: "Atestado em três linhas. Diga o essencial.",
-                subtitle: "CID e dias de afastamento — eu cuido da redação, sem floreio e sem descrever doença.",
-              },
-              codexus: {
-                title: "Sou rápido com CID. Pode descrever.",
-                subtitle: "Quadro clínico ou termo livre — devolvo os códigos candidatos prontos para colar no sistema.",
-              },
-              scorius: {
-                title: "Qual escore aplicamos hoje?",
-                subtitle: "CHA₂DS₂-VASc, qSOFA, NEWS, Wells… diga o cenário e eu pontuo com a interpretação clínica.",
-              },
-              numerus: {
-                title: "Calculadora afiada. O que precisa?",
-                subtitle: "Doses pediátricas, clearance, conversões, infusões — manda o dado bruto que eu entrego o número certo.",
-              },
-              protocolus: {
-                title: "Diretrizes na ponta. Qual condição?",
-                subtitle: "Trago o protocolo (AHA, ESC, WHO, SBC) com a recomendação atualizada e o nível de evidência.",
-              },
-              orientus: {
-                title: "Vamos traduzir isso para o paciente.",
-                subtitle: "Diga o quadro e o tratamento — escrevo a orientação de alta em linguagem clara, do jeito que ele entende em casa.",
-              },
-            };
-            const g = agentType === "clinicus" && professorMode ? {
-              title: "Qual diagnóstico vamos entender hoje?",
-              subtitle: "Qual doença, sintoma ou síndrome está em discussão?",
-            } : greetings[agentType] ?? {
-              title: `Pronto, doutor(a). ${agentName} à postos.`,
-              subtitle: "Pode começar — eu cuido do resto.",
-            };
-            return (
-              <div className="mx-auto max-w-2xl px-3 py-8 text-center md:px-4 md:py-[min(9vh,5.5rem)]">
-                <span className="glass-orb mx-auto mb-5 h-16 w-16 rounded-[1.35rem] md:h-20 md:w-20 md:rounded-[1.6rem] [&_svg]:h-8 [&_svg]:w-8 md:[&_svg]:h-10 md:[&_svg]:w-10" aria-hidden="true">
-                  {agentIcon}
-                </span>
-                <h2 className="text-balance text-xl font-bold leading-tight tracking-tight text-foreground md:text-3xl">{g.title}</h2>
-                <p className="glass-muted mx-auto mt-2 max-w-xl text-pretty text-sm leading-relaxed md:text-base">{g.subtitle}</p>
-                {!professorMode && getAgentSuggestions(agentType).length > 0 && (
-                  <div className="mt-6 flex flex-wrap justify-center gap-2">
-                    {getAgentSuggestions(agentType).map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => {
-                          setMessage(s);
-                          textareaRef.current?.focus();
-                        }}
-                        className="glass glass-lift min-h-10 rounded-full px-4 py-2 text-sm font-medium text-foreground"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {lastConversation && (
-                  <Button
-                    onClick={restoreLastConversation}
-                    variant="outline"
-                    size="sm"
-                    className="mt-4"
-                  >
-                    Continuar última conversa
-                  </Button>
-                )}
-
-              </div>
-            );
-          })()
+          <AgentIntro
+            greeting={getAgentGreeting(agentType, agentName, agentType === "clinicus" && professorMode)}
+            icon={agentIcon}
+            suggestions={professorMode ? [] : getAgentSuggestions(agentType)}
+            onPick={(text) => { setMessage(text); textareaRef.current?.focus(); }}
+            onContinue={lastConversation ? restoreLastConversation : undefined}
+          />
         ) : (
           <div className={workflowMode ? "space-y-4 px-1" : "mx-auto max-w-5xl space-y-5 px-1 md:px-2"}>
             {currentConversation.messages.map((msg) => {

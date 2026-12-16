@@ -22,7 +22,7 @@ export function TopNav({ compact = false, glass = false }: { compact?: boolean; 
             className={cn("flex items-center gap-2 rounded-full text-sm font-semibold transition-colors", compact ? "h-9 w-9 justify-center" : "h-10 px-3.5 xl:px-4",
               on ? "glass-cta" : glass ? "hover:bg-[color:var(--glass-fill-in)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
             <a.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-            {!compact && <span className={cn(open && "max-xl:hidden")}>{a.label}</span>}
+            {!compact && <span className={cn(open && "max-[1439px]:hidden")}>{a.label}</span>}
           </Link>
         );
       })}
