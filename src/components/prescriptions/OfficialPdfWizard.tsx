@@ -17,6 +17,7 @@ import {
   classifyPrescription,
   doctorIssues,
   effectiveValidityDays,
+  examIssues,
   hasAntimicrobial,
   medicationIssues,
   patientIssues,
@@ -190,7 +191,7 @@ export function OfficialPdfWizard({ open, onOpenChange, record }: Props) {
   const dIssues = doctorIssues(doctor);
   const medNames = record.kind === "prescription" ? record.medications.map((m) => m.name) : [];
   const pIssues = patientIssues(patient, record.kind, category, hasAntimicrobial(medNames));
-  const mIssues = record.kind === "prescription" ? medicationIssues(record.medications) : [];
+  const mIssues = record.kind === "prescription" ? medicationIssues(record.medications) : examIssues(record.exams);
   const blocked = (list: Issue[]) => list.some((i) => i.blocking);
   const bad = (list: Issue[], f: string) => list.some((i) => i.blocking && i.field === f);
 
@@ -358,7 +359,7 @@ export function OfficialPdfWizard({ open, onOpenChange, record }: Props) {
               <Field id="d-rqe" label="RQE" value={doctor.rqe} onChange={setD("rqe")} />
               <Field id="d-addr" className="col-span-2" label="Endereço do consultório *" value={doctor.address} onChange={setD("address")} invalid={bad(dIssues, "address")} placeholder="Rua, número, sala" />
               <Field id="d-city" label="Cidade *" value={doctor.city} onChange={setD("city")} invalid={bad(dIssues, "city")} />
-              <Field id="d-uf" label="UF *" value={doctor.state} onChange={setD("state")} invalid={bad(dIssues, "city")} placeholder="SP" />
+              <Field id="d-uf" label="UF *" value={doctor.state} onChange={setD("state")} invalid={bad(dIssues, "city") || bad(dIssues, "state")} placeholder="SP" />
               <Field id="d-clinic" label="Nome do consultório" value={doctor.clinicName} onChange={setD("clinicName")} />
               <Field id="d-phone" label="Telefone do consultório" value={doctor.clinicPhone} onChange={setD("clinicPhone")} />
             </div>
@@ -369,7 +370,7 @@ export function OfficialPdfWizard({ open, onOpenChange, record }: Props) {
             <IssueList issues={pIssues} />
             <div className="grid grid-cols-2 gap-3">
               <Field id="p-name" className="col-span-2" label="Nome completo *" value={patient.name} onChange={setP("name")} invalid={bad(pIssues, "name")} />
-              <Field id="p-cpf" label="CPF" value={patient.cpf} onChange={setP("cpf")} placeholder="000.000.000-00" />
+              <Field id="p-cpf" label="CPF" value={patient.cpf} onChange={setP("cpf")} invalid={bad(pIssues, "cpf")} placeholder="000.000.000-00" inputMode="numeric" />
               <Field id="p-dob" label="Data de nascimento" type="date" value={patient.dateOfBirth} onChange={setP("dateOfBirth")} invalid={bad(pIssues, "dateOfBirth")} />
               <div className="col-span-2 space-y-1.5">
                 <Label className={cn(bad(pIssues, "sex") && "text-destructive")}>Sexo</Label>
@@ -383,7 +384,7 @@ export function OfficialPdfWizard({ open, onOpenChange, record }: Props) {
               </div>
               <Field id="p-addr" className="col-span-2" label="Endereço residencial" value={patient.address} onChange={setP("address")} invalid={bad(pIssues, "address")} placeholder="Rua, número, bairro" />
               <Field id="p-city" label="Cidade" value={patient.city} onChange={setP("city")} invalid={bad(pIssues, "city")} />
-              <Field id="p-uf" label="UF" value={patient.state} onChange={setP("state")} invalid={bad(pIssues, "city")} placeholder="SP" />
+              <Field id="p-uf" label="UF" value={patient.state} onChange={setP("state")} invalid={bad(pIssues, "city") || bad(pIssues, "state")} placeholder="SP" />
             </div>
             <p className="text-xs text-muted-foreground">Fica salvo no cadastro do paciente em Meus Pacientes.</p>
           </div>
@@ -493,7 +494,9 @@ function DocumentStep(props: {
           {props.mIssues.length > 0 && <IssueList issues={props.mIssues} />}
         </>
       ) : (
-        record.cid?.trim() && (
+        <>
+        {props.mIssues.length > 0 && <IssueList issues={props.mIssues} />}
+        {record.cid?.trim() && (
           <div className="rounded-md border p-3 space-y-2">
             <div className="flex items-start gap-3">
               <Checkbox id="cid-consent" checked={props.cidConsent} onCheckedChange={(v) => props.onCidConsent(v === true)} className="mt-0.5" />
@@ -503,7 +506,8 @@ function DocumentStep(props: {
             </div>
             <p className="text-xs text-muted-foreground">Sem a autorização, o CID fica fora do papel para proteger o sigilo do paciente.</p>
           </div>
-        )
+        )}
+        </>
       )}
 
       {props.pIssues.some((i) => i.blocking) && (
