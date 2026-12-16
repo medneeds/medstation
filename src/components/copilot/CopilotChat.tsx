@@ -17,8 +17,8 @@ import {
 } from "@/lib/copilot";
 
 interface CopilotChatProps {
-  /** "card": aberto no topo do painel; "panel": dentro do painel lateral */
-  variant: "card" | "panel";
+  /** "hero": campo de vidro na tela inicial; "card": aberto no topo do painel; "panel": dentro do painel lateral */
+  variant: "hero" | "card" | "panel";
   /** Chamado depois de navegar por um botão (o painel lateral se fecha). */
   onNavigate?: () => void;
   /** Pergunta enviada de fora (ex.: "Tirar dúvida" no guia). */
@@ -83,6 +83,7 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
   };
 
   const isCard = variant === "card";
+  const isHero = variant === "hero";
 
   return (
     <section
@@ -90,17 +91,17 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
       className={cn(
         "flex flex-col",
         isCard && "rounded-2xl border border-primary/25 bg-card shadow-sm overflow-hidden",
-        !isCard && "h-full",
+        variant === "panel" && "h-full",
         className,
       )}
     >
-      <header className={cn("flex items-start gap-3", isCard ? "px-4 pt-4 md:px-5 md:pt-5" : "px-1 pb-2")}>
+      <header className={cn("flex items-start gap-3", isHero && !hasConversation && "sr-only", isHero && hasConversation && "glass rounded-t-[1.7rem] !px-5 !pb-2 !pt-4", isCard ? "px-4 pt-4 md:px-5 md:pt-5" : "px-1 pb-2")}>
         <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-base md:text-lg font-semibold tracking-tight">Copiloto MedStation</h2>
-          <p className="text-xs md:text-sm text-muted-foreground">
+          <p className={cn("text-xs md:text-sm text-muted-foreground", isHero && "hidden")}>
             Seu guia na plataforma: pergunte onde fica, como usar ou qual assistente resolve sua tarefa, e eu te levo até lá.
           </p>
         </div>
@@ -124,7 +125,9 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
         ref={listRef}
         className={cn(
           "space-y-3 overflow-y-auto",
-          isCard ? "max-h-[45vh] md:max-h-80 px-4 md:px-5 pt-3" : "flex-1 min-h-0 px-1",
+          isHero && (hasConversation ? "glass max-h-[45vh] rounded-b-[1.7rem] px-5 pb-4 pt-2 md:max-h-80 [&_.bg-muted]:bg-[color:var(--glass-fill-in)] [&_.bg-muted]:text-inherit" : "order-last mt-3.5 overflow-visible"),
+          isCard && "max-h-[45vh] md:max-h-80 px-4 md:px-5 pt-3",
+          variant === "panel" && "flex-1 min-h-0 px-1",
           !hasConversation && isCard && "pt-1",
         )}
         aria-busy={loading}
@@ -137,7 +140,9 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
                 type="button"
                 onClick={() => void send(s, "sugestao")}
                 disabled={loading}
-                className="min-h-11 md:min-h-9 rounded-full border border-border bg-background px-3 py-1.5 text-left text-xs md:text-sm text-foreground hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className={cn("min-h-11 rounded-full px-3 py-1.5 text-left disabled:opacity-50", isHero
+                  ? "glass px-4 text-sm font-medium max-sm:[&:nth-child(n+3)]:hidden"
+                  : "border border-border bg-background text-xs text-foreground hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9 md:text-sm")}
               >
                 {s}
               </button>
@@ -214,7 +219,7 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
         )}
       </div>
 
-      <form onSubmit={onSubmit} className={cn("flex items-center gap-2", isCard ? "p-4 md:p-5" : "pt-3")}>
+      <form onSubmit={onSubmit} className={cn("flex items-center gap-2", isHero && "glass rounded-full p-1.5 pl-5", isHero && hasConversation && "mt-3", isCard && "p-4 md:p-5", variant === "panel" && "pt-3")}>
         <label htmlFor={`copilot-input-${variant}`} className="sr-only">
           Sua dúvida para o Copiloto
         </label>
@@ -222,23 +227,23 @@ export function CopilotChat({ variant, onNavigate, ask, className }: CopilotChat
           id={`copilot-input-${variant}`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Ex.: como transformo a consulta gravada em anamnese?"
+          placeholder={isHero ? "O que você precisa agora?" : "Ex.: como transformo a consulta gravada em anamnese?"}
           maxLength={1500}
           disabled={loading}
           autoComplete="off"
-          className="h-11 text-base md:text-sm"
+          className={cn("h-11 text-base md:text-sm", isHero && "h-12 border-0 bg-transparent px-0 text-[1.05rem] shadow-none placeholder:text-[hsl(var(--glass-muted))] focus-visible:ring-0 focus-visible:ring-offset-0 md:text-lg [&:focus-visible]:outline-none")}
         />
         <Button
           type="submit"
           disabled={loading || !draft.trim()}
-          className="h-11 w-11 shrink-0 p-0"
+          className={cn("h-11 w-11 shrink-0 p-0", isHero && "glass-cta h-12 w-12 rounded-full disabled:opacity-60")}
           aria-label="Enviar pergunta ao Copiloto"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizontal className="h-4 w-4" />}
         </Button>
       </form>
-      {isCard && (
-        <p className="-mt-2 px-4 pb-4 text-[11px] text-muted-foreground md:px-5">
+      {(isCard || isHero) && (
+        <p className={isHero ? "glass-muted order-last mt-3 px-1 text-[0.82rem] leading-snug" : "-mt-2 px-4 pb-4 text-[11px] text-muted-foreground md:px-5"}>
           Para dúvidas de uso da plataforma, não para conduta clínica. Não envie dados de pacientes aqui.
         </p>
       )}

@@ -34,6 +34,12 @@ export function findPersonalData(text: string): string[] {
   return PATTERNS.filter((p) => p.re.test(text)).map((p) => p.label);
 }
 
+/** Texto grande colado em "Para que serve" é o prompt: vai para o campo certo em vez de ser cortado. */
+export function routeDescriptionPaste(pasted: string, content: string): { content: string } | null {
+  if (pasted.trim().length <= PROMPTECA_LIMITS.description) return null;
+  return { content: content.trim() ? `${content.trimEnd()}\n\n${pasted.trim()}` : pasted.trim() };
+}
+
 export interface PromptecaDraft {
   kind: PromptecaKind;
   title: string;

@@ -48,6 +48,8 @@ const NOT_IN_COPILOT = new Set([
   "/termos", "/termos-de-uso", "/descadastrar", "*",
   // Beta junto com o Studio (que também fica fora do Copiloto por enquanto).
   "/prompteca",
+  // Telas de entrada: só reúnem links para o que já está no catálogo.
+  "/assistentes", "/modos", "/registros",
 ]);
 
 const SCHEDULE = { black: BLACK_OFFER, fullPriceStartsAt: FULL_PRICE_STARTS_AT, table: PRICE_TABLE };
@@ -83,7 +85,7 @@ describe("catálogo do Copiloto em dia com o app", () => {
       ...[...sidebar.matchAll(/url:\s*"([^"]+)"/g)].map((m) => m[1]),
       ...[...sidebar.matchAll(/to="(\/[^"]*)"/g)].map((m) => m[1]),
       ...[...userMenu.matchAll(/navigate\("(\/[^"]*)"\)/g)].map((m) => m[1]),
-    ].filter((u) => u !== "/auth" && !u.startsWith("/admin"));
+    ].filter((u) => u !== "/auth" && u !== "/registros" && !u.startsWith("/admin"));
     expect(urls.length).toBeGreaterThan(10);
     expect([...new Set(urls)].filter((u) => !catalogRoutes.has(u))).toEqual([]);
   });

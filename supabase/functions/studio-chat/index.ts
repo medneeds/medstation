@@ -8,7 +8,7 @@ import {
   RateLimitError,
 } from "npm:@lovable.dev/ai-gateway@0.1.11";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
-import { isStudioModel, MAX_STUDIO_CHARS, MAX_STUDIO_MESSAGES, MAX_STUDIO_SYSTEM_CHARS, STUDIO_MODELS } from "./models.ts";
+import { fitStudioHistory, isStudioModel, MAX_STUDIO_CHARS, MAX_STUDIO_MESSAGES, MAX_STUDIO_SYSTEM_CHARS, STUDIO_MODELS } from "./models.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,10 +38,11 @@ serve(async (req) => {
     const model = body?.model;
     if (!isStudioModel(model)) return json({ error: "Modelo inválido" }, 400);
     const raw = Array.isArray(body?.messages) ? body.messages : [];
-    const messages: Msg[] = raw
+    const recent: Msg[] = raw
       .filter((m: any) => (m?.role === "user" || m?.role === "assistant") && typeof m?.content === "string" && m.content.trim())
       .slice(-MAX_STUDIO_MESSAGES)
       .map((m: any) => ({ role: m.role, content: String(m.content).slice(0, MAX_STUDIO_CHARS * 2) }));
+    const messages = fitStudioHistory(recent);
     if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "Mensagem vazia" }, 400);
     if (messages[messages.length - 1].content.length > MAX_STUDIO_CHARS) return json({ error: "Mensagem muito longa" }, 400);
     const custom = typeof body?.instructions === "string" ? body.instructions.slice(0, MAX_STUDIO_SYSTEM_CHARS).trim() : "";

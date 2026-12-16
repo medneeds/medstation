@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronDown, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { useSubscription } from "@/contexts/SubscriptionContext";
@@ -105,14 +105,14 @@ export function MedStationDiscovery() {
               aria-controls="path-panel"
               onClick={() => selectPath(p.id)}
               className={cn(
-                "group relative overflow-hidden text-left rounded-xl border bg-card/80 backdrop-blur-sm",
+                "glass group relative overflow-hidden text-left rounded-[1.6rem] border",
                 "p-4 md:p-6 min-h-[132px] md:min-h-[172px] flex flex-col justify-between",
                 "transition-all duration-300 ease-out motion-reduce:transition-none",
                 "active:scale-[0.99] motion-reduce:active:scale-100",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 active
                   ? "border-primary/60 shadow-elevated ring-1 ring-primary/20 translate-y-0"
-                  : "border-border/60 md:hover:border-primary/40 md:hover:-translate-y-0.5 md:hover:shadow-elevated motion-reduce:md:hover:translate-y-0",
+                  : "border-transparent md:hover:border-primary/40 md:hover:-translate-y-0.5 md:hover:shadow-elevated motion-reduce:md:hover:translate-y-0",
               )}
             >
               <div
@@ -197,7 +197,7 @@ export function MedStationDiscovery() {
       {discoverOpen && (
         <div
           id="discovery-explainer"
-          className="relative rounded-xl border border-border/60 bg-card/70 backdrop-blur-sm p-4 md:p-6 animate-fade-in"
+          className="glass relative rounded-[1.8rem] p-4 animate-fade-in md:p-6"
         >
           <button
             type="button"
@@ -268,7 +268,7 @@ export function MedStationDiscovery() {
                 to={tool.url}
                 onClick={() => trackEvent("discovery_tool_clicked", { feature: tool.slug })}
                 className={cn(
-                  "group flex items-start gap-3 rounded-xl border border-border/60 bg-card/80 backdrop-blur-sm",
+                  "group flex items-start gap-3 rounded-[1.2rem] glass-in",
                   "p-4 min-h-[76px] transition-all duration-300 ease-out motion-reduce:transition-none",
                   "md:hover:border-primary/40 md:hover:-translate-y-0.5 md:hover:shadow-elevated motion-reduce:md:hover:translate-y-0 active:scale-[0.99] motion-reduce:active:scale-100",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -303,32 +303,6 @@ export function MedStationDiscovery() {
           Tudo isso faz parte da mesma MedStation.
         </p>
       </div>
-    </section>
-  );
-}
-
-/** Grade completa dos assistentes, colapsada por padrão. */
-export function AllToolsSection({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <section className="space-y-4">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between rounded-xl border border-border/60 bg-card/60 px-4 py-3 text-left transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span className="font-display text-base md:text-lg font-semibold tracking-tight">
-          Ver todas as ferramentas
-        </span>
-        <ChevronDown
-          className={cn(
-            "h-4 w-4 text-muted-foreground transition-transform duration-300 motion-reduce:transition-none",
-            open && "rotate-180",
-          )}
-        />
-      </button>
-      {open && <div className="animate-fade-in">{children}</div>}
     </section>
   );
 }

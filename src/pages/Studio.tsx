@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  STUDIO_MODELS, MAX_STUDIO_CHARS, createThread, getThread, saveThread, useStudioStore,
+  STUDIO_MODELS, MAX_STUDIO_CHARS, createThread, getThread, saveThread, setStudioEnabled, useStudioStore,
   type StudioAssistant, type StudioModelId, type StudioThread,
 } from "@/lib/studio";
 
@@ -60,7 +60,8 @@ export default function Studio() {
     return (
       <div className="mx-auto max-w-md py-20 text-center space-y-3">
         <h1 className="text-xl font-semibold">Studio está desligado</h1>
-        <p className="text-sm text-muted-foreground">Ligue a chave "Studio (Beta)" no topo da barra lateral para usar.</p>
+        <p className="text-sm text-muted-foreground">Crie seus assistentes e converse com a IA que preferir.</p>
+        <Button className="h-12 rounded-full px-6" onClick={() => setStudioEnabled(true)}>Ligar o Studio</Button>
       </div>
     );
   }

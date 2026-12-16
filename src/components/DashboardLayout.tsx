@@ -1,6 +1,6 @@
 import { ReactNode, Suspense, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { Sparkles } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { FolderOpen, Sparkles } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { Search } from "lucide-react";
@@ -9,7 +9,11 @@ import NotificationBell from "@/components/NotificationBell";
 import { HeaderUserMenu } from "@/components/HeaderUserMenu";
 import { HeaderThemeToggle } from "@/components/HeaderThemeToggle";
 import { SupportChat } from "@/components/SupportChat";
-import { FloatingConsultationButton } from "@/components/FloatingConsultationButton";
+import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
+import { BottomNav, TopNav } from "@/components/shell/MainNav";
+import { LogoMark } from "@/components/LogoMark";
+import { ASSISTANT_SEGMENTS, hubTone, showsBottomNav } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 import { AnnouncementsBanner } from "@/components/AnnouncementsBanner";
 import { BlackInAppOffer } from "@/components/BlackInAppOffer";
 import { TrialCountdownBanner } from "@/components/TrialCountdownBanner";
@@ -40,6 +44,11 @@ interface DashboardLayoutProps {
 
 const ROUTE_LABELS: Record<string, string> = {
   dashboard: "Início",
+  assistentes: "Assistentes",
+  modos: "Modos",
+  registros: "Meus registros",
+  prompteca: "Prompteca",
+  studio: "Studio",
   clinicus: "Clínicus",
   examinus: "Examinus",
   gasometrus: "Gasometrus",
@@ -85,7 +94,10 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
   const [conciergeOpen, setConciergeOpen] = useState(false);
   const [assistantHeaderTarget, setAssistantHeaderTarget] = useState<HTMLDivElement | null>(null);
   const isAssistant =
-    ["clinicus", "examinus", "gasometrus", "scorius", "numerus", "prescriptus", "atestus", "protocolus", "orientus", "codexus", "mediscuss", "legalis", "operador"].includes(pathname.split("/").filter(Boolean)[0] || "");
+    [...ASSISTANT_SEGMENTS, "operador"].includes(pathname.split("/").filter(Boolean)[0] || "");
+  const tone = hubTone(pathname);
+  const bottomNav = showsBottomNav(pathname);
+  const inStudio = pathname.startsWith("/studio");
   const isEmbed =
     typeof window !== "undefined" &&
     new URLSearchParams(search || window.location.search).get("embed") === "1";
@@ -136,73 +148,84 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
 
   return (
     <AssistantHeaderSlotProvider target={assistantHeaderTarget}>
-      <SidebarProvider>
-        <div className="flex min-h-screen w-full bg-background">
+      {/* Menu completo em gaveta; no Studio do computador já abre, porque é onde ficam as conversas. */}
+      <SidebarProvider key={inStudio ? "studio" : "app"} defaultOpen={inStudio}>
+        {tone && <GlassBackdrop tone={tone} />}
+        <div className={cn("app-shell relative flex min-h-screen w-full", !tone && "bg-background")}>
           <AppSidebar />
-          <div className="flex flex-1 flex-col min-w-0">
-            <header className={`sticky top-0 ${isAssistant ? "z-40" : "z-20"} flex h-14 items-center justify-between hairline-b bg-background/85 backdrop-blur-md px-3 md:px-5`}>
-              <div className="flex items-center gap-2 md:gap-4 flex-1 min-w-0">
-                <SidebarTrigger
-                  className="h-11 w-11 md:h-8 md:w-8 rounded-sm border border-hairline hover:bg-accent hover:border-foreground/40 transition-colors"
-                />
-
-                <div className={isAssistant ? "hidden" : "hidden md:flex items-center gap-3 min-w-0"}>
-                  <span className="font-mono text-2xs uppercase tracking-mono text-muted-foreground/70">
-                    MedStation
-                  </span>
-                  <span className="text-muted-foreground/40">/</span>
-                  <span className="font-display text-base font-semibold tracking-tight text-foreground truncate">
-                    {crumb}
-                  </span>
-                </div>
-
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header className={cn(
+              "sticky top-0 flex h-14 items-center gap-2 px-3 md:px-5",
+              isAssistant ? "z-40" : "z-20",
+              tone ? "glass-scope glass-header lg:top-3 lg:mt-3 lg:px-8" : "hairline-b bg-background/85 backdrop-blur-md",
+            )}>
+              <div className={cn("flex min-w-0 items-center gap-2", (tone || !isAssistant) && "flex-1 basis-0", isAssistant && "flex-1")}>
+                <SidebarTrigger aria-label="Abrir o menu completo" title="Menu completo"
+                  className={cn("h-11 w-11 shrink-0 rounded-full", tone ? "glass hover:bg-transparent" : "border border-border hover:bg-accent")} />
+                {tone ? (
+                  <Link to="/dashboard" className="flex shrink-0 items-center gap-2 rounded-full pr-2 text-lg font-bold tracking-tight" aria-label="MedStation, início">
+                    <LogoMark className="h-9 w-9" />
+                    <span className="max-[360px]:hidden lg:max-xl:hidden">MedStation</span>
+                  </Link>
+                ) : (
+                  <>
+                    <TopNav compact />
+                    {!isAssistant && <span className="truncate text-base font-semibold tracking-tight text-foreground">{crumb}</span>}
+                  </>
+                )}
                 <div
                   ref={setAssistantHeaderTarget}
                   className={isAssistant ? "flex min-w-0 flex-1 items-center" : "hidden"}
                 />
+              </div>
 
+              {tone && <TopNav glass />}
+
+              <div className={cn("flex shrink-0 items-center justify-end gap-1.5 md:gap-2", !isAssistant && "flex-1 basis-0")}>
+                {tone && (
+                  <Link to="/registros" aria-label="Meus registros" title="Meus registros" className="glass hidden h-11 w-11 shrink-0 place-items-center rounded-full xl:grid">
+                    <FolderOpen className="h-[18px] w-[18px]" />
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => setSearchOpen(true)}
-                  aria-label="Buscar"
-                  className={`${isAssistant ? "hidden xl:flex xl:max-w-[260px] h-8" : "ml-auto flex h-11 w-11 justify-center md:h-8 md:w-full md:max-w-xs md:justify-start"} items-center gap-2 rounded-sm border border-hairline bg-transparent text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors px-2 md:px-3`}
+                  aria-label="Buscar casos, notas e assistentes"
+                  title="Buscar (Ctrl+K)"
+                  className={cn("h-11 w-11 shrink-0 place-items-center rounded-full", isAssistant ? "hidden xl:grid" : "grid", tone ? "glass" : "border border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
                 >
-                  <Search className="h-3.5 w-3.5 shrink-0" />
-                  <span className="hidden md:inline text-sm flex-1 text-left truncate">
-                    Buscar casos, notas e assistentes...
-                  </span>
-                  <kbd className="hidden md:inline font-mono text-2xs border border-hairline rounded-sm px-1.5 py-0.5 leading-none">
-                    ⌘K
-                  </kbd>
+                  <Search className="h-[18px] w-[18px]" />
                 </button>
-              </div>
-
-              <div className="flex items-center gap-2 md:gap-3 hairline-l pl-2 md:pl-4 ml-2 md:ml-4">
                 {/* Celular nos assistentes: ajuda e tema ficam no menu "⋯" do chat */}
                 <button
                   type="button"
                   onClick={() => setConciergeOpen(true)}
                   aria-label="Abrir o Copiloto MedStation"
                   title="Copiloto"
-                  className={`${isAssistant ? "hidden md:inline-flex" : "inline-flex"} h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-sm border border-hairline text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors`}
+                  className={cn("h-11 w-11 shrink-0 place-items-center rounded-full", isAssistant || tone ? "hidden md:grid" : "grid", tone ? "glass" : "border border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Sparkles className="h-[18px] w-[18px]" />
                 </button>
-                <span className={isAssistant ? "hidden md:contents" : "contents"}>
-                  <HeaderThemeToggle />
+                <span className="hidden md:contents">
+                  <HeaderThemeToggle className={cn("h-11 w-11 rounded-full md:h-11 md:w-11", tone && "glass border-0")} />
                 </span>
-                <NotificationBell />
-                <HeaderUserMenu />
+                <div className={cn("shrink-0 rounded-full [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-full", tone && "glass")}><NotificationBell /></div>
+                <HeaderUserMenu glass={!!tone} />
               </div>
             </header>
 
-            <main className="flex-1 overflow-x-hidden bg-background p-4 md:p-6 lg:p-8">
+            <main className={cn(
+              "flex-1 overflow-x-clip p-4 md:p-6 lg:p-8",
+              tone ? "glass-scope" : "bg-background",
+              bottomNav && "max-lg:pb-28",
+            )}>
               <AnnouncementsBanner />
               <BlackInAppOffer fallback={<TrialCountdownBanner />} />
               <AccessContentGate><Suspense fallback={<PageFallback />}>{children}</Suspense></AccessContentGate>
             </main>
           </div>
         </div>
+        {bottomNav && <BottomNav />}
       </SidebarProvider>
       <TrialWelcomeDialog />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />

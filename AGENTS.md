@@ -28,3 +28,6 @@
 - Studio uses owner-only studio_* tables; drafts unsaved, AI via studio-chat, pure prompt coaching.
 - Modo Escuta retains original audio parts privately with cases, never concatenating containers.
 - Session safety shares idle activity across tabs, signs out locally, and verifies identity before onboarding writes to prevent stale-session failures.
+- Glass visual: tokens and the .glass/.glass-flat/.glass-in classes live at the end of src/index.css, backgrounds are ~10 KB images in public/glass painted by GlassBackdrop, and src/lib/navigation.ts is the only source for the main areas, background tone and phone bottom bar; only entry screens (hubs) sit on the light background, working screens stay flat for reading, and long lists use .glass-flat (no blur), so phones stay fast and contrast holds in both themes.
+- The full menu (AppSidebar) is an off-canvas drawer opened from the header, open by default only in the Studio on desktop; the top pill (desktop) and bottom bar (phone/tablet) carry the five areas; this keeps every tool reachable without a fixed sidebar.
+- RecentWork (home) shows only conversation names, never content, and opens the chat through route state openConversation; the home may be visible on shared hospital computers.

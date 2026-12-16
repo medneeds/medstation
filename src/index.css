@@ -288,3 +288,120 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
+
+/*
+  Vidro MedStation — superfícies translúcidas sobre o fundo de luz (GlassBackdrop).
+  Só três níveis: .glass (com desfoque, para poucos painéis por tela), .glass-flat
+  (sem desfoque, para listas longas) e .glass-in (dentro de outro vidro).
+*/
+@layer base {
+  :root {
+    --glass-ink: 165 38% 9%;
+    --glass-muted: 165 16% 27%;
+    --glass-fill: linear-gradient(155deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.52) 45%, rgb(255 255 255 / 0.66));
+    --glass-fill-solid: linear-gradient(155deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.74));
+    --glass-fill-in: rgb(255 255 255 / 0.5);
+    --glass-field: rgb(255 255 255 / 0.78);
+    --glass-edge: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(13 70 52 / 0.07), 0 20px 44px -22px rgb(10 62 45 / 0.4);
+    --glass-edge-in: inset 0 0 0 1px rgb(13 70 52 / 0.1);
+    --glass-filter: blur(22px) saturate(160%);
+    --glass-orb: linear-gradient(150deg, #fff, rgb(255 255 255 / 0.55));
+    --glass-orb-ink: 160 60% 22%;
+    --glass-cta: 161 62% 16%;
+    --glass-cta-ink: 0 0% 100%;
+    --glass-line: rgb(13 70 52 / 0.12);
+  }
+  .dark {
+    --glass-ink: 150 30% 98%;
+    --glass-muted: 152 26% 92%;
+    --glass-fill: linear-gradient(155deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.07) 45%, rgb(255 255 255 / 0.12));
+    --glass-fill-solid: linear-gradient(155deg, rgb(16 44 36 / 0.9), rgb(9 30 24 / 0.86));
+    --glass-fill-in: rgb(255 255 255 / 0.09);
+    --glass-field: rgb(255 255 255 / 0.1);
+    --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.48), inset 0 0 0 1px rgb(255 255 255 / 0.13), 0 20px 44px -18px rgb(0 0 0 / 0.6);
+    --glass-edge-in: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.07);
+    --glass-filter: blur(22px) saturate(165%) brightness(0.66);
+    --glass-orb: linear-gradient(150deg, rgb(255 255 255 / 0.52), rgb(255 255 255 / 0.15) 48%, rgb(255 255 255 / 0.24));
+    --glass-orb-ink: 0 0% 100%;
+    --glass-cta: 0 0% 100%;
+    --glass-cta-ink: 161 62% 13%;
+    --glass-line: rgb(255 255 255 / 0.15);
+  }
+}
+
+@layer components {
+  .glass-wall { background-color: hsl(var(--background)); background-size: cover; background-position: center; }
+  .glass-wall[data-tone="verde"] { background-image: url("/glass/verde-light.webp"); }
+  .glass-wall[data-tone="agua"] { background-image: url("/glass/agua-light.webp"); }
+  .glass-wall[data-tone="azul"] { background-image: url("/glass/azul-light.webp"); }
+  .glass-wall[data-tone="ambar"] { background-image: url("/glass/ambar-light.webp"); }
+  .glass-wall[data-tone="indigo"] { background-image: url("/glass/indigo-light.webp"); }
+  .dark .glass-wall[data-tone="verde"] { background-image: url("/glass/verde-dark.webp"); }
+  .dark .glass-wall[data-tone="agua"] { background-image: url("/glass/agua-dark.webp"); }
+  .dark .glass-wall[data-tone="azul"] { background-image: url("/glass/azul-dark.webp"); }
+  .dark .glass-wall[data-tone="ambar"] { background-image: url("/glass/ambar-dark.webp"); }
+  .dark .glass-wall[data-tone="indigo"] { background-image: url("/glass/indigo-dark.webp"); }
+
+  /* Textos sobre vidro: contraste conferido nos dois temas */
+  .glass-scope { --radius: 0.95rem; --muted-foreground: var(--glass-muted); color: hsl(var(--glass-ink)); }
+  .glass-scope .font-display { font-family: "Inter Tight", ui-sans-serif, system-ui, sans-serif; }
+  /* Dentro do app os cantos acompanham o vidro; páginas públicas seguem como eram */
+  html:has(.app-shell) { --radius: 0.75rem; }
+  /* Notebook baixo: e-mail e senha lado a lado para o botão Entrar ficar à vista */
+  @media (min-width: 1024px) and (max-height: 820px) {
+    .auth-card { padding: 1.15rem 1.5rem; }
+    .auth-card h1 { font-size: 1.75rem; }
+    .auth-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .auth-fields > * { margin: 0 !important; }
+    .auth-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .auth-card [role="tabpanel"] { gap: 0.8rem; margin-top: 0.8rem; }
+  }
+  .glass-scope :is(h1, h2, h3) { font-weight: 650; letter-spacing: -0.022em; text-wrap: balance; }
+  .glass-muted { color: hsl(var(--glass-muted)); }
+
+  .glass { background: var(--glass-fill); box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+  .glass-flat { background: var(--glass-fill-solid); box-shadow: var(--glass-edge); }
+  .glass-orb {
+    display: grid; place-items: center; flex: none;
+    color: hsl(var(--glass-orb-ink)); background: var(--glass-orb);
+    box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.75), inset 0 0 0 1px rgb(255 255 255 / 0.2), 0 8px 18px -8px rgb(6 46 33 / 0.5);
+  }
+  .glass-cta {
+    background: hsl(var(--glass-cta)); color: hsl(var(--glass-cta-ink));
+    box-shadow: 0 10px 24px -12px rgb(4 40 28 / 0.7);
+  }
+  .glass-cta:hover { background: hsl(var(--glass-cta) / 0.9); color: hsl(var(--glass-cta-ink)); }
+  /* Cabeçalho fixo: o conteúdo que rola por baixo se dissolve antes de chegar à marca */
+  .glass-header::before {
+    content: ""; position: absolute; inset: -0.75rem 0 -1rem; z-index: -1; pointer-events: none;
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent);
+  }
+  .glass-lift { transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1); }
+  @media (hover: hover) { .glass-lift:hover { transform: translateY(-3px); } }
+  .glass-scope :focus-visible { outline: 3px solid hsl(var(--primary)); outline-offset: 3px; }
+
+  /* Telefones: desfoque menor, mesma leitura */
+  @media (max-width: 767px) {
+    :root { --glass-filter: blur(14px) saturate(150%); }
+    .dark { --glass-filter: blur(14px) saturate(150%) brightness(0.66); }
+  }
+  /* Sem suporte, ou pessoa que pediu menos transparência: superfície opaca */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass { background: var(--glass-fill-solid); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass, .glass-flat { background: hsl(var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .glass-lift { transition: none; }
+    .glass-lift:hover { transform: none; }
+  }
+}
+
+/* Em utilities para vencer o fundo padrão de Input, Tabs e Button */
+@layer utilities {
+  .glass-in { background: var(--glass-fill-in); box-shadow: var(--glass-edge-in); }
+  .glass-field { background: var(--glass-field); box-shadow: inset 0 0 0 1px var(--glass-line); border: 0; color: hsl(var(--glass-ink)); }
+  .glass-field::placeholder { color: hsl(var(--glass-muted)); opacity: 0.9; }
+}
