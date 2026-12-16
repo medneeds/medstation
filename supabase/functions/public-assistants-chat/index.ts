@@ -1,7 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
-import { openRouterFetch } from "../_shared/openrouter.ts";
+import { openRouterFetch, fallbackMetadata, servedModel } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -172,11 +172,11 @@ serve(async (req) => {
     void logAIUsage({
       assistant: "guia-publico",
       functionName: "public-assistants-chat",
-      model: "google/gemini-3-flash-preview",
+      model: servedModel(response, "google/gemini-3-flash-preview"),
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
       totalTokens: data.usage?.total_tokens,
-      status: "ok",
+      status: "ok", metadata: fallbackMetadata(response),
     });
 
     return new Response(JSON.stringify({ response: aiResponse }), {

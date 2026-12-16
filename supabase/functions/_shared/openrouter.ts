@@ -98,6 +98,21 @@ async function post(key: string, body: Record<string, unknown>, fetchImpl: typeo
   }
 }
 
+// Quem respondeu cada Response: as funções recebem só a Response crua, e sem isto o
+// registro de uso gravaria o modelo pedido mesmo quando a reserva respondeu.
+const servedBy = new WeakMap<Response, { model: string; requested: string; firstStatus?: number }>();
+
+/** Modelo que de fato respondeu; sem rastro (chamada fora deste cliente), o pedido. */
+export function servedModel(response: Response, requested: string): string {
+  return servedBy.get(response)?.model ?? requested;
+}
+
+/** Metadados da troca para ai_usage_logs (mesmas chaves do agent-chat); vazio se não houve troca. */
+export function fallbackMetadata(response: Response): { fallback_from?: string; first_status?: number } {
+  const t = servedBy.get(response);
+  return t && t.model !== t.requested ? { fallback_from: t.requested, first_status: t.firstStatus } : {};
+}
+
 /**
  * Chama o OpenRouter. Se o modelo pedido falhar com status de FALLBACK_STATUSES,
  * tenta uma vez o modelo de reserva (por padrão o rápido). Devolve a Response crua
@@ -127,6 +142,7 @@ export async function openRouterChat(
     res = await post(key, buildBody(req, model), fetchImpl);
   }
   if (!res.ok) console.error(`[${label}] ${model} falhou: ${res.status} ${(await res.clone().text()).slice(0, 300)}`);
+  servedBy.set(res, { model, requested: req.model, firstStatus });
   return { response: res, model, fellBack: model !== req.model, firstStatus };
 }
 

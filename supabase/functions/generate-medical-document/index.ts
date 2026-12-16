@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
-import { openRouterFetch } from "../_shared/openrouter.ts";
+import { openRouterFetch, fallbackMetadata, servedModel } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -107,12 +107,12 @@ O atestado deve ser objetivo e seguir as normas do CFM.`;
       userId: user.id,
       assistant: "documentos",
       functionName: "generate-medical-document",
-      model: "google/gemini-3-flash-preview",
+      model: servedModel(aiResponse, "google/gemini-3-flash-preview"),
       inputTokens: aiData.usage?.prompt_tokens,
       outputTokens: aiData.usage?.completion_tokens,
       totalTokens: aiData.usage?.total_tokens,
       status: "ok",
-      metadata: { document_type },
+      metadata: { document_type, ...fallbackMetadata(aiResponse) },
     });
 
     let title = "";

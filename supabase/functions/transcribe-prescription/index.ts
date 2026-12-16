@@ -3,7 +3,7 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { estimateAudioSecondsFromBytes } from "../_shared/auth-helpers.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
-import { openRouterFetch } from "../_shared/openrouter.ts";
+import { openRouterFetch, fallbackMetadata, servedModel } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -201,7 +201,7 @@ Exemplos de extração:
       console.error('Erro na extração IA:', error);
       void logAIUsage({
         userId, assistant: 'prescriptus', functionName: 'transcribe-prescription:extract',
-        model: 'google/gemini-3-flash-preview', latencyMs: Date.now() - extractionStart, status: 'error',
+        model: servedModel(extractionResponse, 'google/gemini-3-flash-preview'), latencyMs: Date.now() - extractionStart, status: 'error', metadata: fallbackMetadata(extractionResponse),
       });
       if (extractionResponse.status === 429) throw new Error('Limite de uso da IA atingido. Tente novamente em alguns instantes.');
       if (extractionResponse.status === 402) throw new Error('Créditos da IA esgotados.');
@@ -211,11 +211,11 @@ Exemplos de extração:
     const extractionResult = await extractionResponse.json();
     void logAIUsage({
       userId, assistant: 'prescriptus', functionName: 'transcribe-prescription:extract',
-      model: 'google/gemini-3-flash-preview',
+      model: servedModel(extractionResponse, 'google/gemini-3-flash-preview'),
       inputTokens: extractionResult.usage?.prompt_tokens ?? 0,
       outputTokens: extractionResult.usage?.completion_tokens ?? 0,
       totalTokens: extractionResult.usage?.total_tokens ?? 0,
-      latencyMs: Date.now() - extractionStart, status: 'ok',
+      latencyMs: Date.now() - extractionStart, status: 'ok', metadata: fallbackMetadata(extractionResponse),
     });
 
     const toolCall = extractionResult.choices?.[0]?.message?.tool_calls?.[0];

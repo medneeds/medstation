@@ -2,7 +2,7 @@
 // e reprocessamento automático quando a primeira leitura vem pobre.
 
 export const OCR_PRIMARY_MODEL = "google/gemini-3.7-flash";
-import { openRouterFetch } from './openrouter.ts';
+import { openRouterFetch, servedModel } from './openrouter.ts';
 export const OCR_FALLBACK_MODEL = "google/gemini-3.1-pro-preview";
 
 const SYSTEM_PROMPT = `Você é um sistema de OCR clínico de alta precisão. Sua função é transcrever, não interpretar.
@@ -38,7 +38,7 @@ async function callOcr(
   apiKey: string,
   model: string,
   dataUrl: string,
-): Promise<{ text: string; usage?: OcrResult["usage"] }> {
+): Promise<{ text: string; model: string; usage?: OcrResult["usage"] }> {
   const res = await openRouterFetch({
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -66,6 +66,7 @@ async function callOcr(
   const json = await res.json();
   return {
     text: (json.choices?.[0]?.message?.content ?? "").trim(),
+    model: servedModel(res, model),
     usage: json.usage,
   };
 }
@@ -97,24 +98,24 @@ export async function extractTextFromImage(
 
   const first = await callOcr(apiKey, OCR_PRIMARY_MODEL, dataUrl);
   if (!isPoorOcr(first.text)) {
-    return { text: first.text, model: OCR_PRIMARY_MODEL, usage: first.usage };
+    return { text: first.text, model: first.model, usage: first.usage };
   }
 
   try {
     const second = await callOcr(apiKey, OCR_FALLBACK_MODEL, dataUrl);
     if (!isPoorOcr(second.text)) {
-      return { text: second.text, model: OCR_FALLBACK_MODEL, usage: second.usage };
+      return { text: second.text, model: second.model, usage: second.usage };
     }
     // Leitura curta não é erro: devolve o que foi lido (prefere a mais completa)
     const best = [second.text, first.text]
       .filter(hasReadableText)
       .sort((a, b) => b.length - a.length)[0];
     if (best) {
-      const model = best === second.text ? OCR_FALLBACK_MODEL : OCR_PRIMARY_MODEL;
+      const model = best === second.text ? second.model : first.model;
       return { text: best, model, usage: second.usage };
     }
-    return { text: "", model: OCR_FALLBACK_MODEL, usage: second.usage };
+    return { text: "", model: second.model, usage: second.usage };
   } catch (_err) {
-    return { text: hasReadableText(first.text) ? first.text : "", model: OCR_PRIMARY_MODEL, usage: first.usage };
+    return { text: hasReadableText(first.text) ? first.text : "", model: first.model, usage: first.usage };
   }
 }

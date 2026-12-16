@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
-import { openRouterChat, STRONG_MODEL } from "../_shared/openrouter.ts";
+import { openRouterChat, STRONG_MODEL, fallbackMetadata, servedModel } from "../_shared/openrouter.ts";
 import {
   ROUND_MAX_TRANSCRIPT_CHARS,
   ROUND_SYSTEM_PROMPT,
@@ -104,7 +104,7 @@ serve(async (req) => {
     if (!res.ok) {
       const t = await res.text();
       console.error("[ROUND-STRUCTURE] AI error:", res.status, t.slice(0, 300));
-      void logAIUsage({ userId: user.id, assistant: "carpe-diem", functionName: "round-structure", model: MODEL, latencyMs: Date.now() - t0, status: "error", metadata: { http_status: res.status } });
+      void logAIUsage({ userId: user.id, assistant: "carpe-diem", functionName: "round-structure", model: servedModel(res, MODEL), latencyMs: Date.now() - t0, status: "error", metadata: { http_status: res.status, ...fallbackMetadata(res) } });
       await admin.from("ward_round_sessions").update({ status: "error", error_message: `IA ${res.status}` }).eq("id", sessionId);
       if (res.status === 429) return json({ error: "Muitas solicitações em sequência. Tente organizar de novo em instantes." }, 429);
       if (res.status === 402) return json({ error: "Créditos de IA esgotados. A transcrição ficou guardada." }, 402);
@@ -113,9 +113,9 @@ serve(async (req) => {
     const data = await res.json();
     const raw = String(data?.choices?.[0]?.message?.content ?? "");
     void logAIUsage({
-      userId: user.id, assistant: "carpe-diem", functionName: "round-structure", model: MODEL,
+      userId: user.id, assistant: "carpe-diem", functionName: "round-structure", model: servedModel(res, MODEL),
       inputTokens: data?.usage?.prompt_tokens, outputTokens: data?.usage?.completion_tokens, totalTokens: data?.usage?.total_tokens,
-      latencyMs: Date.now() - t0, status: "ok", metadata: { patients: patients.length },
+      latencyMs: Date.now() - t0, status: "ok", metadata: { patients: patients.length, ...fallbackMetadata(res) },
     });
 
     const items = validateRoundStructure(extractJsonObject(raw), patients);
