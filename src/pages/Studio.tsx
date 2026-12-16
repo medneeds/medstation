@@ -161,7 +161,7 @@ export default function Studio() {
           {thread.messages.length === 0 && (
             <div className="flex flex-col items-center pt-8 text-center sm:pt-14">
               <StudioRobot className="h-36 w-36 sm:h-44 sm:w-44" />
-              <h2 className="mt-4 text-lg font-semibold text-foreground">
+              <h2 className="mt-4 text-2xl font-bold text-foreground md:text-3xl">
                 {assistant ? assistant.name : "Como posso ajudar hoje?"}
               </h2>
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
@@ -170,9 +170,9 @@ export default function Studio() {
             </div>
           )}
           {thread.messages.map((m, i) => m.role === "user" ? (
-            <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">{m.content}</div>
+            <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap glass-cta rounded-[1.4rem] px-4 py-3 text-sm">{m.content}</div>
           ) : (
-            <div key={i} className="group space-y-1">
+            <div key={i} className="work-read group space-y-2 rounded-[1.4rem] px-4 py-4 md:px-6">
               <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{m.content}</div>
               <div className="flex items-center gap-2 text-2xs text-muted-foreground">
                 <span>{STUDIO_MODELS.find((x) => x.id === m.model)?.label}</span>
@@ -211,7 +211,7 @@ export default function Studio() {
             )}
           </div>
         )}
-        <div className="flex items-end gap-1.5 rounded-2xl border border-border bg-card p-2">
+        <div className="glass flex items-end gap-1.5 rounded-[1.75rem] p-2">
           <input ref={fileRef} type="file" multiple accept={STUDIO_FILE_ACCEPT} className="hidden"
             onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) addFiles(f); }} />
           <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" disabled={busy}
@@ -262,7 +262,7 @@ export default function Studio() {
             context="studio"
             compact
           />
-          <Button size="icon" onClick={send} disabled={busy || reading > 0 || (!input.trim() && attachments.length === 0)} aria-label="Enviar">
+          <Button size="icon" className="h-11 w-11 shrink-0 rounded-full" onClick={send} disabled={busy || reading > 0 || (!input.trim() && attachments.length === 0)} aria-label="Enviar">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizonal className="h-4 w-4" />}
           </Button>
         </div>

@@ -12,7 +12,7 @@ import { SupportChat } from "@/components/SupportChat";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { BottomNav, TopNav } from "@/components/shell/MainNav";
 import { LogoMark } from "@/components/LogoMark";
-import { ASSISTANT_SEGMENTS, hubTone, showsBottomNav } from "@/lib/navigation";
+import { ASSISTANT_SEGMENTS, hubTone, showsBottomNav, toneOf } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AnnouncementsBanner } from "@/components/AnnouncementsBanner";
 import { BlackInAppOffer } from "@/components/BlackInAppOffer";
@@ -95,7 +95,9 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
   const [assistantHeaderTarget, setAssistantHeaderTarget] = useState<HTMLDivElement | null>(null);
   const isAssistant =
     [...ASSISTANT_SEGMENTS, "operador"].includes(pathname.split("/").filter(Boolean)[0] || "");
-  const tone = hubTone(pathname);
+  const tone = toneOf(pathname);
+  /** Telas de entrada: marca, menu central e cabeçalho solto. As internas usam o cabeçalho compacto. */
+  const hub = hubTone(pathname) !== null;
   const bottomNav = showsBottomNav(pathname);
   const inStudio = pathname.startsWith("/studio");
   const isEmbed =
@@ -150,26 +152,27 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
     <AssistantHeaderSlotProvider target={assistantHeaderTarget}>
       {/* Menu completo em gaveta; no Studio do computador já abre, porque é onde ficam as conversas. */}
       <SidebarProvider key={inStudio ? "studio" : "app"} defaultOpen={inStudio}>
-        {tone && <GlassBackdrop tone={tone} />}
-        <div className={cn("app-shell relative flex min-h-screen w-full", !tone && "bg-background")}>
+        <GlassBackdrop tone={tone} />
+        <div className="app-shell relative flex min-h-screen w-full">
           <AppSidebar />
           <div className="flex min-w-0 flex-1 flex-col">
             <header className={cn(
               "sticky top-0 flex h-14 items-center gap-2 px-3 md:px-5",
               isAssistant ? "z-40" : "z-20",
-              tone ? "glass-scope glass-header lg:top-3 lg:mt-3 lg:px-8" : "hairline-b bg-background/85 backdrop-blur-md",
+              "glass-scope glass-header",
+              hub && "lg:top-3 lg:mt-3 lg:px-8",
             )}>
-              <div className={cn("flex min-w-0 items-center gap-2", (tone || !isAssistant) && "flex-1 basis-0", isAssistant && "flex-1")}>
+              <div className={cn("flex min-w-0 items-center gap-2", (hub || !isAssistant) && "flex-1 basis-0", isAssistant && "flex-1")}>
                 <SidebarTrigger aria-label="Abrir o menu completo" title="Menu completo"
-                  className={cn("h-11 w-11 shrink-0 rounded-full", tone ? "glass hover:bg-transparent" : "border border-border hover:bg-accent")} />
-                {tone ? (
+                  className="glass h-11 w-11 shrink-0 rounded-full hover:bg-transparent" />
+                {hub ? (
                   <Link to="/dashboard" className="flex shrink-0 items-center gap-2 rounded-full pr-2 text-lg font-bold tracking-tight" aria-label="MedStation, início">
                     <LogoMark className="h-9 w-9" />
                     <span className="max-[360px]:hidden lg:max-xl:hidden">MedStation</span>
                   </Link>
                 ) : (
                   <>
-                    <TopNav compact />
+                    {isAssistant && <TopNav glass compact />}
                     {!isAssistant && <span className="truncate text-base font-semibold tracking-tight text-foreground">{crumb}</span>}
                   </>
                 )}
@@ -179,10 +182,10 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
                 />
               </div>
 
-              {tone && <TopNav glass />}
+              {!isAssistant && <TopNav glass />}
 
               <div className={cn("flex shrink-0 items-center justify-end gap-1.5 md:gap-2", !isAssistant && "flex-1 basis-0")}>
-                {tone && (
+                {hub && (
                   <Link to="/registros" aria-label="Meus registros" title="Meus registros" className="glass hidden h-11 w-11 shrink-0 place-items-center rounded-full xl:grid">
                     <FolderOpen className="h-[18px] w-[18px]" />
                   </Link>
@@ -192,7 +195,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
                   onClick={() => setSearchOpen(true)}
                   aria-label="Buscar casos, notas e assistentes"
                   title="Buscar (Ctrl+K)"
-                  className={cn("h-11 w-11 shrink-0 place-items-center rounded-full", isAssistant ? "hidden xl:grid" : "grid", tone ? "glass" : "border border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
+                  className={cn("h-11 w-11 shrink-0 place-items-center rounded-full", "glass", isAssistant ? "hidden xl:grid" : "grid")}
                 >
                   <Search className="h-[18px] w-[18px]" />
                 </button>
@@ -202,21 +205,21 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
                   onClick={() => setConciergeOpen(true)}
                   aria-label="Abrir o Copiloto MedStation"
                   title="Copiloto"
-                  className={cn("h-11 w-11 shrink-0 place-items-center rounded-full", isAssistant || tone ? "hidden md:grid" : "grid", tone ? "glass" : "border border-border text-muted-foreground hover:bg-accent hover:text-foreground")}
+                  className={cn("h-11 w-11 shrink-0 place-items-center rounded-full", "glass hidden md:grid")}
                 >
                   <Sparkles className="h-[18px] w-[18px]" />
                 </button>
                 <span className="hidden md:contents">
-                  <HeaderThemeToggle className={cn("h-11 w-11 rounded-full md:h-11 md:w-11", tone && "glass border-0")} />
+                  <HeaderThemeToggle className="glass h-11 w-11 rounded-full border-0 md:h-11 md:w-11" />
                 </span>
-                <div className={cn("shrink-0 rounded-full [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-full", tone && "glass")}><NotificationBell /></div>
-                <HeaderUserMenu glass={!!tone} />
+                <div className="glass shrink-0 rounded-full [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-full"><NotificationBell /></div>
+                <HeaderUserMenu glass />
               </div>
             </header>
 
             <main className={cn(
-              "flex-1 overflow-x-clip p-4 md:p-6 lg:p-8",
-              tone ? "glass-scope" : "bg-background",
+              "glass-scope flex-1 overflow-x-clip p-4 md:p-6 lg:p-8",
+              !hub && "glass-work",
               bottomNav && "max-lg:pb-28",
             )}>
               <AnnouncementsBanner />

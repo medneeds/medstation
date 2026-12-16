@@ -269,7 +269,7 @@ export default function CaseDetail() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 lg:flex-row">
         <div className="flex items-start gap-4">
           <Button variant="outline" size="icon" onClick={() => navigate("/cases")}>
             <ArrowLeft className="h-4 w-4" />
@@ -293,7 +293,7 @@ export default function CaseDetail() {
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <AgentButtons caseId={caseData.id} />
           <Button variant="outline" onClick={handleExportPDF}>
             <FileDown className="h-4 w-4 mr-2" />

@@ -35,10 +35,10 @@ export function PrescriptionPane({ prescription, onChange, isPrescribing, onGene
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between gap-2 px-3 md:px-4 py-2 border-b bg-gradient-to-r from-muted/50 to-transparent">
+      <div className="flex items-center justify-between gap-2 px-3 md:px-4 py-2 border-b">
         <div className="flex items-center gap-2 min-w-0">
           <Pill className="h-4 w-4 text-primary shrink-0" />
-          <h3 className="font-semibold text-xs md:text-sm truncate">Prescrição sugerida · Prescriptus</h3>
+          <h3 className="font-semibold text-sm truncate">Prescrição sugerida · Prescriptus</h3>
           {isPrescribing && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
         </div>
         {has && (
@@ -76,20 +76,20 @@ export function PrescriptionPane({ prescription, onChange, isPrescribing, onGene
                     value={prescription}
                     onChange={(e) => onChange(e.target.value)}
                     onBlur={() => setEditing(false)}
-                    className="min-h-[360px] border-0 font-sans text-xs md:text-sm leading-relaxed focus-visible:ring-0"
+                    className="min-h-[360px] border-0 font-sans text-sm leading-relaxed focus-visible:ring-0"
                     autoFocus
                   />
                 ) : (
                   <pre
                     onClick={() => setEditing(true)}
-                    className="whitespace-pre-wrap font-sans text-xs md:text-sm leading-relaxed text-foreground/90 px-3 py-3 cursor-text"
+                    className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/90 px-3 py-3 cursor-text"
                   >
                     {prescription}
                   </pre>
                 )}
               </div>
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] text-muted-foreground">Proposta para revisão. A decisão e a assinatura são suas.</p>
+                <p className="text-xs text-muted-foreground">Proposta para revisão. A decisão e a assinatura são suas.</p>
                 <Button size="sm" variant="ghost" className="h-7 px-2 gap-1.5 text-xs" onClick={onGenerate} disabled={isPrescribing || !canGenerate}>
                   {isPrescribing ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcw className="h-3 w-3" />} Gerar de novo
                 </Button>

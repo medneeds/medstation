@@ -25,7 +25,7 @@ export const NAV_AREAS: NavArea[] = [
   { id: "studio", label: "Studio", url: "/studio", icon: Sparkles, owns: ["studio"] },
 ];
 
-/** Telas de entrada, desenhadas sobre o fundo de luz. As demais seguem com fundo liso para leitura e digitação. */
+/** Telas de entrada. As internas usam o mesmo fundo de luz, com superfícies mais densas para leitura (.glass-work). */
 const HUBS: Record<string, GlassTone> = {
   dashboard: "verde",
   assistentes: "agua",
@@ -41,6 +41,12 @@ export const areaOf = (pathname: string): NavArea["id"] | null =>
 
 export const hubTone = (pathname: string): GlassTone | null =>
   pathname.split("/").filter(Boolean).length === 1 ? HUBS[segment(pathname)] ?? null : null;
+
+const WORK_TONES: Record<string, GlassTone> = { consultorio: "azul", operador: "ambar", studio: "indigo" };
+
+/** Cor do fundo em qualquer tela do app: a da entrada, ou a da área a que a tela interna pertence. */
+export const toneOf = (pathname: string): GlassTone =>
+  hubTone(pathname) ?? WORK_TONES[segment(pathname)] ?? (areaOf(pathname) === "assistentes" ? "agua" : "verde");
 
 /** Barra inferior do telefone: nas telas de entrada e nas listas. Some onde há campo de digitação embaixo. */
 export const showsBottomNav = (pathname: string): boolean =>

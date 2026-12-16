@@ -166,8 +166,8 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="offcanvas" className="z-30 border-r border-hairline bg-sidebar shadow-[8px_0_24px_-12px_hsl(var(--foreground)/0.18)]">
-      <SidebarContent className="gap-0 bg-sidebar">
+    <Sidebar collapsible="offcanvas" className="glass-scope glass-drawer z-30 border-r-0">
+      <SidebarContent className="gap-0">
         {/* Brand mark */}
         <div className={cn("flex items-center gap-3 hairline-b px-4 h-20", collapsed && "px-2 justify-center h-16")}>
           <LogoMark className={cn(collapsed ? "h-10 w-10" : "h-12 w-12", "shrink-0")} />

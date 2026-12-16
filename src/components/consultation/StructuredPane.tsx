@@ -216,16 +216,16 @@ export function StructuredPane({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 px-3 md:px-4 py-2 border-b bg-gradient-to-r from-muted/50 to-transparent">
+      <div className="flex items-center justify-between gap-2 px-3 md:px-4 py-2 border-b">
         <div className="flex items-center gap-2 min-w-0">
-          <h3 className="font-semibold text-xs md:text-sm shrink-0">Anamnese estruturada</h3>
+          <h3 className="font-semibold text-sm shrink-0">Anamnese estruturada</h3>
           <AnimatePresence>
             {(isStructuring || isDocumenting) && (
               <motion.span
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
-                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/10 ring-1 ring-primary/20 text-primary text-[10px] md:text-xs"
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/10 ring-1 ring-primary/20 text-primary text-xs"
               >
                 <Loader2 className="h-3 w-3 animate-spin" />
                 <span>{isDocumenting ? "Montando documento…" : "Organizando…"}</span>
@@ -241,7 +241,7 @@ export function StructuredPane({
               size="sm"
               onClick={onGenerateSummary}
               disabled={isSummarizing || (filledSections.length === 0 && !hasDocument)}
-              className="h-7 gap-1.5 px-2 text-[11px] md:text-xs text-muted-foreground hover:text-primary"
+              className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-primary"
             >
               {isSummarizing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
               <span className="hidden lg:inline">Resumo</span>
@@ -253,7 +253,7 @@ export function StructuredPane({
               size="sm"
               onClick={onSendToAssistant}
               disabled={filledSections.length === 0 && !hasDocument}
-              className="h-7 gap-1.5 px-2 text-[11px] md:text-xs text-muted-foreground hover:text-primary"
+              className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-primary"
             >
               <Send className="h-3.5 w-3.5" />
               <span className="hidden lg:inline">Enviar</span>
@@ -264,7 +264,7 @@ export function StructuredPane({
             size="sm"
             onClick={handleCopyStructure}
             disabled={filledSections.length === 0 && !hasDocument}
-            className="h-7 gap-1.5 px-2 text-[11px] md:text-xs text-muted-foreground hover:text-foreground"
+            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">{copied ? "Copiado" : "Copiar"}</span>
@@ -304,7 +304,7 @@ export function StructuredPane({
                   onClick={() => setShowSummary((v) => !v)}
                   className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left"
                 >
-                  <span className="inline-flex items-center gap-1.5 text-xs md:text-sm font-medium text-primary">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-medium text-primary">
                     <Sparkles className="h-3.5 w-3.5" />
                     Resumo inteligente da consulta
                   </span>
@@ -312,7 +312,7 @@ export function StructuredPane({
                 </button>
                 {showSummary && (
                   <div className="px-3 pb-3 space-y-2">
-                    <pre className="whitespace-pre-wrap font-sans text-xs md:text-sm leading-relaxed text-foreground/90">
+                    <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/90">
                       {smartSummary}
                     </pre>
                     <Button variant="outline" size="sm" onClick={handleCopySummary} className="h-7 gap-1.5 text-[11px]">
@@ -329,7 +329,7 @@ export function StructuredPane({
           {(hasDocument || isDocumenting) && (
             <div className="mb-2 rounded-lg border border-border/70 bg-card overflow-hidden">
               <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/60 bg-muted/30">
-                <span className="text-[11px] md:text-xs font-semibold tracking-wide text-primary uppercase truncate">
+                <span className="text-xs font-semibold tracking-wide text-primary uppercase truncate">
                   {documentTitle || "Documento clínico"}
                 </span>
                 {hasDocument && onChangeDocument && (
@@ -337,14 +337,14 @@ export function StructuredPane({
                     variant="ghost"
                     size="sm"
                     onClick={() => setEditingDocument((v) => !v)}
-                    className="h-6 px-2 text-[11px] text-muted-foreground hover:text-primary"
+                    className="h-6 px-2 text-xs text-muted-foreground hover:text-primary"
                   >
                     {editingDocument ? "Concluir" : "Editar"}
                   </Button>
                 )}
               </div>
               {!hasDocument ? (
-                <div className="flex items-center gap-2 px-3 py-6 text-xs md:text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 px-3 py-6 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin text-primary" />
                   Montando o documento com a inteligência do Clínicus…
                 </div>
@@ -352,13 +352,13 @@ export function StructuredPane({
                 <Textarea
                   value={clinicalDocument}
                   onChange={(e) => onChangeDocument?.(e.target.value)}
-                  className="min-h-[320px] rounded-none border-0 font-sans text-xs md:text-sm leading-relaxed focus-visible:ring-0"
+                  className="min-h-[320px] rounded-none border-0 font-sans text-sm leading-relaxed focus-visible:ring-0"
                   autoFocus
                 />
               ) : (
                 <pre
                   onClick={() => onChangeDocument && setEditingDocument(true)}
-                  className="whitespace-pre-wrap font-sans text-xs md:text-sm leading-relaxed text-foreground/90 px-3 py-3 cursor-text"
+                  className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground/90 px-3 py-3 cursor-text"
                 >
                   {clinicalDocument}
                 </pre>
@@ -370,7 +370,7 @@ export function StructuredPane({
             <button
               type="button"
               onClick={() => setShowFields((v) => !v)}
-              className="w-full flex items-center gap-1.5 px-2 py-1.5 text-[11px] md:text-xs text-muted-foreground hover:text-foreground"
+              className="w-full flex items-center gap-1.5 px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground"
             >
               {showFields ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               Ver por campos
@@ -381,11 +381,11 @@ export function StructuredPane({
           {/* Estado vazio */}
           {filledSections.length === 0 && !isStructuring && !isDocumenting && (
             <div className="flex flex-col items-center justify-center text-center gap-2 py-10 px-6 text-muted-foreground">
-              <div className="p-3 rounded-full bg-muted">
-                <FileText className="h-6 w-6" />
+              <div className="glass-orb h-20 w-20 rounded-full">
+                <FileText className="h-8 w-8" />
               </div>
-              <p className="text-xs md:text-sm">A anamnese vai se montando sozinha</p>
-              <p className="text-[10px] md:text-xs">Conforme a conversa avança, cada seção aparece aqui</p>
+              <p className="text-lg font-semibold text-foreground">A anamnese vai se montando sozinha</p>
+              <p className="text-xs">Conforme a conversa avança, cada seção aparece aqui</p>
             </div>
           )}
 
@@ -427,7 +427,7 @@ export function StructuredPane({
                             <ChevronRight className="h-3 w-3 md:h-4 md:w-4 mr-1.5 md:mr-2 shrink-0" />
                           )}
                           <Icon className="h-3 w-3 md:h-4 md:w-4 mr-1.5 md:mr-2 shrink-0 text-primary" />
-                          <span className="font-medium text-xs md:text-sm shrink-0">{section.shortLabel}</span>
+                          <span className="font-medium text-sm shrink-0">{section.shortLabel}</span>
                           {justChanged && (
                             <motion.span
                               initial={{ opacity: 0, scale: 0.6 }}
@@ -435,7 +435,7 @@ export function StructuredPane({
                               className="ml-1.5 h-1.5 w-1.5 rounded-full bg-primary shrink-0"
                             />
                           )}
-                          <span className="text-[10px] md:text-xs text-muted-foreground ml-1.5 md:ml-2 truncate flex-1 text-left">
+                          <span className="text-xs text-muted-foreground ml-1.5 md:ml-2 truncate flex-1 text-left">
                             {!isExpanded && value}
                           </span>
                         </Button>
@@ -460,7 +460,7 @@ export function StructuredPane({
                               value={value}
                               onChange={(e) => onUpdateField(section.key, e.target.value)}
                               placeholder={section.placeholder}
-                              className="min-h-[60px] md:min-h-[80px] text-xs md:text-sm"
+                              className="min-h-[60px] md:min-h-[80px] text-sm"
                               autoFocus
                             />
                             <Button
@@ -474,7 +474,7 @@ export function StructuredPane({
                           </div>
                         ) : (
                           <div
-                            className="text-xs md:text-sm p-2 rounded bg-muted/50 cursor-text hover:bg-muted transition-colors whitespace-pre-wrap"
+                            className="text-sm p-2 rounded bg-muted/50 cursor-text hover:bg-muted transition-colors whitespace-pre-wrap"
                             onClick={() => setEditingSection(section.key)}
                           >
                             {value || <span className="text-muted-foreground italic">{section.placeholder}</span>}
@@ -491,7 +491,7 @@ export function StructuredPane({
           {/* Seções aguardando */}
           {emptySections.length > 0 && filledSections.length > 0 && (
             <div className="pt-2 border-t mt-2">
-              <p className="text-[10px] md:text-xs text-muted-foreground px-2 md:px-3 py-1">
+              <p className="text-xs text-muted-foreground px-2 md:px-3 py-1">
                 Aguardando ({emptySections.length})
               </p>
               <div className="flex flex-wrap gap-1 px-2 md:px-3">
@@ -503,7 +503,7 @@ export function StructuredPane({
                       className="flex items-center gap-1 px-2 py-1 text-muted-foreground bg-muted/30 rounded"
                     >
                       <Icon className="h-3 w-3" />
-                      <span className="text-[10px] md:text-xs">{section.shortLabel}</span>
+                      <span className="text-xs">{section.shortLabel}</span>
                     </div>
                   );
                 })}
@@ -514,7 +514,7 @@ export function StructuredPane({
           </>)}
 
           {lastStructuredAt && (
-            <p className="px-3 pt-2 text-[10px] text-muted-foreground/70">
+            <p className="px-3 pt-2 text-xs text-muted-foreground/70">
               Atualizado às {lastStructuredAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
             </p>
           )}

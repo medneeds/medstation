@@ -347,6 +347,8 @@
   .glass-scope .font-display { font-family: "Inter Tight", ui-sans-serif, system-ui, sans-serif; }
   /* Dentro do app os cantos acompanham o vidro; páginas públicas seguem como eram */
   html:has(.app-shell) { --radius: 0.75rem; }
+  html:has(.app-shell) .font-display { font-family: "Inter Tight", ui-sans-serif, system-ui, sans-serif; }
+  html:has(.app-shell) .label-mono { font-family: inherit; font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
   /* Notebook baixo: e-mail e senha lado a lado para o botão Entrar ficar à vista */
   @media (min-width: 1024px) and (max-height: 820px) {
     .auth-card { padding: 1.15rem 1.5rem; }
@@ -396,6 +398,88 @@
   @media (prefers-reduced-motion: reduce) {
     .glass-lift { transition: none; }
     .glass-lift:hover { transform: none; }
+  }
+}
+
+/*
+  Telas de trabalho (.glass-work): conversa, Modo Escuta, leitos, Studio, cadastros e documentos.
+  Os componentes seguem usando bg-card, bg-muted, border-border...; aqui essas superfícies viram vidro.
+  Janelas e menus ficam fora de <main>, por isso recebem o vidro pelo papel (role).
+*/
+@layer base {
+  html:has(.app-shell) {
+    --background: 152 32% 96%; --popover: 150 40% 99%; --card: 150 40% 99%;
+    --muted: 154 24% 92%; --secondary: 154 24% 91%; --accent: 154 30% 89%;
+    --border: 156 20% 82%; --input: 156 18% 74%; --hairline: 156 20% 82%;
+    --foreground: 165 38% 9%; --muted-foreground: 165 14% 31%; --primary: 160 48% 27%;
+    --work-fill: linear-gradient(155deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.7));
+    --work-read: rgb(255 255 255 / 0.9);
+    --work-in: rgb(13 70 52 / 0.06);
+    --work-sheen: inset 0 1px 0 #fff;
+    --work-window: hsl(150 40% 98% / 0.94);
+  }
+  html.dark:has(.app-shell) {
+    --background: 164 42% 6%; --popover: 164 34% 11%; --card: 164 32% 10%;
+    --muted: 162 22% 16%; --secondary: 162 22% 18%; --accent: 160 24% 21%; --accent-foreground: 150 40% 92%;
+    --border: 158 14% 27%; --input: 158 14% 34%; --hairline: 158 14% 27%;
+    --foreground: 150 30% 97%; --muted-foreground: 152 14% 76%; --primary: 152 44% 66%;
+    --work-fill: linear-gradient(155deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.05)), linear-gradient(rgb(4 17 13 / 0.6), rgb(4 17 13 / 0.6));
+    --work-read: rgb(4 17 13 / 0.66);
+    --work-in: rgb(255 255 255 / 0.085);
+    --work-sheen: inset 0 1px 0 rgb(255 255 255 / 0.2);
+    --work-window: hsl(164 36% 9% / 0.94);
+  }
+}
+@layer utilities {
+  .glass-work { --muted-foreground: var(--glass-muted); }
+  :where(.glass-work, .glass-work *) { border-color: var(--glass-line); }
+  .glass-work :is(.border-border, .border-hairline, .border-input, [class^="border-border/"], [class*=" border-border/"]), .glass-work :is(.hairline-t, .hairline-b, .hairline-l, .hairline-r) { border-color: var(--glass-line); }
+  .glass-work :is(.bg-card, [class^="bg-card/"], [class*=" bg-card/"]) { background: var(--work-fill); box-shadow: var(--work-sheen); }
+  .glass-work :is(.bg-background, [class^="bg-background/"], [class*=" bg-background/"]):not(.fixed) { background: transparent; }
+  .glass-work :is(.bg-muted, .bg-secondary, .bg-accent, [class^="bg-muted/"], [class*=" bg-muted/"], [class^="bg-secondary/"], [class*=" bg-secondary/"], [class^="bg-accent/"], [class*=" bg-accent/"]) { background: var(--work-in); }
+  .glass-work :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, button[role="combobox"]).border { background: var(--glass-field); border-color: var(--glass-line); color: hsl(var(--glass-ink)); }
+  .glass-work :is(input, textarea)::placeholder { color: hsl(var(--glass-muted)); opacity: 0.85; }
+  .glass-work :is(button, a).bg-primary { background: hsl(var(--glass-cta)); color: hsl(var(--glass-cta-ink)); box-shadow: 0 10px 24px -14px rgb(4 40 28 / 0.7); }
+  .glass-work :is(button, a).bg-primary:hover { background: hsl(var(--glass-cta) / 0.9); }
+  .glass-work :is(button, a).bg-primary * { color: inherit; }
+  .glass-work :is(button, a).border.bg-transparent { background: var(--glass-fill-in); }
+  .glass-work :is(.text-2xs, [class~="text-[9px]"], [class~="text-[10px]"], [class~="text-[11px]"]):not([class*="md:text-"]) { font-size: 0.75rem; line-height: 1.1rem; }
+  .glass-work .font-mono:not(pre, code) { font-family: inherit; font-variant-numeric: tabular-nums; }
+  .glass-work .font-mono.uppercase, .glass-work .tracking-mono { letter-spacing: 0; text-transform: none; }
+  .glass-scope textarea.border-0:focus-visible { outline: none; box-shadow: none; }
+  /* Contraste: etiquetas coloridas e alertas sobre vidro */
+  .glass-work .text-secondary-foreground { color: hsl(var(--glass-ink)); }
+  .glass-work .text-primary[class*="bg-primary/"]:not([data-state="on"]) { color: color-mix(in srgb, hsl(var(--primary)) 35%, hsl(var(--glass-ink))); }
+  .glass-work :is([class*=" text-amber-600"], [class*=" text-yellow-600"]) { color: hsl(28 92% 25%); }
+  .glass-work :is([class*=" text-emerald-600"], [class*="[state=on]:text-emerald-600"][data-state="on"]) { color: hsl(160 80% 19%); }
+  .glass-work [class*=" text-blue-600"] { color: hsl(222 75% 36%); }
+  .dark .glass-work :is([class*=" text-amber-"], [class*=" text-yellow-"]) { color: hsl(44 96% 80%); }
+  .dark .glass-work :is([class*=" text-emerald-"], [class*="[state=on]:text-emerald-"][data-state="on"]) { color: hsl(152 60% 84%); }
+  .dark .glass-work [class*=" text-blue-"] { color: hsl(213 95% 84%); }
+  .dark :is(.glass-work, .glass-drawer) :is(.text-destructive, [class*=" text-red-"]):not(.bg-destructive) { color: hsl(4 95% 82%); }
+  .glass-work button[aria-pressed][data-state="on"][class] { background: hsl(var(--glass-cta)); color: hsl(var(--glass-cta-ink)); }
+  .glass-work .work-panel { background: var(--work-fill); box-shadow: var(--glass-edge); border-radius: 1.5rem; overflow: hidden; }
+  .glass-work button.rounded-sm:not([role="combobox"], [role="tab"], [role="checkbox"]), .glass-work a.rounded-sm.inline-flex { border-radius: 999px; }
+  .glass-work .text-card-foreground:not(.work-panel) { background: var(--work-fill); box-shadow: var(--work-sheen); border-radius: 1.4rem; }
+  .glass-work .work-read { background: var(--work-read); box-shadow: var(--work-sheen); }
+
+  html:has(.app-shell) :is([role="dialog"], [role="alertdialog"]) :is(button, a).bg-primary { background: hsl(var(--glass-cta)); color: hsl(var(--glass-cta-ink)); }
+  html:has(.app-shell) :is([role="dialog"], [role="alertdialog"], .glass-drawer) :is(button, a).rounded-sm:not([role="combobox"]) { border-radius: 999px; }
+  html:has(.app-shell) :is([role="dialog"], [role="alertdialog"]) :is(input:not([type="checkbox"], [type="radio"]), textarea, button[role="combobox"]).border { background: var(--glass-field); border-color: var(--glass-line); }
+  html:has(.app-shell) :is([role="dialog"], [role="alertdialog"], [role="menu"]) .font-mono:not(pre, code, kbd) { font-family: inherit; letter-spacing: 0; text-transform: none; }
+  html:has(.app-shell) :is([role="dialog"], [role="alertdialog"]).border.grid { border-radius: 1.6rem; }
+  html:has(.app-shell) .fixed.inset-0[class~="bg-black/80"] { background: rgb(3 20 15 / 0.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  html.dark:has(.app-shell) .fixed.inset-0[class~="bg-black/80"] { background: rgb(1 8 6 / 0.6); }
+  .glass-focus { background: var(--work-window); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
+  .glass-drawer, .glass-drawer [data-sidebar="sidebar"], .glass-drawer [data-sidebar="content"] { background: transparent; }
+  .glass-drawer > [data-sidebar="sidebar"], [data-mobile="true"][data-sidebar="sidebar"] {
+    background: var(--work-window); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%);
+  }
+
+  html:has(.app-shell) :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]).border,
+  html:has(.app-shell) [data-radix-popper-content-wrapper] > .border {
+    background: var(--work-window); border-color: var(--glass-line);
+    -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%);
   }
 }
 
