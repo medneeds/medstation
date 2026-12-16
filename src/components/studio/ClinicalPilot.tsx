@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PILOT_CASES, PILOT_VERSION, scorePilot, type PilotModel } from "../../../supabase/functions/studio-chat/pilot";
+import { PILOT_CASES, PILOT_VERSION, scorePilot, type PilotModel } from "../../../supabase/functions/studio-clinical-lab/pilot";
 
 type Result = { selected: string[]; expected: string[]; matches: boolean; disposition: string; model: string; pilotVersion: string; caseId: string; latencyMs?: number };
 type Status = { baseline: "configured" | "not_configured"; medgemma: "configured" | "not_configured"; pilotVersion: string };
 const MODELS: { id: PilotModel; label: string; description: string }[] = [
-  { id: "baseline", label: "Gemini", description: "Modelo de controle" },
+  { id: "baseline", label: "Gemini", description: "Modelo de controle · conexão direta" },
   { id: "medgemma", label: "MedGemma", description: "Modelo médico experimental" },
 ];
 const LABELS: Record<string,string> = { peso: "Peso", funcao_renal: "Função renal", alergias: "Alergias", dose_documentada: "Dose documentada", cronologia_ventilacao: "Cronologia da ventilação", alergia: "Alergia", temperatura: "Temperatura", pressao_arterial: "Pressão arterial", frequencia_respiratoria: "Frequência respiratória" };
@@ -27,7 +27,7 @@ export function ClinicalPilot({ onClose }: { onClose: () => void }) {
   async function refresh() {
     setChecking(true); setStatus(null); setStatusError("");
     try {
-      const { data, error } = await supabase.functions.invoke("studio-chat", { body: { pilot: "status" } });
+      const { data, error } = await supabase.functions.invoke("studio-clinical-lab", { body: { pilot: "status" } });
       if (error || data?.pilotVersion !== PILOT_VERSION || !["configured","not_configured"].includes(data?.baseline) || !["configured","not_configured"].includes(data?.medgemma)) throw new Error("Piloto ainda não liberado para esta conta.");
       setStatus(data as Status);
     } catch (e) { setStatusError(e instanceof Error ? e.message : "Não foi possível consultar o piloto."); }
@@ -38,7 +38,7 @@ export function ClinicalPilot({ onClose }: { onClose: () => void }) {
     if (!confirmed || busy || checking || !status || status[pilotModel] !== "configured") return;
     setBusy(pilotModel); setErrors(old => ({ ...old, [pilotModel]: undefined })); setResults(old => ({ ...old, [pilotModel]: undefined }));
     try {
-      const { data, error: failure } = await supabase.functions.invoke("studio-chat", { body: { pilot: true, confirmed: true, caseId, pilotModel } });
+      const { data, error: failure } = await supabase.functions.invoke("studio-clinical-lab", { body: { pilot: true, confirmed: true, caseId, pilotModel } });
       if (failure) {
         let message = "Experimento indisponível. Verifique a liberação do modelo.";
         try { const body = await failure.context?.json(); if (typeof body?.error === "string") message = body.error; } catch { /* generic message */ }
