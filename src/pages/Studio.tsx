@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Copy, Loader2, SendHorizonal, Bot, Paperclip, X, FileText, Check, ChevronDown, Plus, Sparkles, Library } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -27,7 +27,9 @@ export default function Studio() {
   const [thread, setThread] = useState<StudioThread | undefined>(() => (threadId ? getThread(threadId) : undefined));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pilotOpen, setPilotOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pilotOpen = searchParams.get("lab") === "1";
+  const setPilotOpen = (open: boolean) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (open) next.set("lab", "1"); else next.delete("lab"); return next; });
   const [attachments, setAttachments] = useState<{ id: string; name: string; text: string }[]>([]);
   const [reading, setReading] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -35,6 +37,7 @@ export default function Studio() {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (pilotOpen) return;
     if (!threadId) {
       const t = createThread();
       navigate(`/studio/${t.id}`, { replace: true });
@@ -54,7 +57,7 @@ export default function Studio() {
     setAttachments([]);
     inputRef.current?.focus();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threadId, navigate, loaded]);
+  }, [threadId, navigate, loaded, pilotOpen]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [thread?.messages.length, busy]);
 
@@ -66,6 +69,7 @@ export default function Studio() {
       </div>
     );
   }
+  if (pilotOpen) return <ClinicalPilot onClose={() => setPilotOpen(false)} />;
   if (!thread) {
     return (
       <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
@@ -73,7 +77,6 @@ export default function Studio() {
       </div>
     );
   }
-  if (pilotOpen) return <ClinicalPilot onClose={() => setPilotOpen(false)} />;
   const assistant = assistants.find((a) => a.id === thread.assistantId);
 
   // Salva sempre; só troca a tela se o médico ainda estiver nessa conversa (resposta pode chegar depois).
@@ -150,7 +153,7 @@ export default function Studio() {
             </span>
           )}
         </div>
-        <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Laboratório clínico</Button>
+        <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Clinical Lab</Button>
         <Select value={thread.model} onValueChange={(v) => update({ ...thread, model: v as StudioModelId })}>
           <SelectTrigger className="h-9 w-[200px]" aria-label="Modelo de IA"><SelectValue /></SelectTrigger>
           <SelectContent>
