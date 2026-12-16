@@ -68,14 +68,14 @@ describe("Independent Clinical Lab HTTP boundary (mock transport, no network)", 
     STUDIO_MEDGEMMA_TOKEN: "test-secret", STUDIO_MEDGEMMA_MODEL: "medgemma-test",
   };
   const valid = { pilot: true, confirmed: true, caseId: "dados-ausentes", pilotModel: "medgemma" };
-  function harness(overrides: Record<string,string|undefined> = {}, modelReply: unknown = { model: "medgemma-test", choices: [{ finish_reason: "stop", message: { content: '["peso","funcao_renal","alergias"]' } }] }, identity = "tester") {
+  function harness(overrides: Record<string,string|undefined> = {}, modelReply: unknown = { model: "medgemma-test", choices: [{ finish_reason: "stop", message: { content: '["peso","funcao_renal","alergias"]' } }] }, identity = "tester", modelStatus = 200) {
     const env: Record<string,string|undefined> = { ...base, ...overrides };
     const calls: { url: string; body?: string; authorization?: string|null }[] = [];
     const fakeFetch = (async (input: URL | RequestInfo, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, body: typeof init?.body === "string" ? init.body : undefined, authorization: new Headers(init?.headers).get("Authorization") });
       if (url.startsWith("https://auth.example.test/")) return Response.json({ id: identity });
-      return Response.json(modelReply);
+      return Response.json(modelReply, { status: modelStatus });
     }) as typeof fetch;
     const handler = createHandler(key => env[key], fakeFetch);
     const post = (body: unknown, token = "Bearer fake-token") => handler(new Request("https://lab.example.test", { method: "POST", headers: token ? { Authorization: token } : {}, body: JSON.stringify(body) }));
@@ -122,5 +122,29 @@ describe("Independent Clinical Lab HTTP boundary (mock transport, no network)", 
   });
   it("blocks a non-catalog model output", async () => {
     const h = harness({}, { model: "medgemma-test", choices: [{ finish_reason: "stop", message: { content: '["invented"]' } }] }); expect((await h.post(valid)).status).toBe(422);
+  });
+  it("reports an explicit warm-up response without treating it as inference, leaking provider text, or falling back", async () => {
+    const h = harness({}, { error: { code: "model_warming", message: "provider detail" }, retry_after: 15 }, "tester", 503);
+    const response = await h.post(valid);
+    expect(response.status).toBe(503);
+    const body = await response.json();
+    expect(body).toMatchObject({ code: "model_warming", retryAfterSeconds: 15 });
+    expect(body.error).not.toContain("provider detail");
+    expect(body.model).toBeUndefined();
+    expect(h.calls).toHaveLength(2);
+  });
+  it("reports a busy MedGemma without substitution", async () => {
+    const h = harness({}, { error: "opaque" }, "tester", 429);
+    const response = await h.post(valid);
+    expect(response.status).toBe(429);
+    expect(await response.json()).toMatchObject({ code: "model_busy" });
+    expect(h.calls).toHaveLength(2);
+  });
+  it("does not trust a malformed warm-up response or expose upstream details", async () => {
+    const h = harness({}, { error: { code: "model_warming", message: "secret detail" }, retry_after: 9999 }, "tester", 503);
+    const response = await h.post(valid);
+    expect(response.status).toBe(502);
+    expect(await response.text()).not.toContain("secret detail");
+    expect(h.calls).toHaveLength(2);
   });
 });

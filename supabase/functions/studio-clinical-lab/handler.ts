@@ -56,7 +56,21 @@ return async (req: Request) => {
       headers: { Authorization: "Bearer " + config.token, "Content-Type": "application/json" },
       body: JSON.stringify({ model: config.model, messages: [{ role: "system", content: prompt.system }, { role: "user", content: prompt.user }], temperature: 0, max_tokens: 512 }),
     });
-    if (!result.ok) return json({ error: "Provedor indisponível. Nenhum modelo substituto foi usado." }, 502);
+    if (!result.ok) {
+      // Cold starts are an explicit non-result; never widen the inference budget or substitute a model.
+      if (pilot.model === "medgemma" && result.status === 503) {
+        try {
+          const state = await result.json();
+          if (state?.error?.code === "model_warming" && state?.retry_after === 15) {
+            return json({ error: "MedGemma está sendo carregado. Aguarde 15 segundos e tente novamente.", code: "model_warming", retryAfterSeconds: 15 }, 503);
+          }
+        } catch { /* fail closed; don't surface provider contents */ }
+      }
+      if (pilot.model === "medgemma" && result.status === 429) {
+        return json({ error: "MedGemma está ocupado. Aguarde e tente novamente.", code: "model_busy" }, 429);
+      }
+      return json({ error: "Provedor indisponível. Nenhum modelo substituto foi usado." }, 502);
+    }
     const verified = medGemmaResponseText(await result.json(), config.model);
     if (verified === null) return json({ error: "Identidade ou resposta completa do modelo não confirmada." }, 502);
     const score = scorePilot(pilot.scenario, verified);
