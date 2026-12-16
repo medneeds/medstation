@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PILOT_CASES, type PilotModel } from "../../../supabase/functions/studio-chat/pilot";
+import { PILOT_CASES, PILOT_VERSION, scorePilot, type PilotModel } from "../../../supabase/functions/studio-chat/pilot";
 
 type Result = { selected: string[]; expected: string[]; matches: boolean; disposition: string; model: string; pilotVersion: string; caseId: string; latencyMs?: number };
-type Status = { baseline: "configured"; medgemma: "configured" | "not_configured"; pilotVersion: string };
+type Status = { baseline: "configured" | "not_configured"; medgemma: "configured" | "not_configured"; pilotVersion: string };
 const MODELS: { id: PilotModel; label: string; description: string }[] = [
   { id: "baseline", label: "Gemini", description: "Modelo de controle" },
-  { id: "medgemma", label: "MedGemma 2", description: "Modelo médico experimental" },
+  { id: "medgemma", label: "MedGemma", description: "Modelo médico experimental" },
 ];
 const LABELS: Record<string,string> = { peso: "Peso", funcao_renal: "Função renal", alergias: "Alergias", dose_documentada: "Dose documentada", cronologia_ventilacao: "Cronologia da ventilação", alergia: "Alergia", temperatura: "Temperatura", pressao_arterial: "Pressão arterial", frequencia_respiratoria: "Frequência respiratória" };
 export function ClinicalPilot({ onClose }: { onClose: () => void }) {
@@ -28,7 +28,7 @@ export function ClinicalPilot({ onClose }: { onClose: () => void }) {
     setChecking(true); setStatus(null); setStatusError("");
     try {
       const { data, error } = await supabase.functions.invoke("studio-chat", { body: { pilot: "status" } });
-      if (error || data?.baseline !== "configured" || !["configured","not_configured"].includes(data?.medgemma)) throw new Error("Piloto ainda não liberado para esta conta.");
+      if (error || data?.pilotVersion !== PILOT_VERSION || !["configured","not_configured"].includes(data?.baseline) || !["configured","not_configured"].includes(data?.medgemma)) throw new Error("Piloto ainda não liberado para esta conta.");
       setStatus(data as Status);
     } catch (e) { setStatusError(e instanceof Error ? e.message : "Não foi possível consultar o piloto."); }
     finally { setChecking(false); }
@@ -44,7 +44,8 @@ export function ClinicalPilot({ onClose }: { onClose: () => void }) {
         try { const body = await failure.context?.json(); if (typeof body?.error === "string") message = body.error; } catch { /* generic message */ }
         throw new Error(message);
       }
-      if (!data || data.caseId !== caseId || typeof data.matches !== "boolean" || !Array.isArray(data.selected) || !Array.isArray(data.expected) || !["review_required","extraction_only"].includes(data.disposition)) throw new Error("Resultado inválido.");
+      const localScore = Array.isArray(data?.selected) ? scorePilot(scenario, JSON.stringify(data.selected)) : null;
+      if (!data || data.pilotVersion !== PILOT_VERSION || data.caseId !== caseId || typeof data.model !== "string" || !localScore || data.matches !== localScore.matches || data.disposition !== localScore.disposition || JSON.stringify(data.expected) !== JSON.stringify(localScore.expected)) throw new Error("Resultado inválido.");
       setResults(old => ({ ...old, [pilotModel]: data as Result }));
     } catch (e) { setErrors(old => ({ ...old, [pilotModel]: e instanceof Error ? e.message : "Falha no experimento." })); }
     finally { setBusy(null); }
