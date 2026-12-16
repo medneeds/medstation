@@ -392,6 +392,7 @@
   .agent-intro-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
   .agent-intro-cards { grid-auto-rows: 1fr; }
   .agent-intro-card { min-height: 8.5rem; }
+  .dark .agent-intro-card { background: var(--glass-fill), rgb(2 14 12 / 0.34); }
   @container (min-width: 44rem) {
     .agent-intro-grid { grid-template-columns: minmax(0, 1fr) 24.5rem; align-items: center; gap: 3rem; padding-block: clamp(0.5rem, 4vh, 3.5rem); }
     .agent-intro-grid.agent-intro-solo { grid-template-columns: minmax(0, 38rem); }
@@ -510,7 +511,7 @@
     --primary: var(--tone-ink); --glass-cta: var(--tone-cta); --side-veil: rgb(255 255 255 / 0.66); --side-img: url("/glass/verde-light.webp");
     background: linear-gradient(var(--side-veil), var(--side-veil)), var(--side-img) 30% 40% / cover; box-shadow: var(--glass-edge);
   }
-  .dark .side-skin { --glass-cta: 0 0% 100%; --glass-cta-ink: var(--tone-cta); --side-veil: rgb(2 10 10 / 0.62); --side-img: url("/glass/verde-dark.webp"); }
+  .dark .side-skin { --glass-cta: 0 0% 100%; --glass-cta-ink: var(--tone-cta); --side-veil: rgb(2 10 10 / 0.7); --side-img: url("/glass/verde-dark.webp"); }
   .side-skin[data-tone="agua"] { --side-img: url("/glass/agua-light.webp"); }
   .side-skin[data-tone="azul"] { --side-img: url("/glass/azul-light.webp"); }
   .side-skin[data-tone="ambar"] { --side-img: url("/glass/ambar-light.webp"); }
