@@ -44,11 +44,15 @@ export default function Studio() {
       if (loaded) navigate("/studio", { replace: true });
       return;
     }
+    // Texto vindo da Prompteca: aplica mesmo quando a conversa já abriu pronta no primeiro desenho da tela.
+    const prefill = sessionStorage.getItem(STUDIO_PREFILL_KEY);
+    if (prefill) {
+      sessionStorage.removeItem(STUDIO_PREFILL_KEY);
+      setInput(prefill.slice(0, MAX_STUDIO_CHARS));
+    }
     if (thread?.id === t.id) return;
     setThread(t);
-    const prefill = sessionStorage.getItem(STUDIO_PREFILL_KEY);
-    if (prefill) sessionStorage.removeItem(STUDIO_PREFILL_KEY);
-    setInput(prefill ? prefill.slice(0, MAX_STUDIO_CHARS) : "");
+    if (thread && !prefill) setInput("");
     setAttachments([]);
     inputRef.current?.focus();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,7 +259,7 @@ export default function Studio() {
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             onPaste={(e) => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); addFiles(f); } }}
-            placeholder="Escreva, fale ou anexe uma foto ou arquivo..." className="min-h-[52px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0" />
+            placeholder="Escreva, fale ou anexe uma foto ou arquivo..." className="min-h-[52px] max-h-[40vh] resize-none border-0 bg-transparent shadow-none [field-sizing:content] focus-visible:ring-0" />
           <AgentVoiceInput
             onTranscription={(t: string, o?: VoiceDeliveryOptions) => setInput((prev) => applySpoken(prev, t, o?.replace))}
             disabled={busy}
