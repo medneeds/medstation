@@ -383,6 +383,24 @@
   @media (hover: hover) { .glass-lift:hover { transform: translateY(-3px); } }
   .glass-scope :focus-visible { outline: 3px solid hsl(var(--primary)); outline-offset: 3px; }
 
+  /* Abertura dos assistentes: duas colunas quando a conversa tem largura; uma no telefone e na Estação de trabalho */
+  .agent-intro { container-type: inline-size; }
+  .agent-intro-grid { display: grid; gap: 1.5rem; padding-block: 1.25rem; }
+  .agent-intro-icon { width: 3.75rem; height: 3.75rem; border-radius: 1.3rem; margin-bottom: 1.1rem; }
+  .agent-intro-icon svg { width: 1.9rem; height: 1.9rem; }
+  .agent-intro-title { font-size: 1.6rem; line-height: 1.12; }
+  .agent-intro-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .agent-intro-cards { grid-auto-rows: 1fr; }
+  .agent-intro-card { min-height: 8.5rem; }
+  @container (min-width: 44rem) {
+    .agent-intro-grid { grid-template-columns: minmax(0, 1fr) 24.5rem; align-items: center; gap: 3rem; padding-block: clamp(0.5rem, 4vh, 3.5rem); }
+    .agent-intro-grid.agent-intro-solo { grid-template-columns: minmax(0, 38rem); }
+    .agent-intro-icon { width: 5rem; height: 5rem; border-radius: 1.6rem; margin-bottom: 1.5rem; }
+    .agent-intro-icon svg { width: 2.5rem; height: 2.5rem; }
+    .agent-intro-title { font-size: 2.35rem; line-height: 1.08; }
+    .agent-intro-card { aspect-ratio: 1; min-height: 0; }
+  }
+
   /* Telefones: desfoque menor, mesma leitura */
   @media (max-width: 767px) {
     :root { --glass-filter: blur(14px) saturate(150%); }
@@ -456,7 +474,7 @@
   .dark .glass-work :is([class*=" text-amber-"], [class*=" text-yellow-"]) { color: hsl(44 96% 80%); }
   .dark .glass-work :is([class*=" text-emerald-"], [class*="[state=on]:text-emerald-"][data-state="on"]) { color: hsl(152 60% 84%); }
   .dark .glass-work [class*=" text-blue-"] { color: hsl(213 95% 84%); }
-  .dark :is(.glass-work, .glass-drawer) :is(.text-destructive, [class*=" text-red-"]):not(.bg-destructive) { color: hsl(4 95% 82%); }
+  .dark :is(.glass-work, .side-skin) :is(.text-destructive, [class*=" text-red-"]):not(.bg-destructive) { color: hsl(4 95% 82%); }
   .glass-work button[aria-pressed][data-state="on"][class] { background: hsl(var(--glass-cta)); color: hsl(var(--glass-cta-ink)); }
   .glass-work .work-panel { background: var(--work-fill); box-shadow: var(--glass-edge); border-radius: 1.5rem; overflow: hidden; }
   .glass-work button.rounded-sm:not([role="combobox"], [role="tab"], [role="checkbox"]), .glass-work a.rounded-sm.inline-flex { border-radius: 999px; }
@@ -464,17 +482,55 @@
   .glass-work .work-read { background: var(--work-read); box-shadow: var(--work-sheen); }
 
   html:has(.app-shell) :is([role="dialog"], [role="alertdialog"]) :is(button, a).bg-primary { background: hsl(var(--glass-cta)); color: hsl(var(--glass-cta-ink)); }
-  html:has(.app-shell) :is([role="dialog"], [role="alertdialog"], .glass-drawer) :is(button, a).rounded-sm:not([role="combobox"]) { border-radius: 999px; }
+  html:has(.app-shell) :is([role="dialog"], [role="alertdialog"]) :is(button, a).rounded-sm:not([role="combobox"]) { border-radius: 999px; }
   html:has(.app-shell) :is([role="dialog"], [role="alertdialog"]) :is(input:not([type="checkbox"], [type="radio"]), textarea, button[role="combobox"]).border { background: var(--glass-field); border-color: var(--glass-line); }
   html:has(.app-shell) :is([role="dialog"], [role="alertdialog"], [role="menu"]) .font-mono:not(pre, code, kbd) { font-family: inherit; letter-spacing: 0; text-transform: none; }
   html:has(.app-shell) :is([role="dialog"], [role="alertdialog"]).border.grid { border-radius: 1.6rem; }
   html:has(.app-shell) .fixed.inset-0[class~="bg-black/80"] { background: rgb(3 20 15 / 0.42); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   html.dark:has(.app-shell) .fixed.inset-0[class~="bg-black/80"] { background: rgb(1 8 6 / 0.6); }
   .glass-focus { background: var(--work-window); -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); }
-  .glass-drawer, .glass-drawer [data-sidebar="sidebar"], .glass-drawer [data-sidebar="content"] { background: transparent; }
-  .glass-drawer > [data-sidebar="sidebar"], [data-mobile="true"][data-sidebar="sidebar"] {
-    background: var(--work-window); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%);
+  .glass-drawer, .glass-drawer > [data-sidebar="sidebar"], .side-skin [data-sidebar="content"] { background: transparent; }
+
+  /*
+    Menu lateral (.side-skin): a luz da área aberta, em um painel de vidro próprio.
+    --tone-ink é a cor de ícone e destaque; --tone-cta, a da pílula ativa no tema claro.
+  */
+  .side-skin, .side-orb[data-tone] { --tone-ink: 160 60% 24%; --tone-cta: 161 62% 16%; }
+  :is(.side-skin, .side-orb)[data-tone="agua"] { --tone-ink: 187 76% 21%; --tone-cta: 189 74% 17%; }
+  :is(.side-skin, .side-orb)[data-tone="azul"] { --tone-ink: 214 66% 34%; --tone-cta: 215 62% 25%; }
+  :is(.side-skin, .side-orb)[data-tone="ambar"] { --tone-ink: 26 84% 28%; --tone-cta: 24 70% 20%; }
+  :is(.side-skin, .side-orb)[data-tone="indigo"] { --tone-ink: 240 46% 41%; --tone-cta: 241 48% 31%; }
+  .dark :is(.side-skin, .side-orb[data-tone]) { --tone-ink: 152 52% 72%; }
+  .dark :is(.side-skin, .side-orb)[data-tone="agua"] { --tone-ink: 180 58% 74%; }
+  .dark :is(.side-skin, .side-orb)[data-tone="azul"] { --tone-ink: 210 94% 80%; }
+  .dark :is(.side-skin, .side-orb)[data-tone="ambar"] { --tone-ink: 37 94% 74%; }
+  .dark :is(.side-skin, .side-orb)[data-tone="indigo"] { --tone-ink: 234 96% 85%; }
+
+  .side-skin {
+    --primary: var(--tone-ink); --glass-cta: var(--tone-cta); --side-veil: rgb(255 255 255 / 0.66); --side-img: url("/glass/verde-light.webp");
+    background: linear-gradient(var(--side-veil), var(--side-veil)), var(--side-img) 30% 40% / cover; box-shadow: var(--glass-edge);
   }
+  .dark .side-skin { --glass-cta: 0 0% 100%; --glass-cta-ink: var(--tone-cta); --side-veil: rgb(2 10 10 / 0.62); --side-img: url("/glass/verde-dark.webp"); }
+  .side-skin[data-tone="agua"] { --side-img: url("/glass/agua-light.webp"); }
+  .side-skin[data-tone="azul"] { --side-img: url("/glass/azul-light.webp"); }
+  .side-skin[data-tone="ambar"] { --side-img: url("/glass/ambar-light.webp"); }
+  .side-skin[data-tone="indigo"] { --side-img: url("/glass/indigo-light.webp"); }
+  .dark .side-skin[data-tone="agua"] { --side-img: url("/glass/agua-dark.webp"); }
+  .dark .side-skin[data-tone="azul"] { --side-img: url("/glass/azul-dark.webp"); }
+  .dark .side-skin[data-tone="ambar"] { --side-img: url("/glass/ambar-dark.webp"); }
+  .dark .side-skin[data-tone="indigo"] { --side-img: url("/glass/indigo-dark.webp"); }
+  /* No Studio, a conversa acompanha o índigo do menu: botões, balão do médico e ícones. */
+  .app-shell[data-tone="indigo"] { --primary: 240 46% 41%; --glass-cta: 241 48% 31%; }
+  .dark .app-shell[data-tone="indigo"] { --primary: 234 96% 85%; --glass-cta: 0 0% 100%; --glass-cta-ink: 241 48% 28%; }
+  .side-orb { color: hsl(var(--tone-ink)); background: hsl(var(--tone-ink) / 0.13); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px hsl(var(--tone-ink) / 0.16); }
+  .glass-cta > .side-orb { color: inherit; background: transparent; box-shadow: none; }
+  .side-row { scroll-margin-block: 2.75rem; }
+  .side-row:not(.glass-cta):hover { background: var(--glass-fill-in); }
+  .side-current { background: hsl(var(--tone-ink) / 0.16); box-shadow: inset 0 0 0 1px hsl(var(--tone-ink) / 0.32); font-weight: 600; }
+  .side-current:hover { background: hsl(var(--tone-ink) / 0.2) !important; }
+  .side-branch { border-left: 1px solid hsl(var(--tone-ink) / 0.25); }
+  .side-foot { border-top: 1px solid var(--glass-line); }
+  .side-scroll { scrollbar-width: thin; scrollbar-color: hsl(var(--tone-ink) / 0.35) transparent; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); }
 
   html:has(.app-shell) :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]).border,
   html:has(.app-shell) [data-radix-popper-content-wrapper] > .border {

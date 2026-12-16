@@ -1,113 +1,73 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { Bot, Library, MessageSquare, Pencil, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { SideGroup, SideOrb, sideRow } from "@/components/shell/SideParts";
 import { createThread, deleteThread, timelineGroup, useStudioStore, type StudioAssistant } from "@/lib/studio";
+import { cn } from "@/lib/utils";
 
-const row = "group flex items-center gap-2 rounded-md px-3 h-9 text-sm text-sidebar-foreground/80 hover:bg-primary/10 hover:text-foreground";
+/** Botão de apoio na linha: no toque fica sempre visível; com mouse, aparece ao passar ou focar. */
+const rowAction = "grid h-9 w-9 shrink-0 place-items-center rounded-full opacity-80 transition-opacity md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100";
 
+/** Menu do Studio e da Prompteca: nova conversa, assistentes do médico e conversas por data. */
 export function StudioSidebarSection() {
   const { threads, assistants } = useStudioStore();
   const navigate = useNavigate();
   const startEditing = (a?: StudioAssistant) => navigate(a ? `/studio/assistente/${a.id}` : "/studio/assistente/novo");
+  const open = (a?: StudioAssistant) => navigate(`/studio/${createThread(a).id}`);
 
   const groups = ["Hoje", "Ontem", "Últimos 7 dias", "Anteriores"]
     .map((g) => ({ g, items: threads.filter((t) => timelineGroup(t.updatedAt) === g) }))
     .filter((x) => x.items.length);
 
-  const open = (a?: StudioAssistant) => navigate(`/studio/${createThread(a).id}`);
-
   return (
-    <div className="flex flex-col gap-4 px-2 py-3">
-      <Button onClick={() => open()} className="w-full justify-start gap-2"><Plus className="h-4 w-4" /> Nova conversa</Button>
-      <NavLink to="/prompteca" className={({ isActive }) => cn(row, "-mt-2", isActive && "bg-sidebar-accent font-semibold text-foreground")}>
-        <Library className="h-4 w-4 shrink-0 text-primary" /> Prompteca
-      </NavLink>
+    <>
+      <div className="shrink-0 space-y-1">
+        <button type="button" onClick={() => open()} className="glass-cta flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold">
+          <Plus className="h-[18px] w-[18px]" aria-hidden="true" /> Nova conversa
+        </button>
+        <NavLink to="/prompteca" className={({ isActive }) => cn(sideRow(false), isActive && "side-current")}>
+          <SideOrb icon={Library} tone="agua" /> Prompteca
+        </NavLink>
+      </div>
 
-      <div>
-        <div className="label-mono mb-1 flex items-center justify-between px-2">
-          <span>Meus assistentes</span>
-          <button type="button" aria-label="Criar assistente" className="text-muted-foreground hover:text-foreground"
-            onClick={() => startEditing()}><Plus className="h-3.5 w-3.5" /></button>
-        </div>
+      <SideGroup title="Meus assistentes" action={assistants.length > 0 && (
+        <button type="button" aria-label="Criar assistente" title="Criar assistente" className="side-row grid h-9 w-9 place-items-center rounded-full" onClick={() => startEditing()}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}>
         {assistants.length === 0 && (
-          <button type="button" className={cn(row, "w-full text-muted-foreground")}
-            onClick={() => startEditing()}>
-            <Plus className="h-4 w-4" /> Criar assistente
+          <button type="button" className={cn(sideRow(false), "w-full")} onClick={() => startEditing()}>
+            <SideOrb icon={Plus} /> Criar assistente
           </button>
         )}
         {assistants.map((a) => (
-          <div key={a.id} className={row}>
-            <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => open(a)}>
-              <Bot className="h-4 w-4 shrink-0 text-primary" /><span className="truncate">{a.name}</span>
+          <div key={a.id} className={cn(sideRow(false), "group pr-1")}>
+            <button type="button" className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left" onClick={() => open(a)}>
+              <SideOrb icon={Bot} /><span className="truncate">{a.name}</span>
             </button>
-            <button type="button" aria-label="Editar" className="opacity-0 group-hover:opacity-100" onClick={() => startEditing(a)}><Pencil className="h-3.5 w-3.5" /></button>
+            <button type="button" aria-label={`Editar ${a.name}`} className={rowAction} onClick={() => startEditing(a)}><Pencil className="h-4 w-4" /></button>
           </div>
         ))}
-      </div>
+      </SideGroup>
 
-      <div>
-        <div className="label-mono mb-1 px-2">Conversas</div>
-        {groups.length === 0 && <p className="px-3 text-2xs text-muted-foreground">Nenhuma conversa ainda.</p>}
+      <SideGroup title="Conversas">
+        {groups.length === 0 && <p className="px-2.5 text-sm text-muted-foreground">Nenhuma conversa ainda.</p>}
         {groups.map(({ g, items }) => (
-          <div key={g} className="mb-2">
-            <div className="px-3 py-1 text-2xs text-muted-foreground">{g}</div>
+          <div key={g} className="pb-2">
+            <p className="px-2.5 py-1 text-xs text-muted-foreground">{g}</p>
             {items.map((t) => (
               <div key={t.id} className="group relative">
-                <NavLink to={`/studio/${t.id}`} className={({ isActive }) => cn(row, "pr-8", isActive && "bg-sidebar-accent font-semibold text-foreground")}>
-                  <MessageSquare className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{t.title}</span>
+                <NavLink to={`/studio/${t.id}`} className={({ isActive }) => cn(sideRow(false), "pl-3.5 pr-10", isActive && "side-current")}>
+                  <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{t.title}</span>
                 </NavLink>
-                <button type="button" aria-label="Excluir conversa"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100"
+                <button type="button" aria-label={`Excluir conversa ${t.title}`} className={cn(rowAction, "absolute right-1 top-1/2 -translate-y-1/2 hover:text-destructive")}
                   onClick={() => { deleteThread(t.id); if (location.pathname.endsWith(t.id)) navigate("/studio"); }}>
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             ))}
           </div>
         ))}
-      </div>
-
-    </div>
-  );
-}
-
-const iconBtn = "group-data-[collapsible=icon]:!size-10 mx-auto justify-center rounded-md text-sidebar-foreground/80 hover:bg-primary/10 hover:text-foreground";
-
-/** Menu recolhido do Studio: só os atalhos do Studio, sem os assistentes clínicos. */
-export function StudioSidebarCollapsed() {
-  const { threads, assistants } = useStudioStore();
-  const navigate = useNavigate();
-  const recent = threads[0];
-  const items = [
-    { label: "Nova conversa", icon: Plus, onClick: () => navigate(`/studio/${createThread().id}`), primary: true },
-    { label: "Prompteca", icon: Library, to: "/prompteca" },
-    ...(recent ? [{ label: `Última conversa: ${recent.title}`, icon: MessageSquare, to: `/studio/${recent.id}` }] : []),
-    ...assistants.slice(0, 6).map((a) => ({ label: a.name, icon: Bot, onClick: () => navigate(`/studio/${createThread(a).id}`) })),
-  ];
-  return (
-    <SidebarGroup className="py-3 px-1">
-      <SidebarGroupContent>
-        <SidebarMenu className="gap-1.5">
-          {items.map((it, i) => (
-            <SidebarMenuItem key={`${it.label}-${i}`}>
-              {"to" in it && it.to ? (
-                <SidebarMenuButton asChild tooltip={it.label} className={iconBtn}>
-                  <NavLink to={it.to} aria-label={it.label} className={({ isActive }) => cn(isActive && "bg-sidebar-accent text-foreground")}>
-                    <it.icon className="h-4 w-4 text-primary" />
-                  </NavLink>
-                </SidebarMenuButton>
-              ) : (
-                <SidebarMenuButton tooltip={it.label} aria-label={it.label} onClick={it.onClick}
-                  className={cn(iconBtn, "primary" in it && it.primary && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground")}>
-                  <it.icon className="h-4 w-4" />
-                </SidebarMenuButton>
-              )}
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+      </SideGroup>
+    </>
   );
 }

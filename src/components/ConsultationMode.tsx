@@ -451,7 +451,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
           {/* Centro: estado do áudio + seletores segmentados */}
           <div className={cn(
-            "flex items-center gap-2 md:gap-3 flex-1 justify-center min-w-0 overflow-x-auto no-scrollbar",
+            "flex items-center gap-2 md:gap-3 flex-1 [justify-content:safe_center] min-w-0 overflow-x-auto no-scrollbar",
             isMobile && "hidden"
           )}>
 
