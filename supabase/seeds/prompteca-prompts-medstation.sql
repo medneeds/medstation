@@ -1,12 +1,11 @@
 -- Publica os 21 prompts da MedStation na Prompteca. Rodar de novo não duplica (confere autor + título).
--- Uso: PGOPTIONS="-c app.autor=<e-mail da conta>" psql -v ON_ERROR_STOP=1 -f este-arquivo
+-- Uso: PGOPTIONS="-c app.autor=<id da conta em profiles>" psql -v ON_ERROR_STOP=1 -f este-arquivo
 DO $bloco$
 DECLARE
   v_autor uuid;
   v_n integer;
 BEGIN
-  SELECT u.id INTO v_autor FROM auth.users u JOIN public.profiles p ON p.id = u.id
-  WHERE lower(u.email) = lower(btrim(current_setting('app.autor')));
+  SELECT p.id INTO v_autor FROM public.profiles p WHERE p.id = current_setting('app.autor')::uuid;
   IF v_autor IS NULL THEN RAISE EXCEPTION 'Conta não encontrada'; END IF;
 
   INSERT INTO public.prompt_library_items (author_id, kind, title, description, content, category)
