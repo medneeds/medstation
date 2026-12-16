@@ -11,7 +11,7 @@ import { HeaderThemeToggle } from "@/components/HeaderThemeToggle";
 import { SupportChat } from "@/components/SupportChat";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { BottomNav, TopNav } from "@/components/shell/MainNav";
-import { LogoMark } from "@/components/LogoMark";
+import { LogoLine, LogoMark } from "@/components/LogoMark";
 import { ASSISTANT_SEGMENTS, hubTone, showsBottomNav, toneOf } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AnnouncementsBanner } from "@/components/AnnouncementsBanner";
@@ -46,6 +46,23 @@ function HeaderBrand() {
     <Link to="/dashboard" className="flex shrink-0 items-center gap-2 rounded-full pr-2 text-lg font-bold tracking-tight" aria-label="MedStation, início">
       <LogoMark className="h-9 w-9" />
       <span className="max-[360px]:hidden lg:max-xl:hidden">MedStation</span>
+    </Link>
+  );
+}
+
+/** "Modo Escuta" vira "Escuta" no telefone, para caber inteiro ao lado da marca. */
+const shortOnPhone = (name: string) =>
+  name.startsWith("Modo ") ? <><span className="max-sm:hidden">Modo </span>{name.slice(5)}</> : name;
+
+/** Nas telas de trabalho a marca fica como marca d'água: traço discreto, sempre visível, e leva ao Início. */
+function HeaderWatermark({ named }: { named?: boolean }) {
+  const { open, isMobile } = useSidebar();
+  if (open && !isMobile) return null;
+  return (
+    <Link to="/dashboard" aria-label="MedStation, início" title="MedStation, início"
+      className="flex h-11 shrink-0 items-center gap-2 rounded-full px-1 text-foreground opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100">
+      <LogoLine className="h-5 w-[1.6rem]" />
+      {named && <span className="hidden text-base font-semibold tracking-tight min-[1440px]:inline">MedStation</span>}
     </Link>
   );
 }
@@ -181,8 +198,9 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
                   <HeaderBrand />
                 ) : (
                   <>
+                    <HeaderWatermark named={!isAssistant} />
                     {isAssistant && <TopNav glass compact />}
-                    {!isAssistant && <span className="truncate text-base font-semibold tracking-tight text-foreground">{crumb}</span>}
+                    {!isAssistant && <span className="truncate text-base font-semibold tracking-tight text-foreground">{shortOnPhone(crumb)}</span>}
                   </>
                 )}
                 <div
@@ -193,7 +211,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
 
               {!isAssistant && <TopNav glass />}
 
-              <div className={cn("flex shrink-0 items-center justify-end gap-1.5 md:gap-2", !isAssistant && "flex-1 basis-0")}>
+              <div className={cn("flex shrink-0 items-center justify-end gap-1.5 md:gap-2", !isAssistant && "lg:flex-1 lg:basis-0")}>
                 {hub && (
                   <Link to="/registros" aria-label="Meus registros" title="Meus registros" className="glass hidden h-11 w-11 shrink-0 place-items-center rounded-full xl:grid">
                     <FolderOpen className="h-[18px] w-[18px]" />

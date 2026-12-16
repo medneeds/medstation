@@ -61,3 +61,13 @@ export function LogoMark({ className }: LogoMarkProps) {
     </svg>
   );
 }
+
+/** A mesma marca em traço único, sem moldura, na cor do texto: assinatura discreta nas telas de trabalho. */
+export function LogoLine({ className }: LogoMarkProps) {
+  return (
+    <svg viewBox="4.5 6 23 18" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" strokeLinejoin="round" className={cn("block", className)} aria-hidden="true">
+      <path d="M17.2 22.4 H26.4 L20.2 11 L17.6 15.8" strokeWidth="1.5" />
+      <path d="M6 22.4 L13 8 L20 22.4 Z" strokeWidth="1.9" />
+    </svg>
+  );
+}
