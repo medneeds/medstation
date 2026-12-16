@@ -7,10 +7,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { DEFAULT_STUDIO_MODEL, STUDIO_MODELS, isStudioModel, type StudioAssistant } from "@/lib/studio";
 import {
-  PROMPTECA_CATEGORIES, PROMPTECA_LIMITS, categoryLabel, formatRating, validatePromptecaDraft,
+  PROMPTECA_CATEGORIES, PROMPTECA_LIMITS, categoryLabel, formatRating, routeDescriptionPaste, validatePromptecaDraft,
   type PromptecaDraft, type PromptecaKind,
 } from "@/lib/prompteca";
 import type { Tables } from "@/integrations/supabase/types";
@@ -186,10 +187,23 @@ export function PublishDialog({
               </Select>
             )}
 
-            <Input placeholder="Título (ex.: Evolução de UTI por sistemas)" value={draft.title} maxLength={PROMPTECA_LIMITS.title}
-              onChange={(e) => set({ title: e.target.value })} />
-            <Input placeholder="Para que serve, em uma frase (opcional)" value={draft.description} maxLength={PROMPTECA_LIMITS.description}
-              onChange={(e) => set({ description: e.target.value })} />
+            <label className="block space-y-1">
+              <span className="text-sm font-medium">Título</span>
+              <Input placeholder="Ex.: Evolução de UTI por sistemas" value={draft.title} maxLength={PROMPTECA_LIMITS.title}
+                onChange={(e) => set({ title: e.target.value })} />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-sm font-medium">Para que serve <span className="font-normal text-muted-foreground">(resumo curto, até {PROMPTECA_LIMITS.description} caracteres)</span></span>
+              <Input placeholder="Em uma frase, o que o médico ganha" value={draft.description} maxLength={PROMPTECA_LIMITS.description}
+                onPaste={(e) => {
+                  const moved = routeDescriptionPaste(e.clipboardData.getData("text"), draft.content);
+                  if (!moved) return;
+                  e.preventDefault();
+                  set(moved);
+                  toast.info("Esse texto é longo, então coloquei no campo do prompt.");
+                }}
+                onChange={(e) => set({ description: e.target.value })} />
+            </label>
             <div className="grid gap-2 sm:grid-cols-2">
               <Select value={draft.category} onValueChange={(v) => set({ category: v })}>
                 <SelectTrigger aria-label="Categoria"><SelectValue /></SelectTrigger>
@@ -203,7 +217,11 @@ export function PublishDialog({
               )}
             </div>
             <div>
-              <Textarea rows={10} maxLength={PROMPTECA_LIMITS.content} value={draft.content}
+              <label htmlFor="prompteca-content" className="mb-1 block text-sm font-medium">
+                {draft.kind === "assistant" ? "Instruções completas" : "Prompt completo"}{" "}
+                <span className="font-normal text-muted-foreground">(até {PROMPTECA_LIMITS.content.toLocaleString("pt-BR")} caracteres)</span>
+              </label>
+              <Textarea id="prompteca-content" rows={14} maxLength={PROMPTECA_LIMITS.content} value={draft.content}
                 placeholder={draft.kind === "assistant" ? "Instruções do assistente: papel, formato da resposta, regras e o que nunca fazer..." : "O prompt, do jeito que deve ser colado. Use [DADOS DO PACIENTE] onde o médico vai completar."}
                 onChange={(e) => set({ content: e.target.value })} />
               <div className="mt-1 text-right text-2xs text-muted-foreground">{draft.content.length.toLocaleString("pt-BR")} / {PROMPTECA_LIMITS.content.toLocaleString("pt-BR")}</div>
