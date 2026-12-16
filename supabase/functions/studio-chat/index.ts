@@ -10,7 +10,7 @@ import {
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import { isStudioModel, MAX_STUDIO_CHARS, MAX_STUDIO_MESSAGES, MAX_STUDIO_SYSTEM_CHARS, STUDIO_MODELS } from "./models.ts";
 
-import { parsePilotRequest, pilotPrompt, scorePilot, PILOT_VERSION, PILOT_BASELINE_MODEL } from "./pilot.ts";
+import { parsePilotRequest, pilotPrompt, scorePilot, PILOT_VERSION, PILOT_BASELINE_MODEL, pilotAccessAllowed, validMedGemmaEndpoint, medGemmaResponseText } from "./pilot.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,27 +32,18 @@ function responsesText(resp: unknown): string {
     .filter((c) => c.type === "output_text" && typeof c.text === "string").map((c) => c.text).join("");
 }
 
-function validMedGemmaEndpoint(endpoint: string | undefined): URL | null {
-  try {
-    if (!endpoint) return null;
-    const url = new URL(endpoint);
-    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash ? url : null;
-  } catch { return null; }
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
     const { user, access } = await requirePlatformAccess(req);
     const body = await req.json().catch(() => null);
     if (body && Object.prototype.hasOwnProperty.call(body, "pilot")) {
-      const approved = (Deno.env.get("STUDIO_PILOT_USER_IDS") ?? "").split(",").map(x => x.trim()).filter(Boolean);
-      if (Deno.env.get("STUDIO_PILOT_ENABLED") !== "true" || (access.status !== "admin" && !approved.includes(user.id))) {
+      if (!pilotAccessAllowed(Deno.env.get("STUDIO_PILOT_ENABLED"), access.status, user.id, Deno.env.get("STUDIO_PILOT_USER_IDS"))) {
         return json({ error: "Piloto indisponível para esta conta." }, 403);
       }
       if (body.pilot === "status" && Object.keys(body).length === 1) {
         const configured = Boolean(Deno.env.get("STUDIO_MEDGEMMA_TOKEN") && Deno.env.get("STUDIO_MEDGEMMA_MODEL") && validMedGemmaEndpoint(Deno.env.get("STUDIO_MEDGEMMA_ENDPOINT")));
-        return json({ baseline: "configured", medgemma: configured ? "configured" : "not_configured", pilotVersion: PILOT_VERSION });
+        return json({ baseline: Deno.env.get("LOVABLE_API_KEY") ? "configured" : "not_configured", medgemma: configured ? "configured" : "not_configured", pilotVersion: PILOT_VERSION });
       }
       const pilot = parsePilotRequest(body);
       if (!pilot) return json({ error: "Requisição experimental inválida. Use somente casos fictícios do catálogo." }, 400);
@@ -80,9 +71,11 @@ serve(async (req) => {
           if (!resp.ok) return json({ error: "MedGemma indisponível. Nenhum modelo substituto foi usado." }, 502);
           const data = await resp.json();
           // Refuse mislabeled or unidentified served models.
-          if (data.model !== model) return json({ error: "Identidade do modelo não confirmada." }, 502);
-          raw = data.choices?.[0]?.message?.content ?? "";
+          const verified = medGemmaResponseText(data, model);
+          if (verified === null) return json({ error: "Identidade ou resposta completa do modelo não confirmada." }, 502);
+          raw = verified;
         } else {
+          if (!Deno.env.get("LOVABLE_API_KEY")) return json({ error: "Modelo de controle não configurado." }, 503);
           const resp = await generateChatCompletion({ model: PILOT_BASELINE_MODEL, messages });
           raw = (resp as any).choices?.[0]?.message?.content ?? "";
         }
