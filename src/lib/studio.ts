@@ -208,6 +208,7 @@ export function useStudioStore() {
   const snapshot = () => ({
     enabled: typeof window !== "undefined" && isStudioEnabled(localStorage.getItem(STUDIO_ENABLED_KEY)),
     loaded: state.loaded,
+    userId: state.userId,
     threads: timelineThreads(state.threads),
     assistants: state.assistants,
     saveStatus: state.status,

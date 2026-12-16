@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Copy, Loader2, SendHorizonal, Bot, Paperclip, X, FileText, Check, ChevronDown, Plus, Sparkles, Library } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -9,6 +9,8 @@ import { AgentVoiceInput, type VoiceDeliveryOptions } from "@/components/AgentVo
 import { applySpoken } from "@/lib/voiceAccess";
 import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioFile } from "@/lib/studioFiles";
 import { toast } from "sonner";
+import { ClinicalPilot } from "@/components/studio/ClinicalPilot";
+import { useClinicalPilotAccess } from "@/hooks/useClinicalPilotAccess";
 import { StudioRobot } from "@/components/studio/StudioRobot";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,10 +24,14 @@ import {
 export default function Studio() {
   const { threadId } = useParams();
   const navigate = useNavigate();
-  const { enabled, assistants, loaded, saveStatus } = useStudioStore();
+  const { enabled, assistants, loaded, saveStatus, userId } = useStudioStore();
+  const pilotAccess = useClinicalPilotAccess(userId, enabled);
   const [thread, setThread] = useState<StudioThread | undefined>(() => (threadId ? getThread(threadId) : undefined));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pilotOpen = searchParams.get("lab") === "1";
+  const setPilotOpen = (open: boolean) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (open) next.set("lab", "1"); else next.delete("lab"); return next; });
   const [attachments, setAttachments] = useState<{ id: string; name: string; text: string }[]>([]);
   const [reading, setReading] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -33,6 +39,7 @@ export default function Studio() {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (pilotOpen) return;
     if (!threadId) {
       const t = createThread();
       navigate(`/studio/${t.id}`, { replace: true });
@@ -52,7 +59,7 @@ export default function Studio() {
     setAttachments([]);
     inputRef.current?.focus();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threadId, navigate, loaded]);
+  }, [threadId, navigate, loaded, pilotOpen]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [thread?.messages.length, busy]);
 
@@ -63,6 +70,11 @@ export default function Studio() {
         <p className="text-sm text-muted-foreground">Ligue a chave "Studio (Beta)" no topo da barra lateral para usar.</p>
       </div>
     );
+  }
+  if (pilotOpen) {
+    if (pilotAccess.checking) return <div role="status" className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Confirmando acesso ao laboratório...</div>;
+    if (!pilotAccess.allowed) return <div className="mx-auto max-w-md space-y-3 py-20 text-center"><p role="alert" className="text-sm text-muted-foreground">Laboratório não liberado para esta conta.</p><Button variant="outline" onClick={() => setPilotOpen(false)}>Voltar ao Studio</Button></div>;
+    return <ClinicalPilot key={userId ?? "no-session"} onClose={() => setPilotOpen(false)} />;
   }
   if (!thread) {
     return (
@@ -147,6 +159,7 @@ export default function Studio() {
             </span>
           )}
         </div>
+        {pilotAccess.allowed && <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Clinical Lab</Button>}
         <Select value={thread.model} onValueChange={(v) => update({ ...thread, model: v as StudioModelId })}>
           <SelectTrigger className="h-9 w-[200px]" aria-label="Modelo de IA"><SelectValue /></SelectTrigger>
           <SelectContent>
