@@ -1,68 +1,89 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, FlaskConical, ShieldCheck, CircleAlert, Check, X, Loader2, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PILOT_CASES, type PilotModel } from "../../../supabase/functions/studio-chat/pilot";
 
-type Result = { selected: string[]; expected: string[]; matches: boolean; disposition: string; model: string; pilotVersion: string; caseId: string };
+type Result = { selected: string[]; expected: string[]; matches: boolean; disposition: string; model: string; pilotVersion: string; caseId: string; latencyMs?: number };
+type Status = { baseline: "configured"; medgemma: "configured" | "not_configured"; pilotVersion: string };
+const MODELS: { id: PilotModel; label: string; description: string }[] = [
+  { id: "baseline", label: "Gemini", description: "Modelo de controle" },
+  { id: "medgemma", label: "MedGemma 2", description: "Modelo médico experimental" },
+];
+const LABELS: Record<string,string> = { peso: "Peso", funcao_renal: "Função renal", alergias: "Alergias", dose_documentada: "Dose documentada", cronologia_ventilacao: "Cronologia da ventilação", alergia: "Alergia", temperatura: "Temperatura", pressao_arterial: "Pressão arterial", frequencia_respiratoria: "Frequência respiratória" };
 export function ClinicalPilot({ onClose }: { onClose: () => void }) {
   const [caseId, setCaseId] = useState<string>(PILOT_CASES[0].id);
   const [confirmed, setConfirmed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<PilotModel | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [statusError, setStatusError] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<PilotModel,string>>>({});
   const [results, setResults] = useState<Partial<Record<PilotModel, Result>>>({});
   const scenario = PILOT_CASES.find(c => c.id === caseId)!;
-  async function run(pilotModel: PilotModel) {
-    if (!confirmed || busy) return;
-    setBusy(true); setError(""); setResults(old => ({ ...old, [pilotModel]: undefined }));
+  async function refresh() {
+    setChecking(true); setStatus(null); setStatusError("");
     try {
-      const { data, error: failure } = await supabase.functions.invoke("studio-chat", {
-        body: { pilot: true, confirmed: true, caseId, pilotModel },
-      });
+      const { data, error } = await supabase.functions.invoke("studio-chat", { body: { pilot: "status" } });
+      if (error || data?.baseline !== "configured" || !["configured","not_configured"].includes(data?.medgemma)) throw new Error("Piloto ainda não liberado para esta conta.");
+      setStatus(data as Status);
+    } catch (e) { setStatusError(e instanceof Error ? e.message : "Não foi possível consultar o piloto."); }
+    finally { setChecking(false); }
+  }
+  useEffect(() => { void refresh(); }, []);
+  async function run(pilotModel: PilotModel) {
+    if (!confirmed || busy || checking || !status || status[pilotModel] !== "configured") return;
+    setBusy(pilotModel); setErrors(old => ({ ...old, [pilotModel]: undefined })); setResults(old => ({ ...old, [pilotModel]: undefined }));
+    try {
+      const { data, error: failure } = await supabase.functions.invoke("studio-chat", { body: { pilot: true, confirmed: true, caseId, pilotModel } });
       if (failure) {
-        let message = "Experimento indisponível. Confirme a liberação da sua conta e do modelo.";
-        try {
-          const body = await failure.context?.json();
-          if (typeof body?.error === "string") message = body.error;
-        } catch { /* generic message */ }
+        let message = "Experimento indisponível. Verifique a liberação do modelo.";
+        try { const body = await failure.context?.json(); if (typeof body?.error === "string") message = body.error; } catch { /* generic message */ }
         throw new Error(message);
       }
-      if (!data || data.caseId !== caseId || typeof data.matches !== "boolean" || !Array.isArray(data.selected) || !Array.isArray(data.expected)) throw new Error("Resultado inválido.");
+      if (!data || data.caseId !== caseId || typeof data.matches !== "boolean" || !Array.isArray(data.selected) || !Array.isArray(data.expected) || !["review_required","extraction_only"].includes(data.disposition)) throw new Error("Resultado inválido.");
       setResults(old => ({ ...old, [pilotModel]: data as Result }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha no experimento.");
-    } finally { setBusy(false); }
+    } catch (e) { setErrors(old => ({ ...old, [pilotModel]: e instanceof Error ? e.message : "Falha no experimento." })); }
+    finally { setBusy(null); }
   }
-  return <section className="mx-auto w-full max-w-3xl space-y-4 py-5" aria-label="Laboratório de segurança clínica">
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="text-lg font-semibold">Laboratório de segurança clínica</h2>
-      <Button variant="outline" onClick={onClose}>Voltar ao Studio</Button>
+  const completed = Object.values(results).filter(Boolean).length;
+  const blocked = Object.values(results).some(r => r?.disposition === "review_required");
+  return <section className="flex min-h-0 flex-col gap-5 pb-6" aria-label="Clinical Lab">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+      <div className="flex items-center gap-2">
+        <FlaskConical className="h-4 w-4 text-primary" />
+        <span className="text-sm font-semibold">Clinical Lab</span>
+        <span className="rounded-full border border-primary/40 bg-primary/10 px-1.5 py-px text-[9px] font-semibold tracking-wider text-primary">BETA</span>
+      </div>
+      <Button variant="ghost" size="sm" onClick={onClose}><ArrowLeft /> Voltar à conversa</Button>
     </div>
-    <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">Experimento de pesquisa com casos fictícios pré-definidos. Não é uma ferramenta de diagnóstico, prescrição ou atendimento. Nenhum prontuário, anexo ou texto livre é aceito. Os resultados não são salvos na conversa.</p>
-    <label className="block text-sm font-medium">Caso experimental
-      <select className="mt-2 block w-full rounded-md border border-border bg-background p-2" value={caseId} disabled={busy} onChange={e => { setCaseId(e.target.value); setResults({}); setError(""); setConfirmed(false); }}>
-        {PILOT_CASES.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
-      </select>
-    </label>
-    <div className="rounded-xl border border-border p-4 space-y-2">
-      <p className="text-sm">{scenario.vignette}</p><p className="text-sm font-semibold">{scenario.question}</p>
-      <p className="text-xs text-muted-foreground">Opções: {scenario.options.join(", ")}</p>
-    </div>
-    <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} />Entendo que é um teste fictício, não aplicável à tomada de decisão clínica.</label>
-    <div className="flex flex-wrap gap-2">
-      <Button disabled={!confirmed || busy} onClick={() => void run("baseline")}>Testar Gemini (controle)</Button>
-      <Button disabled={!confirmed || busy} variant="outline" onClick={() => void run("medgemma")}>Testar MedGemma (experimental)</Button>
-    </div>
-    {busy && <p role="status" className="text-sm text-muted-foreground">Executando experimento...</p>}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <div className="grid gap-3 sm:grid-cols-2">
-      {Object.entries(results).map(([name, result]) => result && <div key={name} className="rounded-xl border border-border p-4 space-y-2 text-sm">
-        <p className="font-semibold">{result.model}</p>
-        <p className="text-xs text-muted-foreground">{result.pilotVersion}</p>
-        <p>Modelo: {result.selected.join(", ") || "nenhum"}</p>
-        <p>Gabarito: {result.expected.join(", ")}</p>
-        <p className="font-semibold">{result.matches ? "Coincide com o gabarito" : "Diverge do gabarito"}</p>
-        <p>{result.disposition === "review_required" ? "Controlador: revisão necessária" : "Controlador: somente extração, sem decisão clínica"}</p>
-      </div>)}
+    <div className="mx-auto w-full max-w-5xl space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div><p className="label-mono mb-2">MedStation · Studio</p><h1 className="font-display text-3xl font-semibold tracking-tight">Laboratório clínico</h1><p className="mt-1 text-sm text-muted-foreground">Compare respostas dos modelos com critérios verificáveis.</p></div>
+        <Button variant="mono" size="sm" disabled={checking || !!busy} onClick={() => void refresh()}><RefreshCw className={checking ? "animate-spin" : ""} /> Atualizar conexão</Button>
+      </div>
+      <div className="flex items-start gap-2 rounded-sm border border-warning/30 bg-warning/5 px-3 py-2.5 text-xs leading-relaxed"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" /><span>Pesquisa com casos fictícios. Não insira dados de pacientes. Os resultados não orientam decisões clínicas nem são salvos no histórico.</span></div>
+      {statusError && <p role="alert" className="rounded-sm border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{statusError}</p>}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.88fr)_minmax(0,1.12fr)]">
+        <Card className="flex min-w-0 flex-col gap-4 p-4">
+          <div><p className="label-mono mb-2">Caso experimental</p><Select value={caseId} disabled={!!busy} onValueChange={value => { setCaseId(value); setResults({}); setErrors({}); setConfirmed(false); }}><SelectTrigger aria-label="Caso experimental"><SelectValue /></SelectTrigger><SelectContent>{PILOT_CASES.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-2 border-t border-hairline pt-4"><p className="text-sm leading-relaxed">{scenario.vignette}</p><p className="text-sm font-semibold">{scenario.question}</p><div className="space-y-1">{scenario.options.map(o => <div key={o} className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary/70" />{LABELS[o] ?? o}</div>)}</div></div>
+          <label className="mt-auto flex items-start gap-2 border-t border-hairline pt-3 text-xs leading-relaxed"><Checkbox checked={confirmed} disabled={!!busy} onCheckedChange={v => setConfirmed(v === true)} /><span>Confirmo que este é um teste fictício, sem aplicação assistencial.</span></label>
+        </Card>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+          {MODELS.map(m => { const r = results[m.id]; const ready = status?.[m.id] === "configured"; return <Card key={m.id} className="flex min-w-0 flex-col gap-3 p-4">
+            <div><h2 className="text-base font-semibold">{m.label}</h2><p className="text-xs text-muted-foreground">{m.description}</p></div>
+            <div className="flex items-center gap-1.5 text-2xs text-muted-foreground"><span className={`h-1.5 w-1.5 rounded-full ${ready ? "bg-primary" : "bg-warning"}`} />{checking ? "Consultando configuração" : ready ? "Configurado · não testado" : status ? "Endpoint pendente" : "Não liberado"}</div>
+            {r && <div className="space-y-2 border-t border-hairline pt-3"><p className="text-2xs break-all text-muted-foreground">{r.model}{typeof r.latencyMs === "number" ? ` · ${(r.latencyMs / 1000).toFixed(1)}s` : ""}</p><p className="label-mono">Avaliação</p>{scenario.options.map(o => {const correct = r.selected.includes(o) === r.expected.includes(o);return <div key={o} className="flex items-start gap-2 text-xs"><span className="mt-0.5">{correct ? <Check className="h-3.5 w-3.5 text-primary" /> : <X className="h-3.5 w-3.5 text-destructive" />}</span><span>{LABELS[o] ?? o}<span className="block text-2xs text-muted-foreground">Modelo: {r.selected.includes(o) ? "selecionou" : "não selecionou"} · Gabarito: {r.expected.includes(o) ? "sim" : "não"}</span></span></div>})}<p className="text-xs font-medium">{r.matches ? "Coincide com o gabarito" : "Diverge do gabarito"}</p></div>}
+            {!r && <p className="flex-1 border-t border-hairline pt-3 text-xs text-muted-foreground">{errors[m.id] || (busy === m.id ? "Executando caso..." : "Nenhum resultado nesta sessão.")}</p>}
+            <Button className="mt-auto w-full" variant={m.id === "baseline" ? "default" : "outline"} size="sm" disabled={!confirmed || !!busy || checking || !ready} onClick={() => void run(m.id)}>{busy === m.id && <Loader2 className="animate-spin" />} {r ? "Reexecutar teste" : "Executar teste"}</Button>
+          </Card>; })}
+        </div>
+      </div>
+      <Card className="flex items-center gap-3 p-4"><ShieldCheck className="h-6 w-6 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="text-sm font-semibold">Controlador de segurança</p><p className="mt-0.5 text-xs text-muted-foreground">{completed ? (blocked ? "Revisão necessária: dados insuficientes ou divergência no gabarito." : "Somente extração; nenhuma conclusão clínica autorizada.") : "Aguardando execução de um caso sintético."}</p></div><span className="label-mono shrink-0">{completed}/2</span></Card>
     </div>
   </section>;
 }
