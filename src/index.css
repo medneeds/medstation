@@ -383,24 +383,62 @@
   @media (hover: hover) { .glass-lift:hover { transform: translateY(-3px); } }
   .glass-scope :focus-visible { outline: 3px solid hsl(var(--primary)); outline-offset: 3px; }
 
-  /* Abertura dos assistentes: duas colunas quando a conversa tem largura; uma no telefone e na Estação de trabalho */
-  .agent-intro { container-type: inline-size; }
-  .agent-intro-grid { display: grid; gap: 1.5rem; padding-block: 1.25rem; }
-  .agent-intro-icon { width: 3.75rem; height: 3.75rem; border-radius: 1.3rem; margin-bottom: 1.1rem; }
+  /*
+    Abertura dos assistentes: cabe inteira na área da conversa, sem rolagem. O tamanho vem da própria
+    área (.chat-area), em largura e altura: telefone, menu aberto, tela dividida e notebook baixo.
+  */
+  .chat-area { container: chat / size; }
+  .agent-intro-grid { display: grid; min-height: 100cqh; align-content: center; gap: clamp(0.75rem, 3cqh, 1.5rem); padding-block: 0.75rem; }
+  .agent-intro-icon { width: 3.75rem; height: 3.75rem; border-radius: 1.3rem; margin-bottom: 1rem; }
   .agent-intro-icon svg { width: 1.9rem; height: 1.9rem; }
-  .agent-intro-title { font-size: 1.6rem; line-height: 1.12; }
-  .agent-intro-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-  .agent-intro-cards { grid-auto-rows: 1fr; }
-  .agent-intro-card { min-height: 8.5rem; }
+  .agent-intro-title { font-size: 1.55rem; line-height: 1.12; }
+  .agent-intro-text { margin-top: 0.75rem; font-size: 0.95rem; line-height: 1.6; }
+  .agent-intro-resume.agent-intro-resume { height: 2.5rem; margin-top: 1rem; }
+  .agent-intro-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 0.75rem; }
+  .agent-intro-card { min-height: clamp(6.25rem, 21cqh, 9rem); flex-direction: column; justify-content: space-between; gap: 0.75rem; padding: 1rem; border-radius: 1.5rem; }
+  .agent-intro-label { font-size: 0.95rem; line-height: 1.3; }
+  .agent-intro-orb { width: 2.75rem; height: 2.75rem; border-radius: 1rem; }
+  .agent-intro-orb svg { width: 1.25rem; height: 1.25rem; }
   .dark .agent-intro-card { background: var(--glass-fill), rgb(2 14 12 / 0.34); }
-  @container (min-width: 44rem) {
-    .agent-intro-grid { grid-template-columns: minmax(0, 1fr) 24.5rem; align-items: center; gap: 3rem; padding-block: clamp(0.5rem, 4vh, 3.5rem); }
-    .agent-intro-grid.agent-intro-solo { grid-template-columns: minmax(0, 38rem); }
-    .agent-intro-icon { width: 5rem; height: 5rem; border-radius: 1.6rem; margin-bottom: 1.5rem; }
-    .agent-intro-icon svg { width: 2.5rem; height: 2.5rem; }
-    .agent-intro-title { font-size: 2.35rem; line-height: 1.08; }
-    .agent-intro-card { aspect-ratio: 1; min-height: 0; }
+  @container chat (max-height: 34.5rem) {
+    .agent-intro-icon { display: none; }
+    .agent-intro-text { font-size: 0.875rem; line-height: 1.45; margin-top: 0.4rem; }
+    .agent-intro-title { font-size: 1.35rem; }
+    .agent-intro-cards { gap: 0.6rem; }
+    .agent-intro-resume.agent-intro-resume { height: 2.25rem; margin-top: 0.6rem; }
+    .agent-intro-card { min-height: clamp(5.5rem, 19cqh, 7rem); padding: 0.8rem; gap: 0.5rem; border-radius: 1.25rem; }
+    .agent-intro-label { font-size: 0.85rem; line-height: 1.25; }
+    .agent-intro-orb { width: 2rem; height: 2rem; border-radius: 0.7rem; }
+    .agent-intro-orb svg { width: 1rem; height: 1rem; }
   }
+  @container chat (max-height: 25rem) {
+    .agent-intro-text { display: none; }
+    .agent-intro-card { min-height: 3.6rem; padding: 0.5rem 0.65rem; flex-direction: row; align-items: center; justify-content: flex-start; }
+  }
+  @container chat (min-width: 44rem) {
+    .agent-intro-grid { --lado: clamp(6.4rem, calc((100cqh - 3.5rem) / 2), 11.9rem); grid-template-columns: minmax(0, 1fr) calc(var(--lado) * 2 + 0.75rem); align-items: center; gap: 3rem; }
+    .agent-intro-grid.agent-intro-solo { grid-template-columns: minmax(0, 38rem); }
+    .agent-intro-icon { display: grid; width: 4.5rem; height: 4.5rem; border-radius: 1.5rem; margin-bottom: 1.25rem; }
+    .agent-intro-icon svg { width: 2.25rem; height: 2.25rem; }
+    .agent-intro-title { font-size: 2.2rem; line-height: 1.08; }
+    .agent-intro-text { display: block; font-size: 0.95rem; line-height: 1.6; margin-top: 0.75rem; }
+    .agent-intro-cards { grid-auto-rows: var(--lado); gap: 0.75rem; }
+    .agent-intro-card { min-height: 0; height: 100%; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: clamp(0.75rem, 2.6cqh, 1rem); }
+  }
+  @container chat (min-width: 44rem) and (max-height: 21rem) {
+    .agent-intro-icon { display: none; }
+    .agent-intro-title { font-size: 1.7rem; }
+    .agent-intro-text { font-size: 0.875rem; line-height: 1.45; }
+    .agent-intro-card { padding: 0.6rem 0.7rem; gap: 0.3rem; }
+    .agent-intro-label { font-size: 0.8rem; line-height: 1.2; }
+    .agent-intro-orb { width: 1.75rem; height: 1.75rem; }
+  }
+
+  /* Início: uma tela só. O robô cede espaço quando a tela é baixa. */
+  .home-screen { min-height: calc(100dvh - 12.5rem); }
+  .home-robot { width: clamp(6rem, 24dvh, 13rem); height: clamp(6rem, 24dvh, 13rem); }
+  @media (max-height: 600px) { .home-robot { display: none; } }
+  @media (min-width: 768px) { .home-screen { min-height: calc(100dvh - 7.5rem); } }
 
   /* Telefones: desfoque menor, mesma leitura */
   @media (max-width: 767px) {
@@ -449,7 +487,36 @@
     --work-window: hsl(164 36% 9% / 0.94);
   }
 }
+/* Cor da área (data-tone em <html>): ícones, botões, campos e janelas. Os valores repetem os de .side-skin. */
+@layer base {
+  html[data-tone="agua"]:has(.app-shell) { --primary: 187 76% 21%; --glass-cta: 189 74% 17%; --glass-orb-ink: 187 76% 21%; }
+  html[data-tone="azul"]:has(.app-shell) { --primary: 214 66% 34%; --glass-cta: 215 62% 25%; --glass-orb-ink: 214 66% 30%; }
+  html[data-tone="ambar"]:has(.app-shell) { --primary: 26 84% 28%; --glass-cta: 24 70% 20%; --glass-orb-ink: 26 84% 26%; }
+  html[data-tone="indigo"]:has(.app-shell) { --primary: 240 46% 41%; --glass-cta: 241 48% 31%; --glass-orb-ink: 240 46% 38%; }
+  html.dark[data-tone]:has(.app-shell) { --glass-cta: 0 0% 100%; --glass-orb-ink: 0 0% 100%; }
+  html.dark[data-tone="agua"]:has(.app-shell) { --primary: 180 58% 74%; --glass-cta-ink: 189 74% 17%; --background: 188 44% 7%; --popover: 188 34% 11%; --card: 188 32% 10%; --muted: 187 22% 16%; --secondary: 187 22% 18%; --accent: 186 24% 21%; --work-window: hsl(188 38% 9% / 0.94); }
+  html.dark[data-tone="azul"]:has(.app-shell) { --primary: 210 94% 80%; --glass-cta-ink: 215 62% 25%; --background: 216 46% 7%; --popover: 216 36% 12%; --card: 216 34% 11%; --muted: 215 24% 17%; --secondary: 215 24% 19%; --accent: 214 26% 23%; --work-window: hsl(216 40% 10% / 0.94); }
+  html.dark[data-tone="ambar"]:has(.app-shell) { --primary: 37 94% 74%; --glass-cta-ink: 24 70% 20%; --background: 24 40% 6%; --popover: 26 30% 11%; --card: 26 28% 10%; --muted: 27 20% 16%; --secondary: 27 20% 18%; --accent: 28 22% 21%; --work-window: hsl(25 34% 9% / 0.95); }
+  html.dark[data-tone="indigo"]:has(.app-shell) { --primary: 234 96% 85%; --glass-cta-ink: 241 48% 28%; --background: 240 42% 8%; --popover: 240 32% 13%; --card: 240 30% 12%; --muted: 239 22% 19%; --secondary: 239 22% 21%; --accent: 238 24% 25%; --work-window: hsl(240 36% 11% / 0.94); }
+}
 @layer utilities {
+  /* Palco dos assistentes (shell/AssistantStage.tsx) */
+  .assistant-page { height: calc(100dvh - 3.5rem); }
+  .assistant-stage .assistant-page { height: 100%; }
+  .glass-split { border-radius: 1.6rem; background: var(--glass-fill); box-shadow: var(--glass-edge); overflow: hidden; }
+  .dark .glass-split { background: linear-gradient(155deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03)), rgb(2 12 11 / 0.42); }
+  /* Na tela dividida as ações ficam abaixo do texto e quebram linha, em vez de sair do balão. */
+  .stage-split .msg-actions { position: static; flex-wrap: wrap; margin-top: 0.6rem; }
+  .stage-split .msg-balao { padding-bottom: 0.75rem; }
+  .stage-split textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stage-divider:focus-visible { outline-offset: -3px; border-radius: 99px; }
+  .stage-split .msg-actions .sr-only.md\:not-sr-only, .stage-split .msg-actions .md\:not-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: -1px; padding: 0; }
+  /* Ferramentas da conversa em uma só pílula de vidro, como o menu do topo */
+  .glass-header .chat-tools { background: var(--glass-fill); box-shadow: var(--glass-edge); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); padding: 0.25rem; }
+  .chat-tools .bg-primary { background: hsl(var(--glass-cta)); color: hsl(var(--glass-cta-ink)); }
+  .chat-tools button:not(.bg-primary, .side-current):hover { background: var(--glass-fill-in); }
+  .chat-case { background: transparent !important; } .chat-case > svg:last-child { display: none; }
+
   .glass-work { --muted-foreground: var(--glass-muted); }
   :where(.glass-work, .glass-work *) { border-color: var(--glass-line); }
   .glass-work :is(.border-border, .border-hairline, .border-input, [class^="border-border/"], [class*=" border-border/"]), .glass-work :is(.hairline-t, .hairline-b, .hairline-l, .hairline-r) { border-color: var(--glass-line); }
@@ -520,9 +587,6 @@
   .dark .side-skin[data-tone="azul"] { --side-img: url("/glass/azul-dark.webp"); }
   .dark .side-skin[data-tone="ambar"] { --side-img: url("/glass/ambar-dark.webp"); }
   .dark .side-skin[data-tone="indigo"] { --side-img: url("/glass/indigo-dark.webp"); }
-  /* No Studio, a conversa acompanha o índigo do menu: botões, balão do médico e ícones. */
-  .app-shell[data-tone="indigo"] { --primary: 240 46% 41%; --glass-cta: 241 48% 31%; }
-  .dark .app-shell[data-tone="indigo"] { --primary: 234 96% 85%; --glass-cta: 0 0% 100%; --glass-cta-ink: 241 48% 28%; }
   .side-orb { color: hsl(var(--tone-ink)); background: hsl(var(--tone-ink) / 0.13); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px hsl(var(--tone-ink) / 0.16); }
   .glass-cta > .side-orb { color: inherit; background: transparent; box-shadow: none; }
   .side-row { scroll-margin-block: 2.75rem; }

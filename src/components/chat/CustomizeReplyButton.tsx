@@ -29,6 +29,7 @@ export function CustomizeReplyButton({
       navigate(`/notes/${id}${params.size ? `?${params}` : ""}`);
     } catch (e: any) {
       toast({ title: "Não foi possível abrir", description: e.message, variant: "destructive" });
+    } finally {
       setBusy(false);
     }
   };

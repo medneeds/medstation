@@ -24,7 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getActiveSession } from "@/lib/sessionSafety";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Loader2, AlertTriangle, Stethoscope, ScanLine, X, Activity } from "lucide-react";
+import { Loader2, AlertTriangle, Stethoscope, ScanLine, X, Activity , ArrowRightLeft } from "lucide-react";
 import { StreamCursor } from "@/components/chat/StreamCursor";
 import {
   ECG_FUNCTION_NAME,
@@ -83,7 +83,9 @@ import { applySpoken } from "@/lib/voiceAccess";
 import { ThinkingIndicator } from "@/components/ThinkingIndicator";
 import { StructuredResponse } from "@/components/chat/StructuredResponse";
 import { CaseSuggestionsPanel } from "@/components/chat/CaseSuggestionsPanel";
-import { useAssistantHeaderSlot } from "@/components/AssistantHeaderSlot";
+import { useAssistantPane } from "@/components/AssistantHeaderSlot";
+import { SplitMenu } from "@/components/chat/SplitMenu";
+import { INSERT_EVENT, joinDraft, type InsertDetail } from "@/lib/assistantStage";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { useSubscription } from "@/contexts/SubscriptionContext";
@@ -420,8 +422,9 @@ export function AgentChat({
   const { toast } = useToast();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const assistantHeaderSlot = useAssistantHeaderSlot();
+  const pane = useAssistantPane();
   const { subscribed } = useSubscription();
+  const reopenRef = useRef<string | null>(caseId ? null : (() => { try { return sessionStorage.getItem(`ms_open_chat:${agentType}`); } catch { return null; } })());
   const [message, setMessage] = useState("");
   // Assinantes: sem limite de caracteres. Cadastrados sem assinatura: 30.000.
   const FREE_CHAR_LIMIT = 30000;
@@ -582,7 +585,7 @@ export function AgentChat({
   const [suggestionsContent, setSuggestionsContent] = useState("");
   const [compressOpen, setCompressOpen] = useState(false);
   // Modo Workflow e leitura estruturada disponíveis para todos os assistentes (desktop)
-  const workflowAvailable = !isMobile;
+  const workflowAvailable = !isMobile && !pane.split;
   // Sugestões para o caso: só no Clínicus e apenas quando já existe caso analisável
   const caseSuggestionsAvailable =
     agentType === "clinicus" &&
@@ -598,14 +601,52 @@ export function AgentChat({
 
 
 
-  // Conteúdo enviado de outra tela (ex.: Modo Escuta)
+  // Conteúdo enviado de outra tela (ex.: Modo Escuta). O assistente pode já estar aberto com outro paciente:
+  // o texto chega em conversa nova, e um rascunho já digitado não é apagado.
   useEffect(() => {
+    if (!pane.current) return;
     const prefill = sessionStorage.getItem("agent-prefill");
-    if (prefill) {
-      setMessage(prefill);
-      sessionStorage.removeItem("agent-prefill");
-    }
-  }, []);
+    if (!prefill) return;
+    sessionStorage.removeItem("agent-prefill");
+    reopenRef.current = null;
+    if (!isLoading) setCurrentConversation(null);
+    setMessage((prev) => joinDraft(prev, prefill));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pane.current]);
+
+  // Texto levado do assistente ao lado: entra no campo, para o médico conferir e enviar.
+  useEffect(() => {
+    const onInsert = (e: Event) => {
+      const { to, text } = (e as CustomEvent<InsertDetail>).detail;
+      if (to !== agentType) return;
+      setMessage((prev) => joinDraft(prev, text));
+      requestAnimationFrame(() => {
+        const ta = textareaRef.current;
+        if (!ta) return;
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
+        ta.scrollTop = ta.scrollHeight;
+      });
+    };
+    window.addEventListener(INSERT_EVENT, onInsert);
+    return () => window.removeEventListener(INSERT_EVENT, onInsert);
+  }, [agentType]);
+  const sendToPeer = (text: string) => {
+    if (!pane.peer) return;
+    window.dispatchEvent(new CustomEvent<InsertDetail>(INSERT_EVENT, { detail: { to: pane.peer.slug, text } }));
+  };
+
+  // Ao sair de vista ou dividir a tela, fecha o que fica por cima; a conversa segue como está.
+  useEffect(() => {
+    if (pane.active) return;
+    setHistoryOpen(false);
+    setReadingMessage(null);
+    setSuggestionsOpen(false);
+    setCompressOpen(false);
+  }, [pane.active]);
+  useEffect(() => {
+    if (pane.split) { setFocusMode(false); setWorkflowMode(false); }
+  }, [pane.split]);
 
   // ESC to exit focus mode
 
@@ -1570,17 +1611,35 @@ export function AgentChat({
   };
 
   // "Continue de onde parou", na tela inicial: abre a conversa escolhida uma única vez.
-  const { state: routeState } = useLocation();
-  const requestedConversation = (routeState as { openConversation?: string } | null)?.openConversation;
+  const { state: routeState, key: routeKey } = useLocation();
+  const requestedConversation = pane.current ? (routeState as { openConversation?: string } | null)?.openConversation : undefined;
   const openedRequest = useRef<string | null>(null);
   useEffect(() => {
-    if (!requestedConversation || openedRequest.current === requestedConversation) return;
+    if (!requestedConversation || openedRequest.current === routeKey) return;
     const target = conversations.find((c) => c.id === requestedConversation);
     if (!target) return;
-    openedRequest.current = requestedConversation;
+    openedRequest.current = routeKey;
+    reopenRef.current = null;
     void loadConversation(target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestedConversation, conversations]);
+  }, [requestedConversation, routeKey, conversations]);
+
+  // Recarregar a página reabre a conversa em que o médico estava. Guarda só o código dela, e só nesta aba.
+  useEffect(() => {
+    const id = reopenRef.current;
+    if (!id || !conversations.length) return;
+    reopenRef.current = null;
+    const target = conversations.find((c) => c.id === id);
+    if (target && !currentConversation) void loadConversation(target);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversations]);
+  useEffect(() => {
+    if (reopenRef.current) return;
+    try {
+      if (currentConversation?.id) sessionStorage.setItem(`ms_open_chat:${agentType}`, currentConversation.id);
+      else sessionStorage.removeItem(`ms_open_chat:${agentType}`);
+    } catch { /* ignore */ }
+  }, [currentConversation?.id, agentType]);
 
   // Handle voice transcription
   const handleVoiceTranscription = (transcription: string, options?: VoiceDeliveryOptions) => {
@@ -2028,34 +2087,34 @@ export function AgentChat({
       />
 
       <>
-      {assistantHeaderSlot && createPortal(
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 md:gap-2">
-          <div className="flex min-w-0 items-center gap-2">
-            <AssistantGlyph size="xs" className={`shrink-0 ${agentColor}`}>
-              <span className="block [&>svg]:h-4 [&>svg]:w-4">{agentIcon}</span>
-            </AssistantGlyph>
-            <div className="min-w-0 max-w-[9rem] lg:max-w-[11rem]">
-              <p className="truncate text-sm font-semibold leading-tight text-foreground">{agentName}</p>
-              {currentConversation && (
-                <p className="hidden max-w-32 truncate text-[10px] leading-tight text-muted-foreground lg:block xl:max-w-40">
-                  {currentConversation.name}
-                </p>
-              )}
-            </div>
+      {pane.title && createPortal(
+        <div className="flex min-w-0 items-center gap-2">
+          <AssistantGlyph size="xs" className={cn("shrink-0", !pane.split && "max-md:hidden", agentColor)}>
+            <span className="block [&>svg]:h-4 [&>svg]:w-4">{agentIcon}</span>
+          </AssistantGlyph>
+          <div className="min-w-0 max-w-[10rem] xl:max-w-[12rem]">
+            <p className="truncate text-[0.95rem] font-semibold leading-tight tracking-tight text-foreground">{agentName.startsWith("Modo ") ? <><span className="max-sm:hidden">Modo </span>{agentName.slice(5)}</> : agentName}</p>
+            {currentConversation && (
+              <p className="hidden truncate text-xs leading-tight text-muted-foreground lg:block">{currentConversation.name}</p>
+            )}
           </div>
-
+        </div>,
+        pane.title,
+      )}
+      {pane.tools && createPortal(
+        <div className="chat-tools flex shrink-0 items-center rounded-full">
           {cases.length > 0 && !isMobile && (
             <Select
               value={selectedCaseId || "none"}
               onValueChange={(value) => setSelectedCaseId(value === "none" ? undefined : value)}
             >
               <SelectTrigger
-                className="glass h-9 w-9 min-w-0 shrink justify-center gap-0 rounded-full border-0 px-0 text-xs sm:w-40 sm:justify-between sm:px-2.5 lg:w-48"
-                aria-label="Selecionar caso"
-                title="Selecionar caso"
+                className={cn("chat-case h-9 w-9 justify-center gap-0 rounded-full border-0 px-0", selectedCaseId && "side-current")}
+                aria-label="Vincular a um caso"
+                title={cases.find((c) => c.id === selectedCaseId)?.title ?? "Vincular a um caso"}
               >
-                <FolderOpen className="h-3.5 w-3.5 sm:hidden" />
-                <span className="hidden min-w-0 truncate sm:block"><SelectValue placeholder="Selecionar caso" /></span>
+                <FolderOpen className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only"><SelectValue placeholder="Selecionar caso" /></span>
               </SelectTrigger>
               <SelectContent className="z-[80]">
                 <SelectItem value="none">Sem caso específico</SelectItem>
@@ -2071,14 +2130,15 @@ export function AgentChat({
             </Select>
           )}
 
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center">
+            {pane.openBeside && <SplitMenu self={agentType} peer={pane.peer?.slug} onPick={pane.openBeside} />}
             {workflowAvailable && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
                     variant={workflowMode ? "default" : "ghost"}
                     size="icon"
-                    className="h-8 w-8"
+                    className="h-9 w-9 rounded-full"
                     onClick={() => { setWorkflowMode((value) => !value); setFocusMode(false); }}
                     aria-label={workflowMode ? "Sair do Workflow" : "Abrir Workflow"}
                   >
@@ -2089,13 +2149,13 @@ export function AgentChat({
               </Tooltip>
             )}
 
-            {!isMobile && (
+            {!isMobile && !pane.split && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   variant={focusMode ? "default" : "ghost"}
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-9 w-9 rounded-full"
                   onClick={() => setFocusMode((value) => !value)}
                   aria-label={focusMode ? "Sair do modo foco" : "Abrir modo foco"}
                 >
@@ -2111,7 +2171,7 @@ export function AgentChat({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8"
+                  className="h-9 w-9 rounded-full"
                   onClick={createNewConversation}
                   aria-label="Nova conversa"
                 >
@@ -2137,7 +2197,7 @@ export function AgentChat({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Histórico">
+                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full" aria-label="Histórico">
                       <History className="h-4 w-4" />
                     </Button>
                   </SheetTrigger>
@@ -2238,7 +2298,7 @@ export function AgentChat({
             </Sheet>
           </div>
         </div>,
-        assistantHeaderSlot,
+        pane.tools,
       )}
 
       {/* Action buttons if provided */}
@@ -2270,7 +2330,7 @@ export function AgentChat({
       >
       {/* Chat messages */}
 
-      <ScrollArea className="flex-1 py-2 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)]">
+      <ScrollArea className="chat-area min-h-0 flex-1 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)]">
         {!currentConversation || currentConversation.messages.length === 0 ? (
           <AgentIntro
             greeting={getAgentGreeting(agentType, agentName, agentType === "clinicus" && professorMode)}
@@ -2280,7 +2340,7 @@ export function AgentChat({
             onContinue={lastConversation ? restoreLastConversation : undefined}
           />
         ) : (
-          <div className={workflowMode ? "space-y-4 px-1" : "mx-auto max-w-5xl space-y-5 px-1 md:px-2"}>
+          <div className={workflowMode ? "space-y-4 px-1" : "mx-auto max-w-5xl space-y-5 px-1 py-4 md:px-2"}>
             {currentConversation.messages.map((msg) => {
               const isThinking = msg.role === "assistant" && msg.id === "streaming-temp" && (msg.content === "Pensando..." || msg.content === "");
               const isStreaming = msg.role === "assistant" && msg.id === "streaming-temp" && !isThinking;
@@ -2305,7 +2365,7 @@ export function AgentChat({
                         ? "glass-flat py-3"
                         : workflowMode
                           ? "work-read py-2 px-3"
-                          : "work-read pt-5 md:pt-6 px-4 md:px-7 pb-14 md:pb-12"
+                          : "work-read msg-balao pt-5 md:pt-6 px-4 md:px-7 pb-14 md:pb-12"
                   }`}
                 >
                   {msg.audioBlob && msg.audioUrl ? (
@@ -2428,7 +2488,12 @@ export function AgentChat({
                     )}
                   </p>
                   {msg.role === "assistant" && !workflowMode && (
-                    <div className="absolute bottom-2 right-2 flex gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                    <div className={cn("msg-actions absolute bottom-2 right-2 flex gap-1 transition-opacity", !pane.split && "md:opacity-0 md:focus-within:opacity-100 md:group-hover:opacity-100")}>
+                      {pane.peer && !isStreaming && (
+                        <Button size="sm" onClick={() => sendToPeer(visibleContent(msg.content))} className="h-9 gap-1.5 rounded-full px-3.5 text-xs" title={`Coloca esta resposta no campo do ${pane.peer.title}`}>
+                          <ArrowRightLeft className="h-3.5 w-3.5" /> Levar ao {pane.peer.title}
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"
@@ -3194,12 +3259,12 @@ export function AgentChat({
               className="min-h-[36px] max-h-[40vh] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-[7px] text-base leading-snug shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
               disabled={isLoading}
             />
-            <AgentVoiceInput
+            {pane.active && <AgentVoiceInput
               onTranscription={handleVoiceTranscription}
               disabled={isLoading}
               context={agentType}
               compact
-            />
+            />}
             {caseSuggestionsAvailable && (
               <Button
                 variant="ghost"
@@ -3321,12 +3386,12 @@ export function AgentChat({
                   <Paperclip className="h-[18px] w-[18px] text-primary" />
                 )}
               </Button>
-              <AgentVoiceInput
+              {pane.active && <AgentVoiceInput
                 onTranscription={handleVoiceTranscription}
                 disabled={isLoading}
                 context={agentType}
                 compact
-              />
+              />}
             </div>
             <div className="flex items-center gap-2">
               {caseSuggestionsAvailable && (

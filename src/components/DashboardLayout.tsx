@@ -1,4 +1,4 @@
-import { type CSSProperties, ReactNode, Suspense, useEffect, useState } from "react";
+import { type CSSProperties, ReactNode, Suspense, useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FolderOpen, Sparkles } from "lucide-react";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
@@ -11,8 +11,8 @@ import { HeaderThemeToggle } from "@/components/HeaderThemeToggle";
 import { SupportChat } from "@/components/SupportChat";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { BottomNav, TopNav } from "@/components/shell/MainNav";
-import { LogoMark } from "@/components/LogoMark";
-import { ASSISTANT_SEGMENTS, hubTone, showsBottomNav, toneOf } from "@/lib/navigation";
+import { LogoLine, LogoMark } from "@/components/LogoMark";
+import { hubTone, showsBottomNav, toneOf } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AnnouncementsBanner } from "@/components/AnnouncementsBanner";
 import { BlackInAppOffer } from "@/components/BlackInAppOffer";
@@ -23,7 +23,8 @@ import { AssistantPromoEngine } from "@/components/AssistantPromoEngine";
 import { ConciergeInternal } from "@/components/ConciergeInternal";
 import { AccessContentGate, TrialWelcomeDialog } from "@/components/AccessExperienceGate";
 import { FirstAccessGate } from "@/components/FirstAccessGate";
-import { AssistantHeaderSlotProvider } from "@/components/AssistantHeaderSlot";
+import { AssistantStage } from "@/components/shell/AssistantStage";
+import { stageSlug } from "@/lib/assistantStage";
 import { OPEN_CONCIERGE_EVENT } from "@/components/chat/ChatMobileMenu";
 
 
@@ -46,6 +47,23 @@ function HeaderBrand() {
     <Link to="/dashboard" className="flex shrink-0 items-center gap-2 rounded-full pr-2 text-lg font-bold tracking-tight" aria-label="MedStation, início">
       <LogoMark className="h-9 w-9" />
       <span className="max-[360px]:hidden lg:max-xl:hidden">MedStation</span>
+    </Link>
+  );
+}
+
+/** "Modo Escuta" vira "Escuta" no telefone, para caber inteiro ao lado da marca. */
+const shortOnPhone = (name: string) =>
+  name.startsWith("Modo ") ? <><span className="max-sm:hidden">Modo </span>{name.slice(5)}</> : name;
+
+/** Nas telas de trabalho a marca fica como marca d'água: traço discreto, sempre visível, e leva ao Início. */
+function HeaderWatermark({ named }: { named?: boolean }) {
+  const { open, isMobile } = useSidebar();
+  if (open && !isMobile) return null;
+  return (
+    <Link to="/dashboard" aria-label="MedStation, início" title="MedStation, início"
+      className="flex h-11 shrink-0 items-center gap-2 rounded-full px-1 text-foreground opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100">
+      <LogoLine className="h-5 w-[1.6rem]" />
+      {named && <span className="hidden text-base font-semibold tracking-tight min-[1440px]:inline">MedStation</span>}
     </Link>
   );
 }
@@ -104,9 +122,11 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
   const crumb = getCrumb(pathname);
   const [searchOpen, setSearchOpen] = useState(false);
   const [conciergeOpen, setConciergeOpen] = useState(false);
-  const [assistantHeaderTarget, setAssistantHeaderTarget] = useState<HTMLDivElement | null>(null);
-  const isAssistant =
-    [...ASSISTANT_SEGMENTS, "operador"].includes(pathname.split("/").filter(Boolean)[0] || "");
+  const [titleSlot, setTitleSlot] = useState<HTMLDivElement | null>(null);
+  const [toolsSlot, setToolsSlot] = useState<HTMLDivElement | null>(null);
+  const [split, setSplit] = useState(false);
+  const onVisible = useCallback((slugs: string[]) => setSplit(slugs.length > 1), []);
+  const isAssistant = stageSlug(pathname) !== null;
   const tone = toneOf(pathname);
   /** Telas de entrada: marca, menu central e cabeçalho solto. As internas usam o cabeçalho compacto. */
   const hub = hubTone(pathname) !== null;
@@ -144,6 +164,17 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
     else setTimeout(prefetch, 1500);
   }, []);
 
+  // Menu aberto ao entrar no Studio e recolhido ao sair; no meio do caminho vale a escolha do médico.
+  const [menuOpen, setMenuOpen] = useState(inStudio);
+  const [wasStudio, setWasStudio] = useState(inStudio);
+  if (wasStudio !== inStudio) { setWasStudio(inStudio); setMenuOpen(inStudio); }
+
+  // A cor da área vale também para janelas e menus, que abrem fora do layout.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.tone = tone;
+    return () => { delete document.documentElement.dataset.tone; };
+  }, [tone]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -161,9 +192,9 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
   }, []);
 
   return (
-    <AssistantHeaderSlotProvider target={assistantHeaderTarget}>
+    <>
       {/* Menu completo em gaveta; no Studio do computador já abre, porque é onde ficam as conversas. */}
-      <SidebarProvider key={inStudio ? "studio" : "app"} defaultOpen={inStudio} style={{ "--sidebar-width": "17.5rem" } as CSSProperties}>
+      <SidebarProvider open={menuOpen} onOpenChange={setMenuOpen} style={{ "--sidebar-width": "17.5rem" } as CSSProperties}>
         <GlassBackdrop tone={tone} />
         <div data-tone={tone} className="app-shell relative flex min-h-screen w-full">
           <AppSidebar />
@@ -174,26 +205,25 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
               "glass-scope glass-header",
               hub && "lg:top-3 lg:mt-3 lg:px-8",
             )}>
-              <div className={cn("flex min-w-0 items-center gap-2", (hub || !isAssistant) && "flex-1 basis-0", isAssistant && "flex-1")}>
+              <div className={cn("flex min-w-0 items-center gap-2", "flex-1", !isAssistant && "basis-0")}>
                 <SidebarTrigger aria-label="Abrir o menu completo" title="Menu completo"
                   className="glass h-11 w-11 shrink-0 rounded-full hover:bg-transparent" />
                 {hub ? (
                   <HeaderBrand />
                 ) : (
                   <>
-                    {isAssistant && <TopNav glass compact />}
-                    {!isAssistant && <span className="truncate text-base font-semibold tracking-tight text-foreground">{crumb}</span>}
+                    <HeaderWatermark named={!isAssistant} />
+                    {!isAssistant && <span className="truncate text-base font-semibold tracking-tight text-foreground">{shortOnPhone(crumb)}</span>}
                   </>
                 )}
-                <div
-                  ref={setAssistantHeaderTarget}
-                  className={isAssistant ? "flex min-w-0 flex-1 items-center" : "hidden"}
-                />
+                <div ref={setTitleSlot} className={isAssistant && !split ? "flex min-w-0 flex-1 items-center" : "hidden"} />
+                {split && <span className="truncate text-[0.95rem] font-semibold tracking-tight">Dois assistentes</span>}
               </div>
 
-              {!isAssistant && <TopNav glass />}
+              <TopNav glass tight={isAssistant && !split} />
 
-              <div className={cn("flex shrink-0 items-center justify-end gap-1.5 md:gap-2", !isAssistant && "flex-1 basis-0")}>
+              <div className={cn("flex shrink-0 items-center justify-end gap-1.5 md:gap-2", !isAssistant && "lg:flex-1 lg:basis-0")}>
+                <div ref={setToolsSlot} className={isAssistant && !split ? "flex shrink-0 items-center" : "hidden"} />
                 {hub && (
                   <Link to="/registros" aria-label="Meus registros" title="Meus registros" className="glass hidden h-11 w-11 shrink-0 place-items-center rounded-full xl:grid">
                     <FolderOpen className="h-[18px] w-[18px]" />
@@ -204,7 +234,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
                   onClick={() => setSearchOpen(true)}
                   aria-label="Buscar casos, notas e assistentes"
                   title="Buscar (Ctrl+K)"
-                  className={cn("h-11 w-11 shrink-0 place-items-center rounded-full", "glass", isAssistant ? "hidden xl:grid" : "grid")}
+                  className={cn("h-11 w-11 shrink-0 place-items-center rounded-full", "glass", isAssistant ? "hidden min-[1440px]:grid" : "grid")}
                 >
                   <Search className="h-[18px] w-[18px]" />
                 </button>
@@ -218,7 +248,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
                 >
                   <Sparkles className="h-[18px] w-[18px]" />
                 </button>
-                <span className="hidden md:contents">
+                <span className={isAssistant ? "hidden min-[1440px]:contents" : "hidden md:contents"}>
                   <HeaderThemeToggle className="glass h-11 w-11 rounded-full border-0 md:h-11 md:w-11" />
                 </span>
                 <div className="glass shrink-0 rounded-full [&_button]:h-11 [&_button]:w-11 [&_button]:rounded-full"><NotificationBell /></div>
@@ -227,13 +257,16 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
             </header>
 
             <main className={cn(
-              "glass-scope flex-1 overflow-x-clip p-4 md:p-6 lg:p-8",
+              isAssistant ? "glass-scope flex h-[calc(100dvh-3.5rem)] flex-none flex-col overflow-y-auto overflow-x-hidden [&>:not(.assistant-stage)]:mx-4" : "glass-scope flex-1 overflow-x-clip p-4 md:p-6 lg:p-8",
               !hub && "glass-work",
               bottomNav && "max-lg:pb-28",
             )}>
               <AnnouncementsBanner />
               <BlackInAppOffer fallback={<TrialCountdownBanner />} />
-              <AccessContentGate><Suspense fallback={<PageFallback />}>{children}</Suspense></AccessContentGate>
+              <AccessContentGate>
+                <AssistantStage title={titleSlot} tools={toolsSlot} onVisible={onVisible} />
+                {!isAssistant && <Suspense fallback={<PageFallback />}>{children}</Suspense>}
+              </AccessContentGate>
             </main>
           </div>
         </div>
@@ -246,6 +279,6 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
       <AssistantPromoEngine />
       <ConciergeInternal open={conciergeOpen} onOpenChange={setConciergeOpen} />
       <LegacyTrialInviteDialog />
-    </AssistantHeaderSlotProvider>
+    </>
   );
 }

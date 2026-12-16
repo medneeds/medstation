@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Abertura da conversa de qualquer assistente: apresentação à esquerda, sugestões em cartões à direita.
- * A troca para uma coluna depende da largura do próprio chat (.agent-intro), não da tela,
- * porque o menu lateral e a Estação de trabalho estreitam a conversa.
+ * Cabe sempre inteira, sem rolagem: largura e altura vêm da própria área da conversa (.chat-area), não da tela,
+ * porque o menu lateral, a tela dividida e a Estação de trabalho mudam o espaço.
  */
 export function AgentIntro({ greeting, icon, suggestions, onPick, onContinue }: {
   greeting: AgentGreeting; icon: ReactNode; suggestions: AgentSuggestion[]; onPick: (text: string) => void; onContinue?: () => void;
@@ -18,9 +18,9 @@ export function AgentIntro({ greeting, icon, suggestions, onPick, onContinue }: 
         <div className="min-w-0">
           <span className="glass-orb agent-intro-icon" aria-hidden="true">{icon}</span>
           <h2 className="agent-intro-title text-balance font-bold tracking-tight">{greeting.title}</h2>
-          <p className="glass-muted mt-3 max-w-[46ch] text-pretty text-[0.95rem] leading-relaxed">{greeting.subtitle}</p>
+          <p className="glass-muted agent-intro-text max-w-[46ch] text-pretty">{greeting.subtitle}</p>
           {onContinue && (
-            <Button onClick={onContinue} variant="outline" className="mt-5 h-11 px-5">
+            <Button onClick={onContinue} variant="outline" className="agent-intro-resume px-5">
               <History aria-hidden="true" /> Continuar última conversa
             </Button>
           )}
@@ -30,9 +30,9 @@ export function AgentIntro({ greeting, icon, suggestions, onPick, onContinue }: 
             {suggestions.map(({ icon: Icon, text, label }) => (
               <li key={text} className="min-w-0">
                 <button type="button" onClick={() => onPick(text)}
-                  className="glass glass-lift agent-intro-card flex h-full w-full flex-col justify-between gap-3 rounded-[1.5rem] p-4 text-left">
-                  <span className="glass-orb h-11 w-11 rounded-2xl" aria-hidden="true"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
-                  <span className="text-pretty text-[0.95rem] font-semibold leading-snug">{label ?? text}</span>
+                  className="glass glass-lift agent-intro-card flex h-full w-full text-left">
+                  <span className="glass-orb agent-intro-orb shrink-0" aria-hidden="true"><Icon strokeWidth={1.9} /></span>
+                  <span className="agent-intro-label min-w-0 text-pretty font-semibold">{label ?? text}</span>
                 </button>
               </li>
             ))}

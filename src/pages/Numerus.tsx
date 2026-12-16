@@ -19,7 +19,7 @@ export default function Numerus() {
 
   return (
     <PremiumAgentGuard agentName="Numerus">
-      <div className="h-[calc(100dvh-3.5rem)] -m-4 md:-m-6 lg:-m-8 flex flex-col min-h-0">
+      <div className="assistant-page flex flex-col min-h-0">
         <div className="shrink-0 flex items-center gap-1.5 px-3 sm:px-5 pt-3 pb-2 border-b border-border/40">
           {tabs.map((t) => (
             <button
@@ -40,9 +40,9 @@ export default function Numerus() {
         </div>
 
         <div className="flex-1 min-h-0">
-          {tab === "calculadoras" ? (
-            <CalculatorPanel />
-          ) : (
+          {tab === "calculadoras" && <CalculatorPanel />}
+          {/* Escondida, não fechada: voltar ao chat encontra a conversa como estava */}
+          <div className={cn("h-full", tab !== "chat" && "hidden")}>
             <AgentChat
               agentName="Numerus"
               agentIcon={<Sigma className="h-8 w-8" />}
@@ -51,7 +51,7 @@ export default function Numerus() {
               caseId={caseId}
               placeholder="Calculadoras médicas e conversores de unidades para seu dia a dia..."
             />
-          )}
+          </div>
         </div>
       </div>
     </PremiumAgentGuard>

@@ -238,7 +238,7 @@ export default function Onboarding() {
     trackEvent("onboarding_completed", { source: "first_access", feature: recommendation.primaryPath });
     markCompleted(recommendation.primaryPath as DiscoveryPathId, recommendation.recommendedTools);
     storeDiscoveryPath(recommendation.primaryPath);
-    navigate(destination === "dashboard" ? "/dashboard" : "/dashboard#caminhos", { replace: true });
+    navigate(destination === "dashboard" ? "/dashboard" : "/assistentes", { replace: true });
     } catch (error) {
       handleSaveError(error);
     } finally {

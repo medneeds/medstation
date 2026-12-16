@@ -6,11 +6,12 @@ import { operadorActionForPath } from "@/lib/operador";
 
 export default function Operador() {
   const { pathname } = useLocation();
-  const initialAction = operadorActionForPath(pathname);
+  // Fora do Operador (assistente guardado), não mexe na ação que o médico escolheu.
+  const initialAction = pathname.startsWith("/operador") ? operadorActionForPath(pathname) : undefined;
 
   return (
     <PremiumAgentGuard agentName="Modo Operador">
-      <div className="h-[calc(100dvh-3.5rem)] -m-4 md:-m-6 lg:-m-8">
+      <div className="assistant-page">
         <AgentChat
           agentName="Modo Operador"
           agentIcon={<Workflow className="h-8 w-8" />}

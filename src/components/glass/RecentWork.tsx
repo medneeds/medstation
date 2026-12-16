@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Workflow, type LucideIcon } from "lucide-react";
+import { History, Workflow, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ALL_ASSISTANTS } from "@/lib/discoveryPaths";
 import { relativeTime } from "@/lib/relativeTime";
@@ -12,9 +12,9 @@ const TOOLS = new Map<string, { title: string; url: string; icon: LucideIcon }>(
   ["operador", { title: "Modo Operador", url: "/operador", icon: Workflow }] as const,
 ]);
 
-/** Últimas conversas. Mostra só o nome da conversa, nunca o conteúdo: a tela pode estar num computador do hospital. */
+/** A última conversa, em uma linha. Mostra só o nome, nunca o conteúdo: a tela pode estar num computador do hospital. */
 export function RecentWork() {
-  const [rows, setRows] = useState<Row[]>([]);
+  const [last, setLast] = useState<Row | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -23,29 +23,23 @@ export function RecentWork() {
       if (!session) return;
       const { data } = await supabase.from("conversations").select("id, agent_type, name, updated_at")
         .eq("user_id", session.user.id).order("updated_at", { ascending: false }).limit(12);
-      if (active) setRows(((data ?? []) as Row[]).filter((r) => TOOLS.has(r.agent_type)).slice(0, 4));
+      if (active) setLast(((data ?? []) as Row[]).find((r) => TOOLS.has(r.agent_type)) ?? null);
     })();
     return () => { active = false; };
   }, []);
 
-  if (!rows.length) return null;
+  const tool = last && TOOLS.get(last.agent_type);
+  // A altura fica reservada: a tela não pula quando a conversa chega.
   return (
-    <section aria-labelledby="continuar" className="space-y-3">
-      <h2 id="continuar" className="text-xl md:text-2xl">Continue de onde parou</h2>
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4 md:gap-4">
-        {rows.map((r) => {
-          const tool = TOOLS.get(r.agent_type)!;
-          return (
-            <Link key={r.id} to={tool.url} state={{ openConversation: r.id }} className="glass glass-lift flex min-w-0 items-center gap-3 rounded-[1.35rem] p-3">
-              <span className="glass-orb h-11 w-11 rounded-[0.85rem]"><tool.icon className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" /></span>
-              <span className="min-w-0">
-                <span className="block truncate font-semibold leading-tight">{r.name}</span>
-                <span className="glass-muted block truncate text-sm">{tool.title}, {relativeTime(r.updated_at)}</span>
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-    </section>
+    <div className="mt-4 flex h-11 justify-center md:mt-5">
+      {last && tool && (
+        <Link to={tool.url} state={{ openConversation: last.id }} title={`${tool.title}, ${relativeTime(last.updated_at)}`}
+          className="side-row inline-flex h-11 min-w-0 max-w-full items-center gap-2 rounded-full px-4 text-sm">
+          <History className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
+          <span className="glass-muted shrink-0">Continuar</span>
+          <span className="truncate font-semibold">{last.name}</span>
+        </Link>
+      )}
+    </div>
   );
 }
