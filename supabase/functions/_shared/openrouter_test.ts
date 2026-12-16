@@ -1,5 +1,5 @@
 import { deepStrictEqual as assertEquals } from "node:assert";
-import { BACKUP_MODEL, buildBody, CLINICAL_MODEL, DEFAULT_MAX_TOKENS, FAST_MODEL, openRouterChat, STRONG_MODEL } from "./openrouter.ts";
+import { BACKUP_MODEL, buildBody, CLINICAL_MODEL, DEFAULT_MAX_TOKENS, fallbackMetadata, FAST_MODEL, openRouterChat, servedModel, STRONG_MODEL } from "./openrouter.ts";
 
 function fakeFetch(statuses: number[]) {
   const calls: Array<Record<string, unknown>> = [];
@@ -67,4 +67,19 @@ Deno.test("falha de rede vira 503 e tenta a reserva", async () => {
 Deno.test("reserva gpt-5 vai com raciocínio mínimo; o modelo pedido não muda", () => {
   assertEquals(buildBody({ model: FAST_MODEL, messages: msgs }, BACKUP_MODEL).reasoning, { effort: "minimal" });
   assertEquals(buildBody({ model: FAST_MODEL, messages: msgs }, FAST_MODEL).reasoning, undefined);
+});
+
+Deno.test("o rastro diz quem respondeu quando a reserva assume", async () => {
+  const { impl } = fakeFetch([403, 200]);
+  const { response } = await openRouterChat({ model: FAST_MODEL, messages: msgs }, { fetchImpl: impl, key: "k" });
+  assertEquals(servedModel(response, FAST_MODEL), BACKUP_MODEL);
+  assertEquals(fallbackMetadata(response), { fallback_from: FAST_MODEL, first_status: 403 });
+});
+
+Deno.test("sem troca, o rastro mantém o modelo pedido e não cria metadados", async () => {
+  const { impl } = fakeFetch([200]);
+  const { response } = await openRouterChat({ model: STRONG_MODEL, messages: msgs }, { fetchImpl: impl, key: "k" });
+  assertEquals(servedModel(response, STRONG_MODEL), STRONG_MODEL);
+  assertEquals(fallbackMetadata(response), {});
+  assertEquals(servedModel(new Response(), "x"), "x");
 });

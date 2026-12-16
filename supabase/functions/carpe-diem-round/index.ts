@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
-import { openRouterFetch } from "../_shared/openrouter.ts";
+import { openRouterFetch, fallbackMetadata, servedModel } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -153,12 +153,12 @@ Reescreva a evolução completa já com esse ajuste.`;
       userId: user.id,
       assistant: "carpe-diem",
       functionName: "carpe-diem-round",
-      model: MODEL,
+      model: servedModel(res, MODEL),
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
       totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
       latencyMs: Date.now() - started,
-      status: "ok",
+      status: "ok", metadata: fallbackMetadata(res),
     });
 
     return new Response(JSON.stringify({ content }), {

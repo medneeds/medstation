@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
-import { BACKUP_MODEL, CLINICAL_MODEL, FAST_MODEL, openRouterChat } from "../_shared/openrouter.ts";
+import { BACKUP_MODEL, CLINICAL_MODEL, FAST_MODEL, fallbackMetadata, openRouterChat } from "../_shared/openrouter.ts";
 import { textToSegments, type RoundSegment } from "../_shared/round-segments.ts";
 import { extractJsonObject } from "./topics.ts";
 import {
@@ -107,7 +107,7 @@ async function organize(admin: SupabaseClient, session: Row, userId: string): Pr
       }, { label: "round-structure", fallbackModels: [CLINICAL_MODEL, BACKUP_MODEL] });
       if (!res.ok) { const body = await res.text(); console.error("[ROUND-STRUCTURE] AI error:", res.status, body.slice(0, 200)); log("error", { metadata: { http_status: res.status } }); return { error: res.status }; }
       const data = await res.json();
-      log("ok", { model: used, inputTokens: data?.usage?.prompt_tokens, outputTokens: data?.usage?.completion_tokens, totalTokens: data?.usage?.total_tokens, costUsdOverride: data?.usage?.cost, metadata: { patients: focus.length, group: g } });
+      log("ok", { model: used, inputTokens: data?.usage?.prompt_tokens, outputTokens: data?.usage?.completion_tokens, totalTokens: data?.usage?.total_tokens, costUsdOverride: data?.usage?.cost, metadata: { patients: focus.length, group: g, ...fallbackMetadata(res) } });
       const raw = extractJsonObject(String(data?.choices?.[0]?.message?.content ?? ""));
       return raw ? { raw } : { error: 422 };
     } catch (e) { console.error("[ROUND-STRUCTURE] falha no grupo", g, (e as Error).message); log("error"); return { error: 500 }; }

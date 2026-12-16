@@ -18,7 +18,7 @@ import {
   redactCopilotText,
   sanitizeCopilotHistory,
 } from "./catalog.ts";
-import { openRouterFetch } from "../_shared/openrouter.ts";
+import { openRouterFetch, fallbackMetadata, servedModel } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -171,7 +171,7 @@ serve(async (req) => {
     }
     if (!response.ok) {
       console.error("[copilot-chat] AI error", response.status, await response.text());
-      void logAIUsage({ userId, assistant: "copiloto", functionName: "copilot-chat", model: MODEL, status: "error" });
+      void logAIUsage({ userId, assistant: "copiloto", functionName: "copilot-chat", model: servedModel(response, MODEL), status: "error", metadata: fallbackMetadata(response) });
       return json({ error: "Não consegui responder agora. Tente de novo em instantes." }, 502);
     }
 
@@ -188,13 +188,13 @@ serve(async (req) => {
       userId,
       assistant: "copiloto",
       functionName: "copilot-chat",
-      model: MODEL,
+      model: servedModel(response, MODEL),
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
       totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
       latencyMs: Date.now() - started,
       status: "ok",
-      metadata: { actions: parsed.actions, page: page?.id ?? null },
+      metadata: { actions: parsed.actions, page: page?.id ?? null, ...fallbackMetadata(response) },
     });
 
     return json(parsed);

@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
-import { FAST_MODEL, openRouterChat } from "../_shared/openrouter.ts";
+import { FAST_MODEL, openRouterChat, fallbackMetadata, servedModel } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -117,11 +117,11 @@ INSTRUÇÕES:
     void logAIUsage({
       assistant: "suporte",
       functionName: "support-chat",
-      model: "google/gemini-2.5-flash-lite",
+      model: servedModel(response, "google/gemini-2.5-flash-lite"),
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
       totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
-      status: "ok",
+      status: "ok", metadata: fallbackMetadata(response),
     });
 
     return new Response(

@@ -5,7 +5,7 @@ import { cleanPrescription, prescriptionPromptFor } from "./prescription.ts";
 import { acceptLabeledTranscript, SPEAKERS_PROMPT } from "./speakers.ts";
 import { cleanDocument, documentPromptFor, liveContextHint, parseClinicalContext, readResponsesText } from "./clinical-context.ts";
 import { splitDataAlert } from "../_shared/admissao-emergencia-v2.ts";
-import { CLINICAL_MODEL, openRouterChat } from '../_shared/openrouter.ts';
+import { CLINICAL_MODEL, fallbackMetadata, openRouterChat, servedModel } from '../_shared/openrouter.ts';
 import { openRouterFetch } from "../_shared/openrouter.ts";
 
 const DOCUMENT_MODEL = CLINICAL_MODEL;
@@ -61,16 +61,16 @@ serve(async (req) => {
         }, { label: "structure-anamnesis:document" });
       if (!dres.ok) {
         console.error('Document error:', dres.status, await dres.text());
-        void logAIUsage({ userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: DOCUMENT_MODEL, latencyMs: Date.now() - started, status: 'error' });
+        void logAIUsage({ userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: servedModel(dres, DOCUMENT_MODEL), latencyMs: Date.now() - started, status: 'error', metadata: fallbackMetadata(dres) });
         const status = dres.status === 429 || dres.status === 402 ? dres.status : 500;
         const msg = status === 429 ? 'Limite de requisições excedido. Tente novamente em alguns segundos.' : status === 402 ? 'Créditos de IA esgotados.' : 'Não foi possível montar o documento agora.';
         return new Response(JSON.stringify({ error: msg }), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
       const ddata = await dres.json();
       void logAIUsage({
-        userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: dmodel,
+        userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: servedModel(dres, dmodel),
         inputTokens: ddata.usage?.prompt_tokens, outputTokens: ddata.usage?.completion_tokens, totalTokens: ddata.usage?.total_tokens, costUsdOverride: ddata?.usage?.cost,
-        latencyMs: Date.now() - started, status: 'ok',
+        latencyMs: Date.now() - started, status: 'ok', metadata: fallbackMetadata(dres),
       });
       // Admissão Emergência 2.0: o alerta de dados pobres volta separado, para virar uma segunda mensagem.
       const { document: rawDoc, alert } = splitDataAlert(ddata.choices?.[0]?.message?.content ?? '');
@@ -99,14 +99,14 @@ serve(async (req) => {
       });
       if (!lres.ok) {
         console.error('Speakers error:', lres.status, await lres.text());
-        void logAIUsage({ userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:speakers', model: 'google/gemini-3-flash-preview', latencyMs: Date.now() - started, status: 'error' });
+        void logAIUsage({ userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:speakers', model: servedModel(lres, 'google/gemini-3-flash-preview'), latencyMs: Date.now() - started, status: 'error', metadata: fallbackMetadata(lres) });
         return new Response(JSON.stringify({ labeled: null }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
       const ldata = await lres.json();
       void logAIUsage({
-        userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:speakers', model: 'google/gemini-3-flash-preview',
+        userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:speakers', model: servedModel(lres, 'google/gemini-3-flash-preview'),
         inputTokens: ldata.usage?.prompt_tokens, outputTokens: ldata.usage?.completion_tokens, totalTokens: ldata.usage?.total_tokens, costUsdOverride: ldata?.usage?.cost,
-        latencyMs: Date.now() - started, status: 'ok',
+        latencyMs: Date.now() - started, status: 'ok', metadata: fallbackMetadata(lres),
       });
       const labeled = acceptLabeledTranscript(original, ldata.choices?.[0]?.message?.content || '');
       return new Response(JSON.stringify({ labeled }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -126,16 +126,16 @@ serve(async (req) => {
         }, { label: "structure-anamnesis:prescription" });
       if (!pres.ok) {
         console.error('Prescription error:', pres.status, await pres.text());
-        void logAIUsage({ userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: DOCUMENT_MODEL, latencyMs: Date.now() - started, status: 'error' });
+        void logAIUsage({ userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: servedModel(pres, DOCUMENT_MODEL), latencyMs: Date.now() - started, status: 'error', metadata: fallbackMetadata(pres) });
         const status = pres.status === 429 || pres.status === 402 ? pres.status : 500;
         const msg = status === 429 ? 'Limite de requisições excedido. Tente novamente em alguns segundos.' : status === 402 ? 'Créditos de IA esgotados.' : 'Não foi possível sugerir a prescrição agora.';
         return new Response(JSON.stringify({ error: msg }), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
       const pdata = await pres.json();
       void logAIUsage({
-        userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: pmodel,
+        userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: servedModel(pres, pmodel),
         inputTokens: pdata.usage?.prompt_tokens, outputTokens: pdata.usage?.completion_tokens, totalTokens: pdata.usage?.total_tokens, costUsdOverride: pdata?.usage?.cost,
-        latencyMs: Date.now() - started, status: 'ok',
+        latencyMs: Date.now() - started, status: 'ok', metadata: fallbackMetadata(pres),
       });
       const prescription = cleanPrescription(pdata.choices?.[0]?.message?.content ?? '');
       return new Response(JSON.stringify({ prescription, context: clinicalContext }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -205,11 +205,11 @@ PRÓXIMOS PASSOS
         userId: user.id,
         assistant: 'consultorio',
         functionName: 'structure-anamnesis:summary',
-        model: 'google/gemini-3-flash-preview',
+        model: servedModel(sres, 'google/gemini-3-flash-preview'),
         inputTokens: sdata.usage?.prompt_tokens,
         outputTokens: sdata.usage?.completion_tokens,
         totalTokens: sdata.usage?.total_tokens, costUsdOverride: sdata?.usage?.cost,
-        status: 'ok',
+        status: 'ok', metadata: fallbackMetadata(sres),
       });
 
       const summary = (sdata.choices?.[0]?.message?.content || '').trim();
@@ -313,11 +313,11 @@ SEÇÕES PARA ESTRUTURAR:
       userId: user.id,
       assistant: "consultorio",
       functionName: "structure-anamnesis",
-      model: "google/gemini-3-flash-preview",
+      model: servedModel(response, "google/gemini-3-flash-preview"),
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
       totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
-      status: "ok",
+      status: "ok", metadata: fallbackMetadata(response),
     });
 
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];

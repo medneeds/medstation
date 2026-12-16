@@ -31,7 +31,7 @@ import {
   validateEcgOutputMode,
   type EcgEvidenceRowLike,
 } from "../_shared/ecg-interpreter.ts";
-import { openRouterFetch } from "../_shared/openrouter.ts";
+import { openRouterFetch, fallbackMetadata, servedModel } from "../_shared/openrouter.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -240,7 +240,7 @@ serve(async (req) => {
   if (!upstream.ok || !upstream.body) {
     const errorText = await upstream.text().catch(() => "");
     console.error("[ecg-interpret] gateway error:", upstream.status, errorText.slice(0, 500));
-    void logAIUsage({ userId, assistant: ASSISTANT, functionName: FUNCTION_NAME, model: ECG_MODEL, status: "error", latencyMs: Date.now() - startedAt, metadata: { ...logMetadata, upstream_status: upstream.status } });
+    void logAIUsage({ userId, assistant: ASSISTANT, functionName: FUNCTION_NAME, model: servedModel(upstream, ECG_MODEL), status: "error", latencyMs: Date.now() - startedAt, metadata: { ...logMetadata, upstream_status: upstream.status, ...fallbackMetadata(upstream) } });
 
     if (upstream.status === 429) return json({ error: "Limite de requisições de IA excedido. Tente novamente em instantes." }, 429);
     if (upstream.status === 402) return json({ error: "Créditos de IA esgotados. Contate o suporte." }, 402);
@@ -250,7 +250,7 @@ serve(async (req) => {
 
   const stream = teeStreamWithUsage(
     upstream.body,
-    { userId, assistant: ASSISTANT, functionName: FUNCTION_NAME, model: ECG_MODEL, status: "ok", metadata: logMetadata },
+    { userId, assistant: ASSISTANT, functionName: FUNCTION_NAME, model: servedModel(upstream, ECG_MODEL), status: "ok", metadata: { ...logMetadata, ...fallbackMetadata(upstream) } },
     startedAt,
   );
 
