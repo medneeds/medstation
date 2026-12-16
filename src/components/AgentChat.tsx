@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { getAgentSuggestions } from "@/lib/agentIntro";
 import { OutputControl } from "@/components/chat/OutputControl";
 import { AssistantGlyph } from "@/components/AssistantGlyph";
@@ -1987,7 +1988,7 @@ export function AgentChat({
     <div 
       className={
         focusMode || workflowMode
-          ? "fixed inset-x-0 bottom-0 top-14 z-[60] bg-background flex flex-col p-4 md:p-6 overflow-hidden animate-fade-in"
+          ? "glass-focus fixed inset-x-0 bottom-0 top-14 z-[60] flex flex-col p-4 md:p-6 overflow-hidden animate-fade-in"
           : "flex flex-col h-full px-3 pt-0 pb-1.5 md:p-4"
       }
 
@@ -2048,7 +2049,7 @@ export function AgentChat({
               onValueChange={(value) => setSelectedCaseId(value === "none" ? undefined : value)}
             >
               <SelectTrigger
-                className="h-8 w-8 min-w-0 shrink justify-center gap-0 px-0 text-xs sm:w-40 sm:justify-between sm:px-2.5 lg:w-48"
+                className="glass h-9 w-9 min-w-0 shrink justify-center gap-0 rounded-full border-0 px-0 text-xs sm:w-40 sm:justify-between sm:px-2.5 lg:w-48"
                 aria-label="Selecionar caso"
                 title="Selecionar caso"
               >
@@ -2268,7 +2269,7 @@ export function AgentChat({
       >
       {/* Chat messages */}
 
-      <ScrollArea className="flex-1 py-4">
+      <ScrollArea className="flex-1 py-2 [mask-image:linear-gradient(to_bottom,transparent,black_1.25rem,black_calc(100%-1.25rem),transparent)]">
         {!currentConversation || currentConversation.messages.length === 0 ? (
           (() => {
             const greetings: Record<string, { title: string; subtitle: string }> = {
@@ -2321,30 +2322,14 @@ export function AgentChat({
               subtitle: "Pode começar — eu cuido do resto.",
             };
             return (
-              <div className="text-center py-5 md:py-6 text-muted-foreground max-w-xl mx-auto px-3 md:px-4">
-                <div className="relative inline-flex items-center justify-center mb-4 animate-orb-float" style={{ willChange: "transform" }}>
-                  {/* Subtle expanding ring */}
-                  <span className="pointer-events-none absolute inset-0 rounded-full bg-primary/15 animate-orb-ring" />
-                  {/* Slow rotating conic shimmer — discreet */}
-                  <span
-                    className="pointer-events-none absolute -inset-1.5 rounded-full opacity-30 blur-md animate-orb-spin-slow"
-                    style={{
-                      background:
-                        "conic-gradient(from 0deg, hsl(var(--primary) / 0.0), hsl(var(--primary) / 0.25), hsl(var(--primary) / 0.0), hsl(var(--primary) / 0.2), hsl(var(--primary) / 0.0))",
-                    }}
-                  />
-                  {/* Soft outer glow */}
-                  <span className="pointer-events-none absolute -inset-2 rounded-full bg-primary/8 blur-xl animate-orb-shimmer" />
-                  {/* Core orb: big on mobile, compact on desktop to free room for the chat */}
-                  <AssistantGlyph size="orb" className={agentColor}>
-                    {agentIcon}
-                  </AssistantGlyph>
-
-                </div>
-                <p className="text-[15px] md:text-lg font-medium leading-snug text-foreground tracking-tight">{g.title}</p>
-                <p className="text-xs md:text-sm mt-1.5 leading-relaxed">{g.subtitle}</p>
+              <div className="mx-auto max-w-2xl px-3 py-8 text-center md:px-4 md:py-[min(9vh,5.5rem)]">
+                <span className="glass-orb mx-auto mb-5 h-16 w-16 rounded-[1.35rem] md:h-20 md:w-20 md:rounded-[1.6rem] [&_svg]:h-8 [&_svg]:w-8 md:[&_svg]:h-10 md:[&_svg]:w-10" aria-hidden="true">
+                  {agentIcon}
+                </span>
+                <h2 className="text-balance text-xl font-bold leading-tight tracking-tight text-foreground md:text-3xl">{g.title}</h2>
+                <p className="glass-muted mx-auto mt-2 max-w-xl text-pretty text-sm leading-relaxed md:text-base">{g.subtitle}</p>
                 {!professorMode && getAgentSuggestions(agentType).length > 0 && (
-                  <div className="mt-4 flex flex-wrap justify-center gap-1.5 md:gap-2">
+                  <div className="mt-6 flex flex-wrap justify-center gap-2">
                     {getAgentSuggestions(agentType).map((s) => (
                       <button
                         key={s}
@@ -2353,7 +2338,7 @@ export function AgentChat({
                           setMessage(s);
                           textareaRef.current?.focus();
                         }}
-                        className="text-[11px] md:text-xs px-3 py-1.5 rounded-full border border-border/60 bg-background/60 text-muted-foreground transition-colors duration-150 hover:text-foreground hover:border-primary/50 hover:bg-primary/5"
+                        className="glass glass-lift min-h-10 rounded-full px-4 py-2 text-sm font-medium text-foreground"
                       >
                         {s}
                       </button>
@@ -2375,7 +2360,7 @@ export function AgentChat({
             );
           })()
         ) : (
-          <div className="space-y-4 px-1 md:px-2">
+          <div className={workflowMode ? "space-y-4 px-1" : "mx-auto max-w-5xl space-y-5 px-1 md:px-2"}>
             {currentConversation.messages.map((msg) => {
               const isThinking = msg.role === "assistant" && msg.id === "streaming-temp" && (msg.content === "Pensando..." || msg.content === "");
               const isStreaming = msg.role === "assistant" && msg.id === "streaming-temp" && !isThinking;
@@ -2393,14 +2378,14 @@ export function AgentChat({
                         : msg.role === "assistant"
                           ? "max-w-[96%] md:max-w-[92%]"
                           : "max-w-[90%] md:max-w-[92%]"
-                  } rounded-2xl px-3 md:px-4 relative group ${
+                  } rounded-[1.4rem] px-4 relative group ${
                     msg.role === "user"
-                      ? "bg-primary text-primary-foreground py-2 md:py-3 md:bg-primary/[0.07] md:text-foreground md:border md:border-primary/25"
+                      ? "glass-cta py-3"
                       : isThinking
-                        ? "bg-muted/60 py-2 md:py-2.5"
+                        ? "glass-flat py-3"
                         : workflowMode
-                          ? "bg-muted/15 border border-border/40 py-2 px-3"
-                          : "bg-muted/25 border border-border/50 pt-4 md:pt-5 px-4 md:px-6 pb-14 md:pb-11"
+                          ? "work-read py-2 px-3"
+                          : "work-read pt-5 md:pt-6 px-4 md:px-7 pb-14 md:pb-12"
                   }`}
                 >
                   {msg.audioBlob && msg.audioUrl ? (
@@ -2439,11 +2424,6 @@ export function AgentChat({
                     </>
                   ) : (
                     <>
-                      {msg.role === "user" && (
-                        <p className="hidden md:block text-[10px] uppercase tracking-[0.16em] text-primary/80 font-medium mb-1">
-                          Sua solicitação
-                        </p>
-                      )}
                       {msg.role === "user" && (() => {
                         const rxInfo = describeRadiologyMessage(msg.metadata);
                         const ecgInfo = describeEcgMessage(msg.metadata);
@@ -2467,7 +2447,7 @@ export function AgentChat({
                                 className="h-14 w-14 md:h-16 md:w-16 rounded-lg object-cover border border-primary-foreground/30 md:border-primary/25 bg-black/20"
                               />
                             ))}
-                            <span className="inline-flex items-center gap-1 rounded-full bg-primary-foreground/15 md:bg-primary/10 md:text-primary px-2 py-0.5 text-[11px] font-medium">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,currentColor_14%,transparent)] px-2 py-0.5 text-[11px] font-medium">
                               <ChipIcon className="h-3 w-3" />
                               {label}
                             </span>
@@ -2500,7 +2480,7 @@ export function AgentChat({
                                     return next;
                                   })
                                 }
-                                className="mt-1 inline-flex items-center gap-1 text-xs font-medium underline-offset-2 hover:underline md:text-primary"
+                                className="mt-1 inline-flex items-center gap-1 text-xs font-medium underline-offset-2 hover:underline"
                                 aria-expanded={!collapsed}
                               >
                                 {collapsed ? "Mostrar texto completo" : "Recolher"}
@@ -2514,7 +2494,7 @@ export function AgentChat({
 
                   <p className="text-xs opacity-70 mt-1 flex items-center gap-1">
                     <span>
-                      {new Date(msg.created_at).toLocaleTimeString([], {
+                      {new Date(msg.created_at).toLocaleTimeString("pt-BR", {
                         hour: '2-digit',
                         minute: '2-digit'
                       })}
@@ -2594,7 +2574,7 @@ export function AgentChat({
       </ScrollArea>
 
       {/* Input area */}
-      <div className="md:border-t pt-1.5 md:pt-4 sticky bottom-0 bg-background z-10 pb-[env(safe-area-inset-bottom)] md:static md:pb-0">
+      <div className={cn("sticky bottom-0 z-10 w-full pb-[env(safe-area-inset-bottom)] pt-1.5 md:static md:pb-0 md:pt-3", !workflowMode && "mx-auto max-w-5xl")}>
         {/* Interpretador (Examinus): modalidade sempre visível e corrigível antes do envio */}
         {radiologyActive && (
           <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -2689,7 +2669,7 @@ export function AgentChat({
               pressed={usePipeSeparator}
               onPressedChange={setUsePipeSeparator}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))]"
               title="Separar com |"
             >
               <SeparatorVertical className="w-3 h-3 mr-1" />
@@ -2699,7 +2679,7 @@ export function AgentChat({
               pressed={includeTime}
               onPressedChange={setIncludeTime}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))]"
               title="Mostrar horário da coleta"
             >
               <Clock className="w-3 h-3 mr-1" />
@@ -2746,7 +2726,7 @@ export function AgentChat({
               pressed={directAHEMode}
               onPressedChange={(v) => setClinicusModes({ anamnese: v })}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20 gap-1"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1"
               title="Gerar anamnese estruturada direto"
             >
               <FileDown className="h-3 w-3" />
@@ -2768,7 +2748,7 @@ export function AgentChat({
               pressed={reportMode}
               onPressedChange={(v) => setClinicusModes({ relatorio: v })}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20 gap-1"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1"
               title="Relatório médico ou passagem de caso"
             >
               <ClipboardList className="h-3 w-3" />
@@ -2823,7 +2803,7 @@ export function AgentChat({
               pressed={bulaInteligenteMode}
               onPressedChange={(v) => { setBulaInteligenteMode(v); if (v) { setReceitaMode(false); setCasoTerapeuticoMode(false); } }}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20 gap-1"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1"
               title="Modo B.I."
             >
               <Pill className="h-3 w-3" />
@@ -2833,7 +2813,7 @@ export function AgentChat({
               pressed={casoTerapeuticoMode}
               onPressedChange={(v) => { setCasoTerapeuticoMode(v); if (v) { setBulaInteligenteMode(false); setReceitaMode(false); } }}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20 gap-1"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1"
               title="Prescrição por caso"
             >
               <Stethoscope className="h-3 w-3" />
@@ -2843,7 +2823,7 @@ export function AgentChat({
               pressed={receitaMode}
               onPressedChange={(v) => { setReceitaMode(v); if (v) { setBulaInteligenteMode(false); setCasoTerapeuticoMode(false); } }}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20 gap-1"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1"
               title="Modo Receita"
             >
               <ScrollText className="h-3 w-3" />
@@ -2857,7 +2837,7 @@ export function AgentChat({
               pressed={directLIMode}
               onPressedChange={setDirectLIMode}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20 gap-1"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1"
               title="Modo L.I."
             >
               <ListChecks className="h-3 w-3" />
@@ -2871,7 +2851,7 @@ export function AgentChat({
               pressed={quickCIDMode}
               onPressedChange={toggleQuickCID}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20 gap-1"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1"
               title="Modo C.R.: CID Rápido — sugere até 10 CIDs sem perguntas"
             >
               <Zap className="h-3 w-3" />
@@ -2881,7 +2861,7 @@ export function AgentChat({
               pressed={afastamentoMode}
               onPressedChange={toggleAfastamento}
               size="sm"
-              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-primary/20 gap-1"
+              className="h-7 px-2 text-xs rounded-full shrink-0 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1"
               title="Modo D.A.: Dias & Afastamento — CID do atestado e dias para trabalho administrativo e braçal"
             >
               <CalendarDays className="h-3 w-3" />
@@ -2959,7 +2939,7 @@ export function AgentChat({
         {!isMobile && AGENTS_WITH_CONTROLS.has(agentType) && (
           <div
             aria-label="Ajustes de saída"
-            className="flex flex-nowrap gap-1.5 items-center mb-2 px-0.5 py-0.5 overflow-x-auto scrollbar-none [&>button]:h-7 [&>button]:px-2.5 [&>button]:text-xs"
+            className="flex flex-nowrap gap-1.5 items-center mb-2 px-0.5 py-0.5 overflow-x-auto scrollbar-none [&>button]:h-9 [&>button]:px-3.5 [&>button]:text-sm [&>button_span]:text-sm [&>button:not([role=combobox]):not([data-state=on])]:bg-[var(--glass-fill-in)]"
           >
 
             {agentType === "clinicus" && (
@@ -2968,7 +2948,7 @@ export function AgentChat({
                   pressed={directAHEMode}
                   onPressedChange={(v) => setClinicusModes({ anamnese: v })}
                   size="sm"
-                  className="shrink-0 h-8 data-[state=on]:bg-primary/20 gap-1 rounded-full"
+                  className="shrink-0 h-8 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1 rounded-full"
                   title="Gerar anamnese hospitalar estruturada diretamente"
                 >
                   <FileDown className="h-4 w-4" />
@@ -2991,7 +2971,7 @@ export function AgentChat({
                   pressed={reportMode}
                   onPressedChange={(v) => setClinicusModes({ relatorio: v })}
                   size="sm"
-                  className="shrink-0 h-8 data-[state=on]:bg-primary/20 gap-1 rounded-full"
+                  className="shrink-0 h-8 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1 rounded-full"
                   title="Transformar informações soltas em relatório médico ou passagem de caso"
                 >
                   <ClipboardList className="h-4 w-4" />
@@ -3049,7 +3029,7 @@ export function AgentChat({
                 pressed={bulaInteligenteMode}
                 onPressedChange={(v) => { setBulaInteligenteMode(v); if (v) { setReceitaMode(false); setCasoTerapeuticoMode(false); } }}
                 size="sm"
-                className="shrink-0 h-8 data-[state=on]:bg-primary/20 gap-1 rounded-full"
+                className="shrink-0 h-8 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1 rounded-full"
                 title="Modo B.I.: Bula Inteligente"
               >
                 <Pill className="h-4 w-4" />
@@ -3059,7 +3039,7 @@ export function AgentChat({
                 pressed={casoTerapeuticoMode}
                 onPressedChange={(v) => { setCasoTerapeuticoMode(v); if (v) { setBulaInteligenteMode(false); setReceitaMode(false); } }}
                 size="sm"
-                className="shrink-0 h-8 data-[state=on]:bg-primary/20 gap-1 rounded-full"
+                className="shrink-0 h-8 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1 rounded-full"
                 title="Prescrição por caso: descreva o paciente e receba a terapêutica sugerida com evidência"
               >
                 <Stethoscope className="h-4 w-4" />
@@ -3069,7 +3049,7 @@ export function AgentChat({
                 pressed={receitaMode}
                 onPressedChange={(v) => { setReceitaMode(v); if (v) { setBulaInteligenteMode(false); setCasoTerapeuticoMode(false); } }}
                 size="sm"
-                className="shrink-0 h-8 data-[state=on]:bg-primary/20 gap-1 rounded-full"
+                className="shrink-0 h-8 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1 rounded-full"
                 title="Modo Receita: saída pronta para o receituário"
               >
                 <ScrollText className="h-4 w-4" />
@@ -3082,7 +3062,7 @@ export function AgentChat({
                 pressed={directLIMode}
                 onPressedChange={setDirectLIMode}
                 size="sm"
-                className="shrink-0 h-8 data-[state=on]:bg-primary/20 gap-1 rounded-full"
+                className="shrink-0 h-8 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1 rounded-full"
                 title="Modo L.I.: Leitura Sistemática"
               >
                 <ListChecks className="h-4 w-4" />
@@ -3095,7 +3075,7 @@ export function AgentChat({
                   pressed={quickCIDMode}
                   onPressedChange={toggleQuickCID}
                   size="sm"
-                  className="shrink-0 h-8 data-[state=on]:bg-primary/20 gap-1 rounded-full"
+                  className="shrink-0 h-8 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1 rounded-full"
                   title="Modo C.R.: CID Rápido"
                 >
                   <Zap className="h-4 w-4" />
@@ -3105,7 +3085,7 @@ export function AgentChat({
                   pressed={afastamentoMode}
                   onPressedChange={toggleAfastamento}
                   size="sm"
-                  className="shrink-0 h-8 data-[state=on]:bg-primary/20 gap-1 rounded-full"
+                  className="shrink-0 h-8 data-[state=on]:bg-[hsl(var(--glass-cta))] data-[state=on]:text-[hsl(var(--glass-cta-ink))] gap-1 rounded-full"
                   title="Modo D.A.: Dias & Afastamento — CID do atestado e dias para trabalho administrativo e braçal"
                 >
                   <CalendarDays className="h-4 w-4" />
@@ -3256,10 +3236,10 @@ export function AgentChat({
         {isMobile ? (
           /* Celular: uma única cápsula — anexar, texto que cresce, ditar e enviar */
           <div
-            className={`flex items-end gap-0.5 rounded-[1.4rem] border px-1 py-1 transition-colors ${
+            className={`glass flex items-end gap-0.5 rounded-[1.7rem] border px-1.5 py-1.5 transition-colors ${
               (message.length > 0 && !message.trim()) || overLimit
-                ? "border-destructive bg-muted/25"
-                : "border-border/60 bg-muted/25 focus-within:border-primary/60 focus-within:bg-background"
+                ? "border-destructive"
+                : "border-transparent focus-within:border-primary/70"
             }`}
           >
             <Button
@@ -3286,7 +3266,7 @@ export function AgentChat({
                 ? copy.placeholder
                 : agentType === "examinus" && examSuggestMode
                   ? "Peça um painel ou cole um caso"
-                  : "Escreva ou dite o caso…"}
+                  : currentConversation?.messages.length ? "Escreva…" : "Escreva ou dite o caso…"}
               maxLength={subscribed ? undefined : FREE_CHAR_LIMIT}
               rows={1}
               enterKeyHint="enter"
@@ -3362,10 +3342,10 @@ export function AgentChat({
         ) : (
           /* Desktop: campo compacto que cresce com o texto, ações numa linha fina abaixo */
           <div
-            className={`relative group rounded-2xl border-2 transition-colors duration-200 ${
+            className={`glass relative group rounded-[1.75rem] border-2 transition-colors duration-200 ${
               (message.length > 0 && !message.trim()) || overLimit
-                ? "border-destructive bg-muted/25"
-                : "border-border/40 bg-muted/25 focus-within:border-primary/60 focus-within:bg-background"
+                ? "border-destructive"
+                : "border-transparent focus-within:border-primary/70"
             }`}
           >
             <Textarea
@@ -3386,7 +3366,7 @@ export function AgentChat({
               maxLength={subscribed ? undefined : FREE_CHAR_LIMIT}
               aria-invalid={(message.length > 0 && !message.trim()) || overLimit}
               rows={1}
-              className={`w-full resize-none rounded-2xl border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 leading-relaxed pl-4 pr-11 pt-3 pb-1 ${
+              className={`w-full resize-none rounded-2xl border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 leading-relaxed pl-5 pr-12 pt-4 pb-1 ${
                 workflowMode
                   ? "min-h-[44px] max-h-44 text-sm"
                   : inputExpanded
@@ -3404,7 +3384,7 @@ export function AgentChat({
             >
               {inputExpanded ? <ChevronDown className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </button>
-            <div className="flex items-center justify-between gap-2 px-2 pb-2">
+            <div className="flex items-center justify-between gap-2 px-2.5 pb-2.5">
             <div className="flex items-center gap-1">
               <Button
                 variant="ghost"
@@ -3434,7 +3414,7 @@ export function AgentChat({
                   variant="outline"
                   onClick={runCaseSuggestions}
                   disabled={isLoading || suggestionsLoading}
-                  className="h-9 px-3 rounded-xl text-sm font-medium bg-background/90 hover:bg-primary/10 hover:border-primary/50"
+                  className="h-11 px-4 rounded-full text-sm font-medium hover:bg-primary/10 hover:border-primary/50"
                   title="Analisar o caso: lacunas da história, hipóteses diagnósticas e sugestões de conduta"
                 >
                   {suggestionsLoading ? (
@@ -3453,7 +3433,7 @@ export function AgentChat({
                     <Button
                       variant="outline"
                       disabled={isLoading}
-                      className="h-9 px-3 rounded-xl text-sm font-medium bg-background/90 hover:bg-primary/10 hover:border-primary/50"
+                      className="h-11 px-4 rounded-full text-sm font-medium hover:bg-primary/10 hover:border-primary/50"
                       title="Comprimir a última resposta em resumo do caso com abreviações médicas"
                     >
                       <Shrink className="h-4 w-4 mr-1.5 text-primary" />
@@ -3480,7 +3460,7 @@ export function AgentChat({
               <Button
                 onClick={sendMessage}
                 disabled={!canSend || isLoading || overLimit}
-                className="h-9 px-5 rounded-xl font-semibold transition-[opacity,box-shadow] duration-200 hover:opacity-90 active:scale-95"
+                className="h-11 px-6 rounded-full font-semibold transition-[opacity,box-shadow] duration-200 hover:opacity-90 active:scale-95"
                 title={!canSend ? (radiologyActive ? copy.sendEmptyTitle : "Digite uma mensagem para enviar") : radiologyActive ? copy.sendTitle : "Enviar mensagem"}
               >
                 {isLoading ? (
@@ -3555,7 +3535,7 @@ export function AgentChat({
         const isLive = lastAnswer?.id === "streaming-temp" && lastAnswer.content !== "Pensando...";
         return (
           <>
-            <div className="flex-1 min-w-0 min-h-0 flex flex-col rounded-2xl border border-border/50 bg-background shadow-sm overflow-hidden animate-fade-in">
+            <div className="work-read flex-1 min-w-0 min-h-0 flex flex-col rounded-[1.5rem] overflow-hidden animate-fade-in">
               <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-2.5 border-b border-border/40 bg-muted/30">
                 <div className="min-w-0 flex items-center gap-2.5">
                   <span className={`h-2 w-2 rounded-full shrink-0 ${isLive ? "bg-primary animate-pulse" : "bg-muted-foreground/40"}`} />
@@ -3612,7 +3592,7 @@ export function AgentChat({
               </div>
             </div>
 
-            <aside className="hidden xl:flex w-56 shrink-0 flex-col gap-2 rounded-2xl border border-border/50 bg-background/60 p-3">
+            <aside className="hidden xl:flex w-56 shrink-0 flex-col glass gap-2 rounded-[1.5rem] p-3">
               <p className="text-[11px] uppercase tracking-wider text-muted-foreground px-1">Estação de trabalho</p>
               <Button variant="outline" size="sm" className="justify-start" onClick={createNewConversation}>
                 <Plus className="h-4 w-4" />

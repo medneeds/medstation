@@ -429,10 +429,9 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
 
   return (
-    <div className="flex flex-col h-full bg-background">
+    <div className="flex h-full flex-col gap-2 p-2 md:gap-3 md:p-4 md:pt-2">
       {/* Barra de comando única — identidade, modo, foco, tempo e controles */}
-      <header className="relative shrink-0 border-b border-border/60 overflow-hidden">
-        <div className="absolute inset-0 bg-card/80 backdrop-blur-md pointer-events-none" />
+      <header className="glass relative shrink-0 overflow-hidden rounded-[1.5rem]">
         {isRecording && !isPaused && (
           <motion.div
             className="absolute inset-x-0 bottom-0 h-px pointer-events-none"
@@ -458,7 +457,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
             {/* Estado do áudio — sempre visível, intencional mesmo ocioso */}
             <div className={cn(
-              "hidden sm:flex shrink-0 items-center gap-2 h-8 px-2.5 rounded-xl border transition-colors",
+              "hidden sm:flex shrink-0 items-center gap-2 h-9 px-3 rounded-full border transition-colors",
               isRecording && !isPaused
                 ? "bg-primary/10 border-primary/25"
                 : "bg-muted/40 border-border/60"
@@ -484,7 +483,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                 })}
               </span>
               <span className={cn(
-                "text-[10px] font-medium uppercase tracking-wider",
+                "text-[11px] font-medium uppercase tracking-wider",
                 isRecording && !isPaused ? "text-primary" : "text-muted-foreground"
               )}>
                 {isRecording ? (isPaused ? 'Pausado' : 'Ao vivo') : 'Pronto'}
@@ -493,7 +492,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
 
             {/* Modo de transcrição — segmentado, estado ativo óbvio */}
-            <div className="inline-flex shrink-0 p-1 rounded-xl bg-muted/60 border border-border/60">
+            <div className="glass-in inline-flex shrink-0 rounded-full p-1">
               {([
                 { key: false, label: 'Identificar falantes', short: 'Falantes', Icon: Users },
                 { key: true, label: 'Transcrição contínua', short: 'Contínua', Icon: MessageSquare },
@@ -505,9 +504,9 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                   aria-pressed={unifiedMode === key}
                   title={label}
                   className={cn(
-                    "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all",
+                    "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all",
                     unifiedMode === key
-                      ? "bg-card text-primary shadow-sm border border-border/50"
+                      ? "glass-cta"
                       : "text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -522,7 +521,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
             <div className="hidden lg:flex shrink-0 items-center gap-1.5">
               <Select value={specialty} onValueChange={setSpecialty}>
                 <SelectTrigger
-                  className="h-8 w-[168px] rounded-xl bg-muted/60 border-border/60 text-[11px]"
+                  className="h-9 w-[168px] rounded-full text-xs"
                   title="Especialidade do atendimento"
                 >
                   <Stethoscope className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -536,7 +535,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                 </SelectContent>
               </Select>
               {specialty === "auto" && detectedSpecialty && (
-                <span className="text-[10px] text-primary/80 whitespace-nowrap max-w-[120px] truncate" title={detectedSpecialty}>
+                <span className="text-[11px] text-primary/80 whitespace-nowrap max-w-[120px] truncate" title={detectedSpecialty}>
                   {detectedSpecialty}
                 </span>
               )}
@@ -544,7 +543,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
             {/* Foco de painéis (desktop) */}
             {!isMobile && (
-              <div className="inline-flex shrink-0 p-1 rounded-xl bg-muted/60 border border-border/60">
+              <div className="glass-in inline-flex shrink-0 rounded-full p-1">
                 {([
                   { key: 'split' as const, label: 'Dividido', Icon: Columns2 },
                   { key: 'transcription' as const, label: 'Transcrição', Icon: MessageSquare },
@@ -557,9 +556,9 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                     aria-pressed={focusPane === key}
                     title={label}
                     className={cn(
-                      "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all",
+                      "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all",
                       focusPane === key
-                        ? "bg-card text-primary shadow-sm border border-border/50"
+                        ? "glass-cta"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
@@ -598,7 +597,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
             <div
               title={showCountdown ? 'Tempo restante de escuta' : 'Tempo de consulta'}
               className={cn(
-                "flex items-center gap-1.5 md:gap-2 text-xs px-2 md:px-2.5 h-8 rounded-xl border transition-colors",
+                "flex items-center gap-1.5 md:gap-2 text-xs px-2.5 md:px-3 h-9 rounded-full border transition-colors",
                 countdownUrgent
                   ? "bg-red-500/20 border-red-500/50 text-red-600 dark:text-red-400"
                   : showCountdown
@@ -622,7 +621,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                 {showCountdown ? `-${formattedRemaining}` : formattedTime}
               </span>
               {showCountdown && (
-                <span className="hidden md:inline text-[10px] uppercase tracking-wider font-medium">restantes</span>
+                <span className="hidden md:inline text-[11px] uppercase tracking-wider font-medium">restantes</span>
               )}
             </div>
 
@@ -636,7 +635,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                 size="sm"
                 aria-label="Enviar áudio gravado"
                 title="Enviar um áudio já gravado da consulta"
-                className="h-10 w-10 md:h-9 md:w-auto p-0 md:px-3.5 gap-1.5 rounded-xl bg-background/60"
+                className="h-10 w-10 md:h-9 md:w-auto p-0 md:px-3.5 gap-1.5 rounded-full"
               >
                 {isImporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileAudio className="h-4 w-4" />}
                 <span className="text-xs hidden md:inline">Enviar áudio</span>
@@ -653,7 +652,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                   onClick={startRecording}
                   disabled={isConnecting || isImporting}
                   size="sm"
-                  className="relative h-10 md:h-9 gap-2 px-3.5 md:px-5 rounded-xl font-medium shadow-[0_6px_20px_-8px_hsl(var(--primary)/0.6)] bg-gradient-to-b from-primary to-primary/90 active:scale-[0.98]"
+                  className="relative h-10 gap-2 rounded-full px-4 font-semibold md:px-5"
                 >
                   {isConnecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mic className="h-4 w-4" />}
                   <span className="text-xs font-medium">
@@ -669,7 +668,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                   variant="outline"
                   size="sm"
                   aria-label={isPaused ? 'Continuar gravação' : 'Pausar gravação'}
-                  className="h-10 w-10 md:h-9 md:w-auto p-0 md:px-3.5 gap-1.5 rounded-xl bg-background/60"
+                  className="h-10 w-10 md:h-9 md:w-auto p-0 md:px-3.5 gap-1.5 rounded-full"
                 >
                   {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
                   <span className="text-xs hidden md:inline">{isPaused ? 'Continuar' : 'Pausar'}</span>
@@ -677,7 +676,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                 <Button
                   onClick={handleFinish}
                   size="sm"
-                  className="h-10 md:h-9 gap-2 px-3.5 md:px-5 rounded-xl font-medium shadow-[0_6px_20px_-8px_hsl(var(--primary)/0.55)] active:scale-[0.98]"
+                  className="h-10 gap-2 rounded-full px-4 font-semibold md:px-5"
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   <span className="text-xs font-medium">Finalizar</span>
@@ -690,7 +689,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
         {/* Mobile: seletor de modo de transcrição em linha própria */}
         {isMobile && (
           <div className="relative px-2 pb-2 -mt-0.5">
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-muted/60 border border-border/60">
+            <div className="glass-in grid grid-cols-2 gap-1 rounded-full p-1">
               {([
                 { key: false, label: 'Falantes', Icon: Users },
                 { key: true, label: 'Contínua', Icon: MessageSquare },
@@ -701,9 +700,9 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                   onClick={() => setUnifiedMode(key)}
                   aria-pressed={unifiedMode === key}
                   className={cn(
-                    "inline-flex items-center justify-center gap-1.5 h-8 rounded-lg text-[12px] font-medium transition-all",
+                    "inline-flex items-center justify-center gap-1.5 h-9 rounded-full text-sm font-medium transition-all",
                     unifiedMode === key
-                      ? "bg-card text-primary shadow-sm border border-border/50"
+                      ? "glass-cta"
                       : "text-muted-foreground"
                   )}
                 >
@@ -714,7 +713,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
             </div>
             <div className="mt-1 flex items-center gap-1.5">
               <Select value={specialty} onValueChange={setSpecialty}>
-                <SelectTrigger className="h-8 flex-1 rounded-xl bg-muted/60 border-border/60 text-[12px]">
+                <SelectTrigger className="h-10 flex-1 rounded-full text-sm">
                   <Stethoscope className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <SelectValue placeholder="Especialidade" />
                 </SelectTrigger>
@@ -726,7 +725,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                 </SelectContent>
               </Select>
               {specialty === "auto" && detectedSpecialty && (
-                <span className="text-[10px] text-primary/80 whitespace-nowrap max-w-[92px] truncate">{detectedSpecialty}</span>
+                <span className="text-[11px] text-primary/80 whitespace-nowrap max-w-[92px] truncate">{detectedSpecialty}</span>
               )}
             </div>
           </div>
@@ -783,7 +782,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                     {partialTranscription}
                   </motion.p>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground/70 inline-flex items-center gap-1.5">
+                  <p className="text-xs text-muted-foreground/70 inline-flex items-center gap-1.5">
                     <span className="inline-flex gap-0.5">
                       <span className="animate-thinking-dot text-base leading-none">•</span>
                       <span className="animate-thinking-dot [animation-delay:0.18s] text-base leading-none">•</span>
@@ -840,9 +839,9 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
       </header>
 
       {/* Contexto do atendimento: define o modelo do documento final */}
-      <div className="shrink-0 flex items-center gap-2 px-2 md:px-4 py-1.5 border-b border-border/40 overflow-x-auto">
+      <div className="flex shrink-0 items-center gap-3 overflow-x-auto px-1 no-scrollbar">
         <ClinicalContextSelector value={clinicalContext} onChange={setClinicalContext} />
-        <span className="hidden md:inline text-[11px] text-muted-foreground truncate">
+        <span className="hidden md:inline text-xs text-muted-foreground truncate">
           {clinicalContext === 'consultorio'
             ? 'Anamnese completa de consultório'
             : clinicalContext === 'psf'
@@ -858,21 +857,21 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
       {/* Main Content */}
       {isMobile ? (
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-          <TabsList className="grid w-full grid-cols-3 mx-0 h-11 p-0 rounded-none border-b bg-card/60">
-            <TabsTrigger value="transcription" className="h-11 gap-2 rounded-none text-[13px] data-[state=active]:bg-muted data-[state=active]:text-primary">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="work-panel flex flex-1 flex-col">
+          <TabsList className="glass-in mx-2 mt-2 grid h-12 grid-cols-3 rounded-full p-1">
+            <TabsTrigger value="transcription" className="h-10 gap-1.5 rounded-full px-1.5 text-[13px] data-[state=active]:bg-[hsl(var(--glass-cta))] data-[state=active]:text-[hsl(var(--glass-cta-ink))]">
               <MessageSquare className="h-4 w-4" />
               Transcrição
               {segments.length > 0 && (
-                <span className="ml-0.5 text-[10px] font-mono text-muted-foreground">{segments.length}</span>
+                <span className="ml-0.5 text-[11px] tabular-nums opacity-75">{segments.length}</span>
               )}
             </TabsTrigger>
-            <TabsTrigger value="structure" className="h-11 gap-2 rounded-none text-[13px] data-[state=active]:bg-muted data-[state=active]:text-primary">
+            <TabsTrigger value="structure" className="h-10 gap-1.5 rounded-full px-1.5 text-[13px] data-[state=active]:bg-[hsl(var(--glass-cta))] data-[state=active]:text-[hsl(var(--glass-cta-ink))]">
               <FileText className="h-4 w-4" />
               Anamnese
-              <span className="ml-0.5 text-[10px] font-mono text-muted-foreground">{countFilledSections(structure)}/11</span>
+              <span className="ml-0.5 text-[11px] tabular-nums opacity-75">{countFilledSections(structure)}/11</span>
             </TabsTrigger>
-            <TabsTrigger value="prescription" className="h-11 gap-2 rounded-none text-[13px] data-[state=active]:bg-muted data-[state=active]:text-primary">
+            <TabsTrigger value="prescription" className="h-10 gap-1.5 rounded-full px-1.5 text-[13px] data-[state=active]:bg-[hsl(var(--glass-cta))] data-[state=active]:text-[hsl(var(--glass-cta-ink))]">
               <Pill className="h-4 w-4" />
               Receita
             </TabsTrigger>
@@ -922,7 +921,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
           <ResizablePanelGroup direction="horizontal" className="flex-1 overflow-hidden">
             {focusPane !== 'structure' && (
               <ResizablePanel defaultSize={focusPane === 'transcription' ? 100 : 45} minSize={25}>
-                <Card className="rounded-none border-0 h-full overflow-hidden">
+                <Card className="work-panel h-full border-0">
                   <TranscriptionPane
                     segments={segments}
                     isTranscribing={isTranscribing}
@@ -935,16 +934,16 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                 </Card>
               </ResizablePanel>
             )}
-            {focusPane === 'split' && <ResizableHandle withHandle />}
+            {focusPane === 'split' && <ResizableHandle withHandle className="mx-1 bg-transparent" />}
             {focusPane !== 'transcription' && (
               <ResizablePanel defaultSize={focusPane === 'structure' ? 100 : 55} minSize={25}>
-                <Card className="rounded-none border-0 h-full overflow-hidden">
+                <Card className="work-panel h-full border-0">
                   <Tabs defaultValue="anamnese" className="h-full flex flex-col">
-                    <TabsList className="grid grid-cols-2 h-9 p-0 rounded-none border-b bg-card/60 shrink-0">
-                      <TabsTrigger value="anamnese" className="h-9 gap-1.5 rounded-none text-xs data-[state=active]:bg-muted data-[state=active]:text-primary">
+                    <TabsList className="glass-in mx-3 mt-3 grid h-11 shrink-0 grid-cols-2 rounded-full p-1">
+                      <TabsTrigger value="anamnese" className="h-9 gap-1.5 rounded-full text-sm data-[state=active]:bg-[hsl(var(--glass-cta))] data-[state=active]:text-[hsl(var(--glass-cta-ink))]">
                         <FileText className="h-3.5 w-3.5" /> Anamnese · Clínicus
                       </TabsTrigger>
-                      <TabsTrigger value="prescricao" className="h-9 gap-1.5 rounded-none text-xs data-[state=active]:bg-muted data-[state=active]:text-primary">
+                      <TabsTrigger value="prescricao" className="h-9 gap-1.5 rounded-full text-sm data-[state=active]:bg-[hsl(var(--glass-cta))] data-[state=active]:text-[hsl(var(--glass-cta-ink))]">
                         <Pill className="h-3.5 w-3.5" /> Prescrição · Prescriptus
                         {isPrescribing ? <Loader2 className="h-3 w-3 animate-spin" /> : prescription.trim() ? <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-label="Receita pronta" /> : null}
                       </TabsTrigger>
@@ -985,12 +984,12 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
 
       {/* Rodapé de fluxo — próximos passos sempre visíveis */}
       <footer
-        className="shrink-0 border-t border-border/60 bg-card/80 backdrop-blur-sm px-3 md:px-4 py-2"
+        className="glass shrink-0 rounded-[1.5rem] px-3 py-2 md:px-4"
         style={isMobile ? { paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom))' } : undefined}
       >
         <div className="flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-between gap-2">
           {/* Estado do fluxo */}
-          <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-xs overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1.5 md:gap-2 text-xs overflow-x-auto no-scrollbar">
             {([
               {
                 label: isRecording ? 'Gravando' : segments.length > 0 ? `Transcrição · ${segments.length}` : 'Gravação',
@@ -1034,11 +1033,11 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
           {/* Próximos passos */}
           <div className="flex flex-wrap items-center gap-1.5">
             {isRecording ? (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Fale normalmente — toque em Finalizar quando a consulta terminar.
               </span>
             ) : segments.length === 0 ? (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 Inicie a gravação ou envie um áudio já gravado da consulta.
               </span>
             ) : isMobile ? (

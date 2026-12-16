@@ -89,7 +89,7 @@ export function StructuredResponse({
                     ?.querySelector(`#${CSS.escape(slug(s.title, i))}`)
                     ?.scrollIntoView({ behavior: "smooth", block: "center" })
                 }
-                className="text-[10px] uppercase tracking-[0.12em] px-2.5 py-1 rounded-full border border-border/60 text-muted-foreground transition-colors hover:text-primary hover:border-primary/50"
+                className="glass-in min-h-8 rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 {s.title}
               </button>

@@ -136,9 +136,9 @@ export function TranscriptionPane({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between px-3 md:px-4 py-2 border-b bg-gradient-to-r from-muted/50 to-transparent">
+      <div className="flex items-center justify-between px-3 md:px-4 py-2 border-b">
         <div className="flex items-center gap-2">
-          <h3 className="font-semibold text-xs md:text-sm">Transcrição ao Vivo</h3>
+          <h3 className="font-semibold text-sm">Transcrição ao Vivo</h3>
           {isRecording && (
             <motion.div
               animate={{ scale: [1, 1.2, 1] }}
@@ -157,7 +157,7 @@ export function TranscriptionPane({
                 className="flex items-center gap-1.5 md:gap-2 px-2 py-1 rounded-full bg-primary/10 border border-primary/20"
               >
                 <Loader2 className="h-3 w-3 animate-spin text-primary" />
-                <span className="text-[10px] md:text-xs font-medium text-primary">Transcrevendo...</span>
+                <span className="text-xs font-medium text-primary">Transcrevendo...</span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -166,7 +166,7 @@ export function TranscriptionPane({
             size="sm"
             onClick={handleCopyAll}
             disabled={segments.length === 0}
-            className="h-7 gap-1.5 px-2 text-[11px] md:text-xs text-muted-foreground hover:text-foreground"
+            className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">{copied ? "Copiado" : "Copiar"}</span>
@@ -185,23 +185,22 @@ export function TranscriptionPane({
               <motion.div
                 animate={{ 
                   scale: isRecording ? [1, 1.1, 1] : 1,
-                  opacity: isRecording ? [0.5, 1, 0.5] : 0.5
+                  opacity: isRecording ? [0.6, 1, 0.6] : 1
                 }}
                 transition={{ duration: 2, repeat: Infinity }}
                 className={cn(
-                  "p-4 rounded-full mb-4",
-                  isRecording ? "bg-primary/10" : "bg-muted"
+                  "glass-orb mb-4 h-20 w-20 rounded-full"
                 )}
               >
                 <Mic className={cn(
                   "h-8 w-8",
-                  isRecording ? "text-primary" : "text-muted-foreground"
+                  isRecording && "text-primary"
                 )} />
               </motion.div>
-              <p className="text-xs md:text-sm">
+              <p className="text-lg font-semibold text-foreground">
                 {isRecording ? "Ouvindo..." : "A transcrição aparecerá aqui..."}
               </p>
-              <p className="text-[10px] md:text-xs mt-1">
+              <p className="text-xs mt-1">
                 {isRecording ? "Fale próximo ao microfone" : "Inicie a gravação para começar"}
               </p>
               {!isRecording && onImportAudio && (
@@ -209,14 +208,14 @@ export function TranscriptionPane({
                   variant="outline"
                   size="sm"
                   onClick={onImportAudio}
-                  className="mt-4 h-9 gap-2 rounded-xl text-xs"
+                  className="mt-4 h-9 gap-2 rounded-full text-sm"
                 >
                   <FileAudio className="h-4 w-4" />
                   Enviar áudio gravado
                 </Button>
               )}
               {!isRecording && onImportAudio && (
-                <p className="text-[10px] md:text-[11px] mt-2 text-muted-foreground/80 text-center max-w-[260px]">
+                <p className="text-xs mt-2 text-muted-foreground/80 text-center max-w-[260px]">
                   MP3, M4A, OGG, WAV ou áudio do WhatsApp, até 60 minutos
                 </p>
               )}
@@ -254,7 +253,7 @@ export function TranscriptionPane({
                       else if (info.offset.x < -60) cycleSpeaker(-1);
                     }}
                     className={cn(
-                      "group relative p-2 md:p-3 rounded-lg bg-card transition-all duration-200",
+                      "group relative p-2 md:p-3 rounded-2xl bg-card transition-all duration-200",
                       unifiedMode
                         ? "border border-border/50"
                         : "border-l-4 touch-pan-y cursor-grab active:cursor-grabbing",
@@ -265,7 +264,7 @@ export function TranscriptionPane({
                   >
                     <div className="flex items-start justify-between gap-2">
                       {unifiedMode ? (
-                        <span className="text-[10px] md:text-xs text-muted-foreground font-mono tabular-nums">
+                        <span className="text-xs text-muted-foreground font-mono tabular-nums">
                           {segment.timestamp.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         </span>
                       ) : (
@@ -285,7 +284,7 @@ export function TranscriptionPane({
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
-                    <p className={cn("mt-1.5 md:mt-2 leading-relaxed text-foreground/90", unifiedMode ? "text-sm md:text-base" : "text-xs md:text-sm")}>
+                    <p className={cn("mt-1.5 md:mt-2 leading-relaxed text-foreground/90", unifiedMode ? "text-sm md:text-base" : "text-sm")}>
                       <TypingText text={segment.text} isNew={isNew} />
                     </p>
                   </motion.div>
