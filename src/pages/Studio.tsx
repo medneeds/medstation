@@ -10,6 +10,7 @@ import { applySpoken } from "@/lib/voiceAccess";
 import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioFile } from "@/lib/studioFiles";
 import { toast } from "sonner";
 import { ClinicalPilot } from "@/components/studio/ClinicalPilot";
+import { useClinicalPilotAccess } from "@/hooks/useClinicalPilotAccess";
 import { StudioRobot } from "@/components/studio/StudioRobot";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,8 @@ import {
 export default function Studio() {
   const { threadId } = useParams();
   const navigate = useNavigate();
-  const { enabled, assistants, loaded, saveStatus } = useStudioStore();
+  const { enabled, assistants, loaded, saveStatus, userId } = useStudioStore();
+  const pilotAccess = useClinicalPilotAccess(userId, enabled);
   const [thread, setThread] = useState<StudioThread | undefined>(() => (threadId ? getThread(threadId) : undefined));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -69,7 +71,11 @@ export default function Studio() {
       </div>
     );
   }
-  if (pilotOpen) return <ClinicalPilot onClose={() => setPilotOpen(false)} />;
+  if (pilotOpen) {
+    if (pilotAccess.checking) return <div role="status" className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Confirmando acesso ao laboratório...</div>;
+    if (!pilotAccess.allowed) return <div className="mx-auto max-w-md space-y-3 py-20 text-center"><p role="alert" className="text-sm text-muted-foreground">Laboratório não liberado para esta conta.</p><Button variant="outline" onClick={() => setPilotOpen(false)}>Voltar ao Studio</Button></div>;
+    return <ClinicalPilot key={userId ?? "no-session"} onClose={() => setPilotOpen(false)} />;
+  }
   if (!thread) {
     return (
       <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
@@ -153,7 +159,7 @@ export default function Studio() {
             </span>
           )}
         </div>
-        <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Clinical Lab</Button>
+        {pilotAccess.allowed && <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Clinical Lab</Button>}
         <Select value={thread.model} onValueChange={(v) => update({ ...thread, model: v as StudioModelId })}>
           <SelectTrigger className="h-9 w-[200px]" aria-label="Modelo de IA"><SelectValue /></SelectTrigger>
           <SelectContent>
