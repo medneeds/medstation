@@ -9,6 +9,7 @@ import { AgentVoiceInput, type VoiceDeliveryOptions } from "@/components/AgentVo
 import { applySpoken } from "@/lib/voiceAccess";
 import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioFile } from "@/lib/studioFiles";
 import { toast } from "sonner";
+import { ClinicalPilot } from "@/components/studio/ClinicalPilot";
 import { StudioRobot } from "@/components/studio/StudioRobot";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ export default function Studio() {
   const [thread, setThread] = useState<StudioThread | undefined>(() => (threadId ? getThread(threadId) : undefined));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pilotOpen, setPilotOpen] = useState(false);
   const [attachments, setAttachments] = useState<{ id: string; name: string; text: string }[]>([]);
   const [reading, setReading] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -71,6 +73,7 @@ export default function Studio() {
       </div>
     );
   }
+  if (pilotOpen) return <ClinicalPilot onClose={() => setPilotOpen(false)} />;
   const assistant = assistants.find((a) => a.id === thread.assistantId);
 
   // Salva sempre; só troca a tela se o médico ainda estiver nessa conversa (resposta pode chegar depois).
@@ -147,6 +150,7 @@ export default function Studio() {
             </span>
           )}
         </div>
+        <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Laboratório clínico</Button>
         <Select value={thread.model} onValueChange={(v) => update({ ...thread, model: v as StudioModelId })}>
           <SelectTrigger className="h-9 w-[200px]" aria-label="Modelo de IA"><SelectValue /></SelectTrigger>
           <SelectContent>
