@@ -27,3 +27,27 @@ export function scorePilot(c: PilotScenario, raw: string) {
   const matches = selected.length === c.expected.length && c.expected.every(x => selected.includes(x));
   return { selected, expected: [...c.expected], matches, disposition: c.blocked || !matches ? "review_required" : "extraction_only" };
 }
+
+/** Server configuration only. No request fields may grant access. */
+export function pilotAccessAllowed(enabled: string | undefined, accessStatus: string, userId: string, approvedIds: string | undefined): boolean {
+  if (enabled !== "true" || !userId) return false;
+  return accessStatus === "admin" || (approvedIds ?? "").split(",").map(id => id.trim()).filter(Boolean).includes(userId);
+}
+
+/** Restrict transport to an explicitly configured HTTPS endpoint without embedded credentials. */
+export function validMedGemmaEndpoint(endpoint: string | undefined): URL | null {
+  try {
+    if (!endpoint) return null;
+    const url = new URL(endpoint);
+    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash ? url : null;
+  } catch { return null; }
+}
+
+/** An OpenAI-compatible adapter must identify the exact configured model and return a complete text response. */
+export function medGemmaResponseText(value: unknown, expectedModel: string): string | null {
+  if (!value || typeof value !== "object" || !expectedModel) return null;
+  const reply = value as { model?: unknown; choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown } }> };
+  if (reply.model !== expectedModel || !Array.isArray(reply.choices) || reply.choices.length !== 1) return null;
+  const choice = reply.choices[0];
+  return choice?.finish_reason === "stop" && typeof choice.message?.content === "string" ? choice.message.content : null;
+}
