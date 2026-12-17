@@ -101,7 +101,8 @@ export default function Prompteca() {
   const countUse = (item: PromptecaItem) => {
     if (item.author_id === userId) return;
     patchItem(item.id, { use_count: item.use_count + 1 });
-    void supabase.rpc("prompt_library_count_use", { p_item: item.id });
+    // O "then" é o que envia o pedido; sem ele o uso nunca era contado.
+    void supabase.rpc("prompt_library_count_use", { p_item: item.id }).then(() => undefined);
   };
 
   const copy = async (item: PromptecaItem) => {

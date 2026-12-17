@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { getAgentGreeting, getAgentSuggestions } from "@/lib/agentIntro";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { AgentIntro } from "@/components/chat/AgentIntro";
 import { OutputControl } from "@/components/chat/OutputControl";
 import { AssistantGlyph } from "@/components/AssistantGlyph";
@@ -139,17 +140,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -1572,18 +1562,18 @@ export function AgentChat({
   };
 
   const deleteConversation = async (conversationId: string) => {
-    const { error } = await supabase
-      .from("conversations")
-      .delete()
-      .eq("id", conversationId);
-
-    if (!error) {
-      setConversations(conversations.filter(c => c.id !== conversationId));
-      if (currentConversation?.id === conversationId) {
-        setCurrentConversation(null);
-        restoreTeachingMode([]);
-      }
+    if (isLoading && currentConversation?.id === conversationId) throw new Error("A resposta ainda está chegando. Espere terminar para excluir.");
+    const { error } = await supabase.from("conversations").delete().eq("id", conversationId);
+    // Com a sessão vencida o banco não apaga nada e também não acusa erro: conferir se a linha saiu mesmo.
+    const left = error ? null : await supabase.from("conversations").select("id").eq("id", conversationId);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (error || !session || left?.error || left?.data?.length) throw new Error("Não consegui excluir agora. Confira a conexão e tente de novo.");
+    setConversations((list) => list.filter((c) => c.id !== conversationId));
+    if (currentConversation?.id === conversationId) {
+      setCurrentConversation(null);
+      restoreTeachingMode([]);
     }
+    toast({ description: "Conversa excluída." });
   };
 
   const renameConversation = async (conversationId: string, newName: string) => {
@@ -2257,36 +2247,15 @@ export function AgentChat({
                               >
                                 <Edit2 className="h-3 w-3" />
                               </Button>
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-7 w-7 p-0 text-destructive hover:text-destructive"
-                                    onClick={(event) => event.stopPropagation()}
-                                    aria-label="Excluir conversa"
-                                  >
+                              <ConfirmDelete title="Excluir esta conversa?"
+                                description={<>"{conv.name}" sai do seu histórico em todos os aparelhos. Não dá para desfazer.</>}
+                                onConfirm={() => deleteConversation(conv.id)}
+                                trigger={
+                                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive"
+                                    onClick={(event) => event.stopPropagation()} aria-label="Excluir conversa">
                                     <Trash2 className="h-3 w-3" />
                                   </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>Excluir conversa?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      Esta ação não pode ser desfeita. A conversa "{conv.name}" será excluída permanentemente.
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() => deleteConversation(conv.id)}
-                                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                    >
-                                      Excluir
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
+                                } />
                             </div>
                           </div>
                         </Card>

@@ -49,15 +49,22 @@ export function timelineGroup(updatedAt: number, now = Date.now()): string {
 // ---------------------------------------------------------------------------
 // Store em memória sincronizado com a conta.
 
-interface Pending { threads: Record<string, StudioThread>; assistants: Record<string, StudioAssistant> }
+interface Pending {
+  threads: Record<string, StudioThread>; assistants: Record<string, StudioAssistant>;
+  /** Exclusões ainda não confirmadas pelo servidor: continuam valendo aqui mesmo depois de recarregar a página. */
+  gone: { threads: string[]; assistants: string[] };
+}
+const noPending = (): Pending => ({ threads: {}, assistants: {}, gone: { threads: [], assistants: [] } });
 const state = {
   userId: null as string | null,
   loaded: false,
   threads: [] as StudioThread[],
   assistants: [] as StudioAssistant[],
-  pending: { threads: {}, assistants: {} } as Pending,
+  pending: noPending(),
   status: "saved" as StudioSaveStatus,
 };
+/** Já excluídos nesta sessão. */
+const erased = new Set<string>();
 let retryTimer: number | undefined;
 let started = false;
 
@@ -68,7 +75,8 @@ const readLocal = <T,>(key: string, fallback: T): T => {
 const writePending = () => {
   if (!state.userId) return;
   try {
-    const empty = !Object.keys(state.pending.threads).length && !Object.keys(state.pending.assistants).length;
+    const { threads, assistants, gone } = state.pending;
+    const empty = !Object.keys(threads).length && !Object.keys(assistants).length && !gone.threads.length && !gone.assistants.length;
     if (empty) localStorage.removeItem(pendingKey(state.userId));
     else localStorage.setItem(pendingKey(state.userId), JSON.stringify(state.pending));
   } catch { /* sem espaço: segue tentando pelo servidor */ }
@@ -100,9 +108,17 @@ async function flush(): Promise<void> {
   if (!userId) return;
   const threads = Object.values(state.pending.threads);
   const assistants = Object.values(state.pending.assistants);
-  if (!threads.length && !assistants.length) { state.status = "saved"; emit(); return; }
+  const gone = { threads: [...state.pending.gone.threads], assistants: [...state.pending.gone.assistants] };
+  if (!threads.length && !assistants.length && !gone.threads.length && !gone.assistants.length) { state.status = "saved"; emit(); return; }
   state.status = "saving"; emit();
   try {
+    // Exclusões primeiro. O "await" é o que envia o pedido: sem ele o cliente do banco não manda nada.
+    for (const kind of ["threads", "assistants"] as const) {
+      if (!gone[kind].length) continue;
+      const { error } = await supabase.from(kind === "threads" ? "studio_threads" : "studio_assistants").delete().in("id", gone[kind]);
+      if (error) throw error;
+      state.pending.gone[kind] = state.pending.gone[kind].filter((id) => !gone[kind].includes(id));
+    }
     if (assistants.length) {
       const { error } = await supabase.from("studio_assistants").upsert(assistants.map((a) => toAssistantRow(a, userId)));
       if (error) throw error;
@@ -115,7 +131,7 @@ async function flush(): Promise<void> {
     }
     if (state.userId !== userId) return;
     writePending();
-    const more = Object.keys(state.pending.threads).length + Object.keys(state.pending.assistants).length;
+    const more = Object.keys(state.pending.threads).length + Object.keys(state.pending.assistants).length + state.pending.gone.threads.length + state.pending.gone.assistants.length;
     if (more) return flush();
     state.status = "saved";
   } catch {
@@ -139,8 +155,9 @@ const reload = (userId: string) => load(userId, false);
 async function load(userId: string, reset = true) {
   if (reset) {
   state.userId = userId; state.loaded = false; state.threads = []; state.assistants = [];
-  state.pending = readLocal<Pending>(pendingKey(userId), { threads: {}, assistants: {} });
+  state.pending = readLocal<Pending>(pendingKey(userId), noPending());
   state.pending.threads ??= {}; state.pending.assistants ??= {};
+  state.pending.gone ??= { threads: [], assistants: [] };
   emit();
 
   // Primeira vez com conta: leva as conversas antigas deste navegador e apaga a cópia local.
@@ -167,8 +184,10 @@ async function load(userId: string, reset = true) {
   // Mantém rascunhos (conversa nova ainda sem mensagem) criados enquanto carregava.
   for (const t of state.threads) if (!byId.has(t.id)) byId.set(t.id, t);
   for (const a of state.assistants) if (!aById.has(a.id)) aById.set(a.id, a);
-  state.threads = [...byId.values()];
-  state.assistants = [...aById.values()].sort((a, b) => a.createdAt - b.createdAt);
+  // Excluído aqui não volta, mesmo que o servidor ainda não tenha confirmado.
+  const dropped = new Set([...erased, ...state.pending.gone.threads, ...state.pending.gone.assistants]);
+  state.threads = [...byId.values()].filter((t) => !dropped.has(t.id));
+  state.assistants = [...aById.values()].filter((a) => !dropped.has(a.id)).sort((a, b) => a.createdAt - b.createdAt);
   state.loaded = true;
   emit();
   if (threadsRes.error || assistantsRes.error) {
@@ -187,7 +206,7 @@ function start() {
     if (userId === state.userId) return;
     if (!userId) {
       state.userId = null; state.loaded = false; state.threads = []; state.assistants = [];
-      state.pending = { threads: {}, assistants: {} }; state.status = "saved"; emit();
+      state.pending = noPending(); state.status = "saved"; emit();
       return;
     }
     void load(userId);
@@ -232,6 +251,7 @@ export function createThread(assistant?: StudioAssistant): StudioThread {
 }
 export function getThread(id: string) { return state.threads.find((t) => t.id === id); }
 export function saveThread(t: StudioThread) {
+  if (erased.has(t.id)) return; // resposta que chegou depois da exclusão não traz a conversa de volta
   state.threads = state.threads.some((x) => x.id === t.id) ? state.threads.map((x) => (x.id === t.id ? t : x)) : [t, ...state.threads];
   if (t.messages.length > 0) {
     state.pending.threads[t.id] = t;
@@ -240,12 +260,23 @@ export function saveThread(t: StudioThread) {
   }
   emit();
 }
-export function deleteThread(id: string) {
-  state.threads = state.threads.filter((t) => t.id !== id);
-  delete state.pending.threads[id];
+async function erase(kind: "threads" | "assistants", id: string): Promise<boolean> {
+  erased.add(id);
+  delete state.pending[kind][id];
+  if (!state.pending.gone[kind].includes(id)) state.pending.gone[kind].push(id);
   writePending();
   emit();
-  void supabase.from("studio_threads").delete().eq("id", id);
+  // Espera o que já estava salvando, para a conversa não ser gravada de novo depois da exclusão.
+  for (let i = 0; i < 3 && state.pending.gone[kind].includes(id); i++) {
+    if (!flushing) scheduleFlush();
+    await flushing;
+  }
+  return !state.pending.gone[kind].includes(id);
+}
+/** Exclui a conversa da conta. Devolve false se o servidor ainda não confirmou (fica na fila e tenta de novo). */
+export function deleteThread(id: string): Promise<boolean> {
+  state.threads = state.threads.filter((t) => t.id !== id);
+  return erase("threads", id);
 }
 
 export function saveAssistant(a: Omit<StudioAssistant, "id" | "createdAt"> & { id?: string }): StudioAssistant {
@@ -262,11 +293,8 @@ export function saveAssistant(a: Omit<StudioAssistant, "id" | "createdAt"> & { i
   emit();
   return saved;
 }
-export function deleteAssistant(id: string) {
+export function deleteAssistant(id: string): Promise<boolean> {
   state.assistants = state.assistants.filter((a) => a.id !== id);
-  delete state.pending.assistants[id];
-  writePending();
-  emit();
-  void supabase.from("studio_assistants").delete().eq("id", id);
+  return erase("assistants", id);
 }
 export function getAssistant(id?: string) { return id ? state.assistants.find((a) => a.id === id) : undefined; }
