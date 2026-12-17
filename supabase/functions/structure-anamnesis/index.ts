@@ -4,10 +4,10 @@ import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-c
 import { cleanPrescription, prescriptionPromptFor } from "./prescription.ts";
 import { acceptLabeledTranscript, SPEAKERS_PROMPT } from "./speakers.ts";
 import { cleanDocument, documentPromptFor, liveContextHint, parseClinicalContext, readResponsesText } from "./clinical-context.ts";
-import { openRouterChat, STRONG_MODEL } from '../_shared/openrouter.ts';
+import { CLINICAL_MODEL, openRouterChat } from '../_shared/openrouter.ts';
 import { openRouterFetch } from "../_shared/openrouter.ts";
 
-const DOCUMENT_MODEL = STRONG_MODEL;
+const DOCUMENT_MODEL = CLINICAL_MODEL;
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -51,13 +51,13 @@ serve(async (req) => {
         + `\n\nDATA DE HOJE (Brasília): ${today}.`
         + (isAutoSpecialty ? '' : `\n\nESPECIALIDADE DO ATENDIMENTO: ${specialtyRaw}.`);
       const started = Date.now();
-      const dres = await openRouterChat({
+      const { response: dres, model: dmodel } = await openRouterChat({
           model: DOCUMENT_MODEL,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: `Transcrição da consulta (Médico / Paciente / Acompanhante):\n\n${transcription}` },
           ],
-        }, { label: "structure-anamnesis:document" }).then((r) => r.response);
+        }, { label: "structure-anamnesis:document" });
       if (!dres.ok) {
         console.error('Document error:', dres.status, await dres.text());
         void logAIUsage({ userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: DOCUMENT_MODEL, latencyMs: Date.now() - started, status: 'error' });
@@ -67,7 +67,7 @@ serve(async (req) => {
       }
       const ddata = await dres.json();
       void logAIUsage({
-        userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: DOCUMENT_MODEL,
+        userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: dmodel,
         inputTokens: ddata.usage?.prompt_tokens, outputTokens: ddata.usage?.completion_tokens, totalTokens: ddata.usage?.total_tokens, costUsdOverride: ddata?.usage?.cost,
         latencyMs: Date.now() - started, status: 'ok',
       });
@@ -114,13 +114,13 @@ serve(async (req) => {
       const system = prescriptionPromptFor(clinicalContext) + `\n\nDATA DE HOJE (Brasília): ${today}.`
         + (isAutoSpecialty ? '' : `\n\nESPECIALIDADE DO ATENDIMENTO: ${specialtyRaw}.`);
       const started = Date.now();
-      const pres = await openRouterChat({
+      const { response: pres, model: pmodel } = await openRouterChat({
           model: DOCUMENT_MODEL,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: `Transcrição da consulta (Médico / Paciente / Acompanhante):\n\n${transcription}` },
           ],
-        }, { label: "structure-anamnesis:prescription" }).then((r) => r.response);
+        }, { label: "structure-anamnesis:prescription" });
       if (!pres.ok) {
         console.error('Prescription error:', pres.status, await pres.text());
         void logAIUsage({ userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: DOCUMENT_MODEL, latencyMs: Date.now() - started, status: 'error' });
@@ -130,7 +130,7 @@ serve(async (req) => {
       }
       const pdata = await pres.json();
       void logAIUsage({
-        userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: DOCUMENT_MODEL,
+        userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: pmodel,
         inputTokens: pdata.usage?.prompt_tokens, outputTokens: pdata.usage?.completion_tokens, totalTokens: pdata.usage?.total_tokens, costUsdOverride: pdata?.usage?.cost,
         latencyMs: Date.now() - started, status: 'ok',
       });
