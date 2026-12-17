@@ -8,8 +8,8 @@
 //      o modelo de reserva, para o médico não ficar sem resposta.
 
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-import { BACKUP_MODEL, FAST_MODEL, STRONG_MODEL } from "./ai-models.ts";
-export { BACKUP_MODEL, FAST_MODEL, STRONG_MODEL };
+import { BACKUP_MODEL, CLINICAL_MODEL, FAST_MODEL, STRONG_MODEL } from "./ai-models.ts";
+export { BACKUP_MODEL, CLINICAL_MODEL, FAST_MODEL, STRONG_MODEL };
 
 /** Teto padrão de resposta. Cobre notas e discussões longas sem reservar o máximo do modelo. */
 export const DEFAULT_MAX_TOKENS = 12000;
@@ -55,9 +55,10 @@ function backupModel(): string {
   return Deno.env.get("AI_BACKUP_MODEL") || BACKUP_MODEL;
 }
 
-/** Cadeia de reserva padrão: qualquer modelo cai para o rápido e, depois, para outro provedor. */
+/** Cadeia de reserva padrão: texto clínico (forte e Sol) cobre um ao outro antes do rápido; os demais caem para o rápido e, depois, para outro provedor. */
 export function defaultFallbacks(model: string): string[] {
-  return [FAST_MODEL, backupModel()].filter((m, i, a) => m !== model && a.indexOf(m) === i);
+  const peers = model === STRONG_MODEL ? [CLINICAL_MODEL] : model === CLINICAL_MODEL ? [STRONG_MODEL] : [];
+  return [...peers, FAST_MODEL, backupModel()].filter((m, i, a) => m !== model && a.indexOf(m) === i);
 }
 
 /** Primeiro modelo de reserva (compatibilidade). */
