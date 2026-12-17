@@ -7,7 +7,7 @@
 | MedStation First | R$ 349,90 (sugestão) | Quem cobre mais de um setor ou hospital | 2.400 min por mês, 180 por dia |
 | MedStation Hub | futuro | Equipes e hospitais | a definir |
 
-Só o Boarding aparece para o público por enquanto, em `/boarding`.
+A página `/boarding` mostra a linha inteira; só o Boarding tem compra, os outros aparecem como "Em breve".
 
 ## Identidade do Boarding
 - **Ideia:** a estação é o ponto de partida. O médico sobe leve, a papelada viaja com a MedStation.

@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { trackCheckoutStarted, trackCtaClick } from "@/lib/analytics";
 import { ANNUAL_BONUS } from "@/lib/annualBonus";
-import { BOARDING, BOARDING_PLAN, boardingPrice, type BoardingPeriod } from "@/lib/boarding";
+import { BOARDING, BOARDING_PLAN, boardingPrice, PLAN_LINE, type BoardingPeriod } from "@/lib/boarding";
 import { describeCheckoutError } from "@/lib/checkoutErrors";
 import { checkoutTracking } from "@/lib/conversion";
 import { ALL_ASSISTANTS } from "@/lib/discoveryPaths";
@@ -174,9 +174,34 @@ export default function Boarding() {
             </ul>
           </section>
 
+          <section className="boarding-in py-12 md:py-20" aria-labelledby="planos">
+            <h2 id="planos" className="text-4xl leading-[1.05] md:text-5xl">Quatro planos na mesma linha</h2>
+            <p className="glass-muted mt-4 max-w-[40rem] text-lg leading-relaxed">Boarding, Express e First trazem a MedStation inteira. O que muda é o tempo de Round.</p>
+            <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-10 xl:grid-cols-4">
+              {PLAN_LINE.map((p, i) => (
+                <li key={p.name} className="pass pass-v">
+                  <div className="pass-body flex-1">
+                    <h3 className="text-3xl">{p.name}</h3>
+                    <p className="glass-muted mt-1.5 leading-snug xl:min-h-[2.75rem]">{p.who}</p>
+                    <dl className="mt-5 grid grid-cols-2 gap-x-4">
+                      <div><dt>Round por mês</dt><dd>{p.month}</dd></div>
+                      {p.day && <div><dt>Por dia</dt><dd>{p.day}</dd></div>}
+                    </dl>
+                  </div>
+                  <div className="pass-stub">
+                    <p className="min-h-[3.4rem]"><span className="block text-[1.75rem] font-bold leading-none tracking-tight">{p.price ?? "Sob medida"}</span><span className="glass-muted text-base">{p.price ? "por mês" : "valor a definir"}</span></p>
+                    {i === 0
+                      ? <button type="button" onClick={() => void board("monthly", "planos")} disabled={busy} className="glass-cta flex h-12 w-full items-center justify-center gap-2 rounded-full font-semibold">Embarcar <ArrowRight className="h-5 w-5" aria-hidden="true" /></button>
+                      : <p className="glass-in flex h-12 items-center justify-center rounded-full font-semibold">Em breve</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+
           <section className="boarding-in grid gap-10 py-12 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16" aria-labelledby="valor">
             <div>
-              <h2 id="valor" className="text-4xl leading-[1.05] md:text-5xl">Escolha como embarcar</h2>
+              <h2 id="valor" className="text-4xl leading-[1.05] md:text-5xl">Embarque no Boarding</h2>
               <div className="mt-7 space-y-3">
                 {([["monthly", "Mensal", "por mês", "Cancele quando quiser."], ["yearly", "Anual", "à vista, no cartão", `12 meses, com ${ANNUAL_BONUS.name} de bônus.`]] as const).map(([p, name, unit, note]) => (
                   <button key={p} type="button" disabled={busy} onClick={() => void board(p, "valor")} className="glass glass-lift flex w-full items-center gap-4 rounded-[1.75rem] p-5 text-left md:p-6">
