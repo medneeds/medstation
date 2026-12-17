@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { retainedAudioParts } from '@/lib/consultationAudio';
 import { isLiveVoicePaused, isPermanentLiveError, markLiveVoiceUnavailable } from '@/lib/liveVoiceStatus';
+import { escutaBlocked, readVoiceAllowance, VOICE_USED, voiceTime } from '@/lib/voiceAllowance';
 import { livePace } from '@/lib/livePace';
 import {
   DIRECT_SEND_MAX_BYTES,
@@ -150,6 +151,7 @@ async function transcribePiece(blob: Blob, live = false): Promise<string> {
     body: { audio: base64, mimeType: blob.type, live },
   });
   if (error) throw error;
+  window.dispatchEvent(new Event(VOICE_USED));
   const text = (data?.text || '').trim();
   return text && !isHallucination(text) ? text : '';
 }
@@ -543,6 +545,11 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     setIsConnecting(true);
     setLimitReached(false);
     try {
+      // Sem resposta do servidor, a consulta começa: o limite nunca pode travar um atendimento por falha nossa.
+      const allowance = await readVoiceAllowance(5 * 60_000).catch(() => null);
+      const blocked = escutaBlocked(allowance);
+      if (blocked) { toast.error(blocked); return; }
+      if (allowance?.left && allowance.left.voice < 60 * 60) toast.info(`Restam ${voiceTime(allowance.left.voice)} de voz neste mês. Esta consulta vai até o fim.`);
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           echoCancellation: true,
@@ -724,6 +731,12 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
       toast.error(`O áudio tem ${formatMinutes(sec)}. O limite é de 60 minutos por consulta.`);
       return fail;
     };
+
+    const blocked = escutaBlocked(await readVoiceAllowance().catch(() => null));
+    if (blocked) {
+      toast.error(blocked);
+      return fail;
+    }
 
     setIsImporting(true);
     setIsFinalizing(true);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, BedDouble, Check, ChevronRight, FileAudio, Loader2, Mic, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowDown, ArrowUp, BedDouble, Check, ChevronRight, Clock, FileAudio, Loader2, Mic, RotateCcw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Robot } from "@/components/Robot";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
@@ -11,6 +11,7 @@ import { briefings, occupiedBeds, ROUND_TEAM, type Briefing } from "@/lib/round/
 import { discardUnfinished, recoverRound, startRound, unfinishedRounds, uploadRound, type Unfinished } from "@/lib/round/engine";
 import { moveBed } from "@/lib/round/plan";
 import { formatClock } from "@/lib/wardRound";
+import { roundBalance, roundBlocked, useVoiceAllowance } from "@/lib/voiceAllowance";
 import { cn } from "@/lib/utils";
 
 const TEAM_KEY = "ms_round_team";
@@ -63,7 +64,9 @@ export function RoundSetup() {
   });
   const move = (i: number, by: number) => setOrder(moveBed(rows.map((r) => r.admissionId), i, i + by));
   const go = async (fn: () => Promise<string | null>) => { setBusy(true); const e = await fn(); setBusy(false); if (e) toast.error(e); };
-  const ready = picked.length > 0 && consent && !busy;
+  const { allowance } = useVoiceAllowance();
+  const blocked = roundBlocked(allowance), balance = roundBalance(allowance);
+  const ready = picked.length > 0 && consent && !busy && !blocked;
 
   if (ward.loading) return <p className="flex items-center gap-2 py-16 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Abrindo seus leitos...</p>;
 
@@ -73,6 +76,7 @@ export function RoundSetup() {
         <div className="min-w-0">
           <h1 className="text-4xl leading-none md:text-5xl">Round</h1>
           <p className="glass-muted mt-2 max-w-[46ch] text-base leading-relaxed md:text-lg">Conduza a discussão. Cada leito sai com meta, condutas e pendências para você revisar.</p>
+          {(blocked || balance) && <p className="mt-3 flex items-start gap-2 text-[0.95rem] font-medium"><Clock className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true" /><span>{blocked ?? `Você tem ${balance}.`} <Link to="/assinatura" className="underline underline-offset-4">Ver uso</Link></span></p>}
         </div>
         <Robot tone="verde" scenes={["tablet", "anda", "acena"]} className="h-28 w-28 shrink-0 md:h-36 md:w-36" />
       </header>

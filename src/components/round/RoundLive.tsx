@@ -32,7 +32,7 @@ export function RoundLive() {
   const next = r.beds.slice(at + 1).find((b) => !seen.has(b.admissionId)) ?? r.beds.find((b) => !seen.has(b.admissionId));
   const hint = r.suggestion ? r.beds.find((b) => b.admissionId === r.suggestion) : null;
   const lines = r.captions.filter((c) => c.admissionId === r.current);
-  const left = countdownSeconds(r.elapsed);
+  const left = countdownSeconds(r.elapsed, r.max);
   const b = bed ? brief[bed.admissionId] : undefined;
 
   const endRef = useRef<HTMLDivElement>(null), railRef = useRef<HTMLDivElement>(null);

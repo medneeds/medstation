@@ -237,7 +237,7 @@ export const COPILOT_FEATURES: CopilotFeature[] = [
     kind: "modo",
     route: "/rotina/round",
     where: "Modo Rotineiro > Round",
-    what: "Grava o round da equipe (até 90 minutos) ou recebe um áudio pronto, transcreve e organiza por leito: meta do dia, alertas, pendências com responsável, segurança e discussão. Depois de aprovado, vira rascunho da evolução.",
+    what: "Grava o round da equipe (até 60 minutos por dia no plano inicial, 5 horas por mês) ou recebe um áudio pronto, transcreve e organiza por leito: meta do dia, alertas, pendências com responsável, segurança e discussão. Depois de aprovado, vira rascunho da evolução.",
     when: "Na discussão dos pacientes com a equipe multiprofissional.",
     how: ["Abra Round", "Escolha setores, leitos e equipe", "Grave ou envie o áudio", "Revise e aprove cada leito"],
     keywords: ["round", "round multidisciplinar", "round multiprofissional", "gravar round", "equipe multiprofissional", "ata do round", "plaud", "enviar audio do round"],
