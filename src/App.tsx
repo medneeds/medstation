@@ -42,13 +42,15 @@ const Consultorio = lazy(() => import("./pages/Consultorio"));
 const ConsultorioHistorico = lazy(() => import("./pages/ConsultorioHistorico"));
 const Rotina = lazy(() => import("./pages/Rotina"));
 const RotinaArquivo = lazy(() => import("./pages/RotinaArquivo"));
+const Round = lazy(() => import("./pages/Round"));
+const RoundResult = lazy(() => import("./pages/RoundResult"));
 const Operador = lazy(() => import("./pages/Operador"));
 const Studio = lazy(() => import("./pages/Studio"));
 const StudioAssistantEditor = lazy(() => import("./pages/StudioAssistantEditor"));
 const Prompteca = lazy(() => import("./pages/Prompteca"));
 const Assistentes = lazy(() => import("./pages/Assistentes"));
 const Modos = lazy(() => import("./pages/Modos"));
-const Registros = lazy(() => import("./pages/Registros"));
+const Acervo = lazy(() => import("./pages/Acervo"));
 
 const Examinus = lazy(() => import("./pages/Examinus"));
 const Scorius = lazy(() => import("./pages/Scorius"));
@@ -189,6 +191,8 @@ const App = () => (
                 </ProtectedRoute>
               }
             />
+            <Route path="/rotina/round" element={<ProtectedRoute><DashboardLayout><Round /></DashboardLayout></ProtectedRoute>} />
+            <Route path="/rotina/round/:id" element={<ProtectedRoute><DashboardLayout><RoundResult /></DashboardLayout></ProtectedRoute>} />
             {["/operador", "/operador/converter", "/operador/exames"].map((path) => (
               <Route
                 key={path}
@@ -260,16 +264,17 @@ const App = () => (
               }
             />
             <Route
-              path="/registros"
+              path="/acervo"
               element={
                 <ProtectedRoute>
                   <DashboardLayout>
-                    <Registros />
+                    <Acervo />
                   </DashboardLayout>
                 </ProtectedRoute>
               }
             />
 
+            <Route path="/registros" element={<Navigate to="/acervo" replace />} />
             <Route path="/obrigado" element={<Obrigado />} />
             <Route path="/welcome" element={<Obrigado />} />
             <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />

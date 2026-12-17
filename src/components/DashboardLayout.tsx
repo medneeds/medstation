@@ -13,6 +13,7 @@ import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { BottomNav, TopNav } from "@/components/shell/MainNav";
 import { LogoLine, LogoMark } from "@/components/LogoMark";
 import { Wordmark } from "@/components/Wordmark";
+import { RoundDock } from "@/components/round/RoundDock";
 import { preloadRobot } from "@/components/Robot";
 import { hubTone, showsBottomNav, toneOf } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -78,7 +79,7 @@ const ROUTE_LABELS: Record<string, string> = {
   dashboard: "Início",
   assistentes: "Assistentes",
   modos: "Modos",
-  registros: "Meus registros",
+  acervo: "Acervo clínico",
   prompteca: "Prompteca",
   studio: "Studio",
   clinicus: "Clínicus",
@@ -107,6 +108,7 @@ const ROUTE_LABELS: Record<string, string> = {
 };
 
 function getCrumb(pathname: string) {
+  if (pathname.startsWith("/rotina/round")) return "Round";
   const seg = pathname.split("/").filter(Boolean)[0] || "dashboard";
   return ROUTE_LABELS[seg] || seg.charAt(0).toUpperCase() + seg.slice(1);
 }
@@ -231,11 +233,6 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
 
               <div className={cn("flex shrink-0 items-center justify-end gap-1.5 md:gap-2", !isAssistant && "lg:flex-1 lg:basis-0")}>
                 <div ref={setToolsSlot} className={isAssistant && !split ? "flex shrink-0 items-center" : "hidden"} />
-                {hub && (
-                  <Link to="/registros" aria-label="Meus registros" title="Meus registros" className="glass hidden h-11 w-11 shrink-0 place-items-center rounded-full xl:grid">
-                    <FolderOpen className="h-[18px] w-[18px]" />
-                  </Link>
-                )}
                 <button
                   type="button"
                   onClick={() => setSearchOpen(true)}
@@ -280,6 +277,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
         {bottomNav && <BottomNav />}
       </SidebarProvider>
       <TrialWelcomeDialog />
+      <RoundDock />
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
       <SupportChat />
       <NpsWidget />

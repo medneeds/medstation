@@ -10,6 +10,7 @@ import {
   canUseFallbackAfter,
   transcribeWithGateway,
 } from "../_shared/transcription.ts";
+import { textToSegments, wordsToSegments } from "../_shared/round-segments.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +24,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Transcreve UMA parte (~10 min) da gravação do round multiprofissional.
 // O áudio já está no armazenamento privado (round-audio/{user}/{sessão}/part-NN.ext).
-// 1º) IA da plataforma; 2º) ElevenLabs só em falha passageira.
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const started = Date.now();
@@ -54,55 +54,52 @@ serve(async (req) => {
     if (bytes.byteLength > MAX_STT_BYTES) return json({ error: "Parte da gravação grande demais" }, 413);
     const audioSeconds = estimateAudioSecondsFromBytes(bytes.byteLength, 32);
 
-    const openAiKey = Deno.env.get("OPENAI_API_KEY");
-    if (openAiKey) {
-      const t0 = Date.now();
-      const r = await transcribeWithGateway(bytes, mimeType || file.type, openAiKey);
-      void logAIUsage({
-        userId: user.id, assistant: "carpe-diem", functionName: "round-transcribe",
-        model: GATEWAY_STT_MODEL, audioSeconds: r.ok && r.seconds ? r.seconds : audioSeconds,
-        latencyMs: Date.now() - t0, status: r.ok ? "ok" : "error",
-        metadata: r.ok ? null : { http_status: r.status, error: r.message.slice(0, 300) },
-      });
-      if (r.ok) return json({ success: true, transcription: r.text, engine: "platform", ms: Date.now() - started });
-      console.error("[ROUND-TRANSCRIBE] gateway error:", r.status, r.message.slice(0, 200));
-      if (!canUseFallbackAfter(r.status)) {
-        if (r.status === 402) return json({ error: "Os créditos de IA da plataforma acabaram. A gravação ficou guardada." }, 402);
-        return json({ error: "Não deu para transcrever esta parte. A gravação ficou guardada." }, r.status);
-      }
+    // 1º) ElevenLabs: devolve o tempo de cada palavra e separa as vozes. 2º) gpt-4o-transcribe: só texto, tempo aproximado.
+    const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
+    if (elevenKey) {
+      const { mime, ext } = audioFileInfo(mimeType || file.type);
+      const form = new FormData();
+      form.append("file", new Blob([bytes as BlobPart], { type: mime }), `audio.${ext}`);
+      form.append("model_id", "scribe_v2");
+      form.append("language_code", "por");
+      form.append("tag_audio_events", "false");
+      form.append("timestamps_granularity", "word");
+      form.append("diarize", "true");
+      const t1 = Date.now();
+      try {
+        const resp = await fetch("https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", headers: { "xi-api-key": elevenKey }, body: form });
+        const log = (status: "ok" | "error") => void logAIUsage({
+          userId: user.id, assistant: "carpe-diem", functionName: "round-transcribe", model: "elevenlabs/scribe_v2",
+          audioSeconds, latencyMs: Date.now() - t1, status, metadata: resp.ok ? null : { http_status: resp.status },
+        });
+        if (resp.ok) {
+          const result = await resp.json();
+          log("ok");
+          const segments = wordsToSegments(Array.isArray(result?.words) ? result.words : []);
+          return json({ success: true, transcription: String(result?.text || "").trim(), segments, engine: "elevenlabs" });
+        }
+        console.error("[ROUND-TRANSCRIBE] ElevenLabs error:", resp.status, (await resp.text()).slice(0, 200));
+        log("error");
+      } catch (e) { console.error("[ROUND-TRANSCRIBE] ElevenLabs sem resposta:", (e as Error).message); }
     }
 
-    const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
-    if (!elevenKey) return json({ error: "Transcrição instável. Tentando de novo." }, 503);
-    const { mime, ext } = audioFileInfo(mimeType || file.type);
-    const form = new FormData();
-    form.append("file", new Blob([bytes as BlobPart], { type: mime }), `audio.${ext}`);
-    form.append("model_id", "scribe_v2");
-    form.append("language_code", "por");
-    form.append("tag_audio_events", "false");
-    form.append("diarize", "false");
-    const t1 = Date.now();
-    const resp = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
-      method: "POST",
-      headers: { "xi-api-key": elevenKey },
-      body: form,
-    });
-    if (!resp.ok) {
-      const t = await resp.text();
-      console.error("[ROUND-TRANSCRIBE] ElevenLabs error:", resp.status, t.slice(0, 200));
-      void logAIUsage({
-        userId: user.id, assistant: "carpe-diem", functionName: "round-transcribe",
-        model: "elevenlabs/scribe_v2", audioSeconds, latencyMs: Date.now() - t1, status: "error",
-        metadata: { http_status: resp.status },
-      });
-      return json({ error: "Transcrição instável. Tentando de novo." }, 503);
-    }
-    const result = await resp.json();
+    const openAiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!openAiKey) return json({ error: "Transcrição instável. Tentando de novo." }, 503);
+    const t0 = Date.now();
+    const r = await transcribeWithGateway(bytes, mimeType || file.type, openAiKey);
     void logAIUsage({
       userId: user.id, assistant: "carpe-diem", functionName: "round-transcribe",
-      model: "elevenlabs/scribe_v2", audioSeconds, latencyMs: Date.now() - t1, status: "ok",
+      model: GATEWAY_STT_MODEL, audioSeconds: r.ok && r.seconds ? r.seconds : audioSeconds,
+      latencyMs: Date.now() - t0, status: r.ok ? "ok" : "error",
+      metadata: r.ok ? null : { http_status: r.status, error: r.message.slice(0, 300) },
     });
-    return json({ success: true, transcription: String(result?.text || "").trim(), engine: "elevenlabs" });
+    if (r.ok) {
+      const seconds = Number(body?.seconds) > 0 ? Number(body.seconds) : r.seconds ?? audioSeconds;
+      return json({ success: true, transcription: r.text, segments: textToSegments(r.text, seconds), approximate: true, engine: "platform", ms: Date.now() - started });
+    }
+    console.error("[ROUND-TRANSCRIBE] gateway error:", r.status, r.message.slice(0, 200));
+    if (r.status === 402) return json({ error: "Os créditos de IA da plataforma acabaram. A gravação ficou guardada." }, 402);
+    return json({ error: "Transcrição instável. Tentando de novo." }, canUseFallbackAfter(r.status) ? 503 : r.status);
   } catch (error: any) {
     if (error instanceof Error && error.message === "ACCESS_REQUIRED") {
       return accessDeniedResponse((error as Error & { access?: any }).access);

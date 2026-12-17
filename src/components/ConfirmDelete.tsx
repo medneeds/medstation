@@ -8,9 +8,9 @@ import {
  * "Tem certeza?" antes de excluir. Só fecha depois que onConfirm termina; se ele falhar, fica aberto e avisa.
  * Os toques não passam para o que está atrás: a janela abre de dentro de itens que também são clicáveis.
  */
-export function ConfirmDelete({ title, description, onConfirm, trigger, open, onOpenChange }: {
+export function ConfirmDelete({ title, description, onConfirm, trigger, open, onOpenChange, action }: {
   title: string; description: ReactNode; onConfirm: () => Promise<void>;
-  trigger?: ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void;
+  action?: string; trigger?: ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void;
 }) {
   const [own, setOwn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,9 +40,9 @@ export function ConfirmDelete({ title, description, onConfirm, trigger, open, on
         <AlertDialogFooter className="mt-2 gap-2 sm:space-x-0">
           <AlertDialogCancel disabled={busy} className="mt-0 h-12 rounded-full px-6">Cancelar</AlertDialogCancel>
           <button type="button" onClick={() => void confirm()} disabled={busy}
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[hsl(4_68%_42%)] px-6 text-sm font-semibold text-white transition-colors hover:bg-[hsl(4_68%_36%)] disabled:opacity-70">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
-            {busy ? "Excluindo..." : "Excluir"}
+            className={action ? "glass-cta inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-semibold" : "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[hsl(4_68%_42%)] px-6 text-sm font-semibold text-white transition-colors hover:bg-[hsl(4_68%_36%)] disabled:opacity-70"}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : action ? null : <Trash2 className="h-4 w-4" aria-hidden="true" />}
+            {action ?? (busy ? "Excluindo..." : "Excluir")}
           </button>
         </AlertDialogFooter>
       </AlertDialogContent>

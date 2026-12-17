@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Archive, BedDouble, FileCog, FolderOpen, ListChecks, Mic, Play, Sparkles, Workflow } from "lucide-react";
+import { Archive, BedDouble, FileCog, FolderOpen, ListChecks, Mic, Play, Sparkles, UsersRound, Workflow } from "lucide-react";
 import { Robot, type RobotScene } from "@/components/Robot";
 import { useModeRank } from "@/hooks/useModeRank";
 import { sortByRank } from "@/lib/assistantRank";
@@ -9,7 +9,7 @@ const MODES = [
   { title: "Modo Escuta", url: "/consultorio", text: "Você conversa com o paciente. A consulta vira anamnese estruturada para você revisar.", icon: Mic, tone: "azul", scenes: ["pensa", "acena"],
     links: [{ to: "/consultorio", label: "Novo atendimento", icon: Play }, { to: "/consultorio/historico", label: "Histórico", icon: FolderOpen }] },
   { title: "Modo Rotineiro", url: "/rotina", text: "A visita diária da enfermaria ou da UTI, leito por leito, sem refazer tudo todo dia.", icon: BedDouble, tone: "verde", scenes: ["anda", "tablet"],
-    links: [{ to: "/rotina", label: "Mapa de leitos", icon: BedDouble }, { to: "/rotina/arquivo", label: "Arquivo de altas", icon: Archive }] },
+    links: [{ to: "/rotina", label: "Mapa de leitos", icon: BedDouble }, { to: "/rotina/round", label: "Round", icon: UsersRound }, { to: "/rotina/arquivo", label: "Arquivo de altas", icon: Archive }] },
   { title: "Modo Operador", url: "/operador", text: "Entregue a papelada. Ele converte documentos e organiza exames para você conferir.", icon: Workflow, tone: "ambar", scenes: ["notebook", "tablet"],
     links: [{ to: "/operador", label: "Central livre", icon: Sparkles }, { to: "/operador/converter", label: "Converter documento", icon: FileCog }, { to: "/operador/exames", label: "Organizar exames", icon: ListChecks }] },
 ];

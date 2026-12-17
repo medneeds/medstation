@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getAgentGreeting, getAgentSuggestions } from "../agentIntro";
 import { ALL_ASSISTANTS } from "../discoveryPaths";
-import { ASSISTANT_SEGMENTS, areaOf, hubTone, showsBottomNav, toneOf } from "../navigation";
+import { ASSISTANT_SEGMENTS, areaOf, sideMenuOf, hubTone, showsBottomNav, toneOf } from "../navigation";
 
 describe("navegação principal", () => {
   it("todo assistente acende a área Assistentes", () => {
@@ -14,7 +14,19 @@ describe("navegação principal", () => {
     expect(areaOf("/operador/exames")).toBe("modos");
     expect(areaOf("/studio/abc")).toBe("studio");
     expect(areaOf("/prompteca")).toBe("prompteca");
-    expect(areaOf("/patients/1")).toBeNull();
+    expect(areaOf("/patients/1")).toBe("acervo");
+    expect(areaOf("/prescricoes/nova")).toBe("acervo");
+    expect(areaOf("/settings")).toBeNull();
+  });
+
+  it("o menu lateral acompanha a área e, nos modos, o modo aberto", () => {
+    expect(sideMenuOf("/clinicus")).toBe("assistentes");
+    expect(sideMenuOf("/modos")).toBe("modos");
+    expect(sideMenuOf("/rotina/round/1")).toBe("rotina");
+    expect(sideMenuOf("/consultorio")).toBe("consultorio");
+    expect(sideMenuOf("/operador/exames")).toBe("operador");
+    expect(sideMenuOf("/notes/1")).toBe("acervo");
+    expect(sideMenuOf("/settings")).toBe("inicio");
   });
 
   it("só as telas de entrada usam o fundo de luz", () => {

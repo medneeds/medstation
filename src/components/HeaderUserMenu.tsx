@@ -77,9 +77,9 @@ export function HeaderUserMenu({ glass = false }: { glass?: boolean }) {
             </button>
           ))}
         </div>
-        <DropdownMenuItem onClick={() => navigate("/registros")}>
+        <DropdownMenuItem onClick={() => navigate("/acervo")}>
           <FolderOpen className="mr-2 h-4 w-4" />
-          Meus registros
+          Acervo clínico
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => navigate("/settings")}>
           <User className="mr-2 h-4 w-4" />

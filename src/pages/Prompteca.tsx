@@ -30,15 +30,19 @@ const TABS: { id: Tab; label: string }[] = [
 export default function Prompteca() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  // Tipo e tema ficam no endereço: o menu lateral e a tela mudam juntos.
+  const tab = TABS.find((t) => t.id === params.get("tipo"))?.id ?? "all";
+  const category = params.get("tema") ?? "";
+  const filter = (key: "tipo" | "tema", value: string) => setParams((p) => { const n = new URLSearchParams(p); if (value) n.set(key, value); else n.delete(key); return n; }, { replace: true });
+  const setTab = (t: Tab) => filter("tipo", t === "all" ? "" : t);
+  const setCategory = (c: string) => filter("tema", c);
   const { assistants } = useStudioStore();
   const { isStaff } = useAdminRole();
   const [userId, setUserId] = useState<string | null>(null);
   const [items, setItems] = useState<PromptecaItem[]>([]);
   const [myRatings, setMyRatings] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<Tab>("all");
   const [sort, setSort] = useState<Sort>("rating");
-  const [category, setCategory] = useState<string>("");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [publishing, setPublishing] = useState<PublishValue | null>(null);

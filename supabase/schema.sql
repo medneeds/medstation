@@ -2021,7 +2021,15 @@ CREATE TABLE public.ward_round_items (
     content text DEFAULT ''::text NOT NULL,
     applied_to_round_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    goal text DEFAULT ''::text NOT NULL,
+    alerts jsonb DEFAULT '[]'::jsonb NOT NULL,
+    tasks jsonb DEFAULT '[]'::jsonb NOT NULL,
+    safety jsonb DEFAULT '{}'::jsonb NOT NULL,
+    evidence jsonb DEFAULT '{}'::jsonb NOT NULL,
+    resolved jsonb DEFAULT '[]'::jsonb NOT NULL,
+    unit_label text,
+    approved_at timestamp with time zone
 );
 
 
@@ -2045,7 +2053,15 @@ CREATE TABLE public.ward_round_sessions (
     consent_confirmed_at timestamp with time zone DEFAULT now() NOT NULL,
     error_message text,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    unit_ids uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+    plan jsonb DEFAULT '[]'::jsonb NOT NULL,
+    team jsonb DEFAULT '[]'::jsonb NOT NULL,
+    marks jsonb DEFAULT '[]'::jsonb NOT NULL,
+    speakers jsonb DEFAULT '{}'::jsonb NOT NULL,
+    source text DEFAULT 'live'::text NOT NULL,
+    audio_expires_at timestamp with time zone DEFAULT (now() + '30 days'::interval),
+    audio_purged_at timestamp with time zone
 );
 
 

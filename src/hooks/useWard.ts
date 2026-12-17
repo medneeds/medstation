@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+/** Avisa o menu lateral que o mapa de leitos mudou. */
+export const WARD_CHANGE = "ms:ward-change";
+
 export interface WardUnit {
   id: string;
   name: string;
@@ -112,6 +115,7 @@ export function useWard() {
       setRoundToday(new Set());
     }
     setLoading(false);
+    window.dispatchEvent(new Event(WARD_CHANGE));
   }, []);
 
   useEffect(() => { void load(); }, [load]);
