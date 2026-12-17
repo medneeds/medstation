@@ -42,6 +42,7 @@ const catalogRoutes = new Set(COPILOT_FEATURES.map((f) => f.route).filter(Boolea
 
 /** Rotas do app que de propósito não viram destino do Copiloto (públicas, login, admin, redirecionamentos). */
 const NOT_IN_COPILOT = new Set([
+  "/pricing", // página de venda; o Copiloto leva a /assinatura, que mostra os planos a quem ainda não assina
   "/", "/internos", "/landing", "/tour", "/comecar", "/lp2", "/lp3", "/home", "/auth", "/confirmar-email",
   "/reset-password", "/redefinir-senha", "/consultorio-landing", "/obrigado", "/welcome", "/onboarding",
   "/welcome-tour", "/admin/login", "/admin", "/admin/subscribers", "/ad-video", "/privacidade", "/privacy",

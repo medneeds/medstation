@@ -226,7 +226,7 @@ export default function PatientDetail() {
   const handleNavigateToItem = (item: TimelineItem) => {
     switch (item.type) {
       case "case":
-        navigate(`/case/${item.id}`);
+        navigate(`/cases/${item.id}`);
         break;
       case "prescription":
         navigate(`/prescricoes/${item.id}`);

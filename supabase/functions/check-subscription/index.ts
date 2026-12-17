@@ -97,6 +97,9 @@ serve(async (req) => {
         legacy_full_access_until: access.legacyFullAccessUntil,
         pricing_review_due: access.pricingReviewDue,
         annual: access.isAnnual,
+        lifetime: access.isLifetime,
+        billing_kind: access.billingKind,
+        cancels_at_end: access.cancelsAtEnd,
       }),
       {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

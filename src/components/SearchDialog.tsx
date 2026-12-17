@@ -1,415 +1,134 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
-import {
-  Search,
-  Loader2,
-  Folder,
-  Pill,
-  FileText,
-  Stethoscope,
-  FlaskConical,
-  Calculator,
-  Sigma,
-  Wind,
-  FileCheck,
-  BookOpen,
-  Compass,
-  StickyNote,
-  ArrowRight,
-  MessagesSquare,
-  Scale,
+import { BedDouble, FileText, FolderLock, Loader2, MessagesSquare, Mic, Search, UserRound, X, type LucideIcon } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { relativeTime } from "@/lib/relativeTime";
+import { recentWork, searchEverything } from "@/lib/searchEverything";
+import { highlight, snippet, understand, type Found, type FoundKind } from "@/lib/smartSearch";
+import { useStudioStore } from "@/lib/studio";
+import { cn } from "@/lib/utils";
 
-} from "lucide-react";
-
-interface SearchResult {
-  id: string;
-  type: "case" | "note";
-  title: string;
-  subtitle?: string;
-  tags?: string[];
-  icon: React.ReactNode;
-  action: () => void;
-}
-
-interface SearchDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-const agents = [
-  { name: "Examinus", path: "/examinus", icon: FlaskConical, color: "text-examinus", description: "Extração e formatação de exames laboratoriais e de imagem" },
-  { name: "Clínicus", path: "/clinicus", icon: Stethoscope, color: "text-blue-500", description: "Anamneses hospitalares estruturadas e passagem de plantão" },
-  { name: "Scorius", path: "/scorius", icon: Calculator, color: "text-red-500", description: "Cálculo e interpretação de scores clínicos e escalas prognósticas" },
-  { name: "Numerus", path: "/numerus", icon: Sigma, color: "text-green-500", description: "Calculadoras médicas e conversão de unidades" },
-  { name: "Prescriptus", path: "/prescriptus", icon: Pill, color: "text-orange-500", description: "Prescrições estruturadas com Bula Inteligente integrada" },
-  { name: "CODexus", path: "/codexus", icon: FileText, color: "text-indigo-500", description: "Codificação CID-10, TISS e procedimentos médicos" },
-  { name: "Gasometrus", path: "/gasometrus", icon: Wind, color: "text-cyan-500", description: "Análise completa e interpretação de gasometria arterial" },
-  { name: "Atestus", path: "/atestus", icon: FileCheck, color: "text-emerald-500", description: "Geração de atestados médicos e declarações" },
-  { name: "Protocolus", path: "/protocolus", icon: BookOpen, color: "text-amber-500", description: "Consulta a protocolos e guidelines nacionais e internacionais" },
-  { name: "Orientus", path: "/orientus", icon: Compass, color: "text-rose-500", description: "Orientações ao paciente e instruções de alta hospitalar" },
-  { name: "Mediscuss", path: "/mediscuss", icon: MessagesSquare, color: "text-primary", description: "Pareceres, discussão clínica, internação, UTI e regulação" },
-  { name: "Legalis", path: "/legalis", icon: Scale, color: "text-amber-600", description: "Proteção jurídica, blindagem de registro e ética médica (CFM)" },
+const KINDS: { id: FoundKind; label: string; icon: LucideIcon }[] = [
+  { id: "conversa", label: "Conversas", icon: MessagesSquare },
+  { id: "atendimento", label: "Consultas", icon: Mic },
+  { id: "documento", label: "Documentos", icon: FileText },
+  { id: "paciente", label: "Pacientes", icon: UserRound },
+  { id: "leito", label: "Leitos", icon: BedDouble },
+  { id: "cofre", label: "Cofre", icon: FolderLock },
 ];
+const ICON = Object.fromEntries(KINDS.map((k) => [k.id, k.icon])) as Record<FoundKind, LucideIcon>;
 
+function Marked({ text, terms }: { text: string; terms: string[] }) {
+  return <>{highlight(text, terms).map((p, i) => p.hit ? <mark key={i} className="search-hit">{p.text}</mark> : <span key={i}>{p.text}</span>)}</>;
+}
 
-const quickActions: { name: string; path: string; icon: typeof StickyNote; description: string }[] = [];
-
-export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const { toast } = useToast();
-  const navigate = useNavigate();
-
-  // Filter agents and actions based on query
-  const filteredAgents = useMemo(() => {
-    if (!query.trim()) return agents;
-    const q = query.toLowerCase();
-    return agents.filter(
-      (a) =>
-        a.name.toLowerCase().includes(q) ||
-        a.description.toLowerCase().includes(q)
-    );
-  }, [query]);
-
-  const filteredActions = useMemo(() => {
-    if (!query.trim()) return quickActions;
-    const q = query.toLowerCase();
-    return quickActions.filter(
-      (a) =>
-        a.name.toLowerCase().includes(q) ||
-        a.description.toLowerCase().includes(q)
-    );
-  }, [query]);
-
-  // Search database for cases, patients, etc.
-  useEffect(() => {
-    const searchDatabase = async () => {
-      if (!query.trim() || query.length < 2) {
-        setResults([]);
-        return;
-      }
-
-      setIsSearching(true);
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-
-        // Buscar consultas salvas (cases)
-        const { data: cases } = await supabase
-          .from("cases")
-          .select("id, title, chief_complaint, tags, updated_at")
-          .eq("user_id", user.id)
-          .or(`title.ilike.%${query}%,chief_complaint.ilike.%${query}%`)
-          .order("updated_at", { ascending: false })
-          .limit(6);
-
-        // Buscar notas
-        const { data: notes } = await supabase
-          .from("notes")
-          .select("id, title, content")
-          .eq("user_id", user.id)
-          .or(`title.ilike.%${query}%,content.ilike.%${query}%`)
-          .limit(5);
-
-        const searchResults: SearchResult[] = [];
-
-        cases?.forEach((c) => {
-          searchResults.push({
-            id: c.id,
-            type: "case",
-            title: c.title,
-            subtitle: c.chief_complaint || undefined,
-            tags: c.tags || undefined,
-            icon: <Folder className="h-4 w-4 text-primary" />,
-            action: () => {
-              navigate(`/consultorio?caseId=${c.id}`);
-              onOpenChange(false);
-            },
-          });
-        });
-
-        notes?.forEach((n) => {
-          searchResults.push({
-            id: n.id,
-            type: "note",
-            title: n.title,
-            subtitle: n.content ? n.content.substring(0, 60) + "..." : undefined,
-            icon: <StickyNote className="h-4 w-4 text-yellow-500" />,
-            action: () => {
-              navigate(`/notes/${n.id}`);
-              onOpenChange(false);
-            },
-          });
-        });
-        setResults(searchResults);
-      } catch (error) {
-        console.error("Search error:", error);
-      } finally {
-        setIsSearching(false);
-      }
-    };
-
-    const debounce = setTimeout(searchDatabase, 300);
-    return () => clearTimeout(debounce);
-  }, [query, navigate, onOpenChange]);
-
-  // Calculate total items for keyboard navigation
-  const totalItems = filteredAgents.length + filteredActions.length + results.length;
-
-  // Handle keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!open) return;
-
-      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && totalItems === 0) {
-        // Sem itens: nada a navegar (evita módulo por zero → NaN).
-        e.preventDefault();
-        return;
-      }
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev + 1) % totalItems);
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev - 1 + totalItems) % totalItems);
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        // Execute selected item
-        let currentIndex = 0;
-        
-        // Check agents
-        if (selectedIndex < filteredAgents.length) {
-          navigate(filteredAgents[selectedIndex].path);
-          onOpenChange(false);
-          return;
-        }
-        currentIndex += filteredAgents.length;
-
-        // Check quick actions
-        if (selectedIndex < currentIndex + filteredActions.length) {
-          navigate(filteredActions[selectedIndex - currentIndex].path);
-          onOpenChange(false);
-          return;
-        }
-        currentIndex += filteredActions.length;
-
-        // Check results
-        if (selectedIndex < currentIndex + results.length) {
-          results[selectedIndex - currentIndex].action();
-          return;
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, selectedIndex, totalItems, filteredAgents, filteredActions, results, navigate, onOpenChange]);
-
-  // Reset selection when query changes
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
-
-  // Reset state when dialog closes
-  useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setResults([]);
-      setSelectedIndex(0);
-    }
-  }, [open]);
-
-  let itemIndex = 0;
-
+/** Busca em tudo o que o médico já gerou: conversas (inclusive o que está escrito nelas), atendimentos, documentos, pacientes, leitos e Cofre. */
+export function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl p-0 gap-0 overflow-hidden" aria-describedby={undefined}>
-        <DialogTitle className="sr-only">Buscar</DialogTitle>
-        <div className="flex items-center border-b px-4">
-          <Search className="h-5 w-5 text-muted-foreground shrink-0" />
-          <Input
-            placeholder="Buscar assistente, consulta salva ou nota…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="border-0 focus-visible:ring-0 text-base h-14"
-            autoFocus
-          />
-          {isSearching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-        </div>
-
-        <ScrollArea className="max-h-[60vh]">
-          <div className="p-2">
-            {/* Agents Section */}
-            {filteredAgents.length > 0 && (
-              <div className="mb-4">
-                <p className="text-xs font-medium text-muted-foreground px-2 py-1.5">
-                  Assistentes
-                </p>
-                <div className="space-y-0.5">
-                  {filteredAgents.map((agent) => {
-                    const Icon = agent.icon;
-                    const isSelected = selectedIndex === itemIndex;
-                    const currentIdx = itemIndex++;
-                    return (
-                      <button
-                        key={agent.name}
-                        onClick={() => {
-                          navigate(agent.path);
-                          onOpenChange(false);
-                        }}
-                        onMouseEnter={() => setSelectedIndex(currentIdx)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
-                          isSelected ? "bg-accent" : "hover:bg-accent/50"
-                        }`}
-                      >
-                        <div className={`p-1.5 rounded-md bg-background border ${agent.color}`}>
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm">{agent.name}</p>
-                          <p className="text-xs text-muted-foreground truncate">
-                            {agent.description}
-                          </p>
-                        </div>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Quick Actions Section */}
-            {filteredActions.length > 0 && (
-              <div className="mb-4">
-                <p className="text-xs font-medium text-muted-foreground px-2 py-1.5">
-                  Ações Rápidas
-                </p>
-                <div className="space-y-0.5">
-                  {filteredActions.map((action) => {
-                    const Icon = action.icon;
-                    const isSelected = selectedIndex === itemIndex;
-                    const currentIdx = itemIndex++;
-                    return (
-                      <button
-                        key={action.name}
-                        onClick={() => {
-                          navigate(action.path);
-                          onOpenChange(false);
-                        }}
-                        onMouseEnter={() => setSelectedIndex(currentIdx)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
-                          isSelected ? "bg-accent" : "hover:bg-accent/50"
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-md bg-background border">
-                          <Icon className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-sm">{action.name}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {action.description}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Search Results Section */}
-            {results.length > 0 && (
-              <div className="mb-4">
-                <p className="text-xs font-medium text-muted-foreground px-2 py-1.5">
-                  Resultados
-                </p>
-                <div className="space-y-0.5">
-                  {results.map((result) => {
-                    const isSelected = selectedIndex === itemIndex;
-                    const currentIdx = itemIndex++;
-                    return (
-                      <button
-                        key={`${result.type}-${result.id}`}
-                        onClick={result.action}
-                        onMouseEnter={() => setSelectedIndex(currentIdx)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
-                          isSelected ? "bg-accent" : "hover:bg-accent/50"
-                        }`}
-                      >
-                        <div className="p-1.5 rounded-md bg-background border">
-                          {result.icon}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="font-medium text-sm truncate">{result.title}</p>
-                            <Badge variant="secondary" className="text-[10px] shrink-0">
-                              {result.type === "case" && "Consulta"}
-                              {result.type === "note" && "Nota"}
-                            </Badge>
-                          </div>
-                          {result.subtitle && (
-                            <p className="text-xs text-muted-foreground truncate">
-                              {result.subtitle}
-                            </p>
-                          )}
-                          {result.tags && result.tags.length > 0 && (
-                            <div className="flex gap-1 mt-1">
-                              {result.tags.slice(0, 3).map((tag, idx) => (
-                                <Badge key={idx} variant="outline" className="text-[10px]">
-                                  {tag}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Empty State */}
-            {query && !isSearching && results.length === 0 && filteredAgents.length === 0 && filteredActions.length === 0 && (
-              <div className="text-center py-8 text-muted-foreground">
-                <Search className="h-10 w-10 mx-auto mb-3 opacity-30" />
-                <p className="text-sm">Nenhum resultado para "{query}"</p>
-              </div>
-            )}
-          </div>
-        </ScrollArea>
-
-        {/* Footer */}
-        <div className="border-t px-4 py-2 flex items-center justify-between text-xs text-muted-foreground">
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">↑↓</kbd>
-              navegar
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Enter</kbd>
-              selecionar
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Esc</kbd>
-              fechar
-            </span>
-          </div>
-        </div>
+      <DialogContent aria-describedby={undefined} className="search-window top-[max(0.75rem,8dvh)] flex max-h-[min(44rem,84dvh)] w-[calc(100%-1.5rem)] max-w-[46rem] translate-y-0 flex-col gap-0 overflow-hidden rounded-[2rem] p-0 sm:rounded-[2rem] [&>button:last-child]:hidden">
+        <DialogTitle className="sr-only">Buscar no que você já fez</DialogTitle>
+        {open && <SearchBody close={() => onOpenChange(false)} />}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function SearchBody({ close }: { close: () => void }) {
+  const navigate = useNavigate();
+  const { threads } = useStudioStore();
+  const studio = useRef(threads);
+  studio.current = threads;
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState<FoundKind | null>(null);
+  const [found, setFound] = useState<{ items: Found[]; partial: boolean } | null>(null);
+  const [busy, setBusy] = useState(true);
+  const [at, setAt] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const want = useMemo(() => { const w = understand(query); return kind ? { ...w, kind } : w; }, [query, kind]);
+  const asking = want.terms.length > 0 || want.kind !== null || want.since !== null;
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setBusy(true);
+    const id = setTimeout(() => {
+      void (asking ? searchEverything(want, studio.current, ctrl.signal) : recentWork(studio.current, ctrl.signal)).then((r) => {
+        if (ctrl.signal.aborted) return;
+        setFound(r); setAt(0); setBusy(false);
+      });
+    }, query ? 260 : 0);
+    return () => { clearTimeout(id); ctrl.abort(); };
+  }, [want, asking, query]);
+
+  const items = found?.items ?? [];
+  const go = (f: Found) => { close(); navigate(f.to, f.state ? { state: f.state } : undefined); };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && items[at]) { e.preventDefault(); go(items[at]); return; }
+    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !items.length) return;
+    e.preventDefault();
+    const next = (at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+    setAt(next);
+    listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
+  };
+
+  return (
+    <>
+      <div className="flex items-center gap-3 px-5 pb-1 pt-4 md:px-6">
+        {busy ? <Loader2 className="h-5 w-5 shrink-0 animate-spin opacity-80" aria-hidden="true" /> : <Search className="h-5 w-5 shrink-0 opacity-80" aria-hidden="true" />}
+        <input autoFocus type="text" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKey} autoComplete="off" enterKeyHint="search"
+          role="combobox" aria-expanded={items.length > 0} aria-controls="search-list" aria-activedescendant={items[at] ? `found-${at}` : undefined}
+          aria-label="Buscar no que você já fez" placeholder="O que você quer encontrar?"
+          className="h-14 min-w-0 flex-1 bg-transparent text-lg outline-none placeholder:text-[hsl(var(--glass-muted))] focus-visible:outline-none md:text-xl" />
+        <button type="button" onClick={close} aria-label="Fechar a busca" className="side-row grid h-11 w-11 shrink-0 place-items-center rounded-full"><X className="h-5 w-5" aria-hidden="true" /></button>
+      </div>
+
+      <div role="group" aria-label="Onde procurar" className="flex shrink-0 gap-1.5 overflow-x-auto px-5 pb-3 [scrollbar-width:none] md:px-6">
+        {KINDS.map((k) => {
+          const on = want.kind === k.id;
+          return (
+            <button key={k.id} type="button" aria-pressed={on} onClick={() => setKind(kind === k.id ? null : k.id)}
+              className={cn("flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold", on ? "glass-cta" : "glass-in")}>
+              <k.icon className="h-4 w-4" aria-hidden="true" /> {k.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto border-t border-[color:var(--glass-line)] px-3 pb-4 pt-3 md:px-4">
+        <p className="glass-muted px-3 pb-2 text-sm" role="status">
+          {!found ? "Procurando..." : !asking ? "Seus últimos trabalhos" : items.length === 1 ? "1 resultado" : `${items.length} resultados`}
+        </p>
+        {found && items.length === 0 && !busy && (
+          <p className="px-3 py-6 text-center leading-relaxed">
+            {asking ? "Nada encontrado com essas palavras. Tente menos termos, ou outra palavra que estava no texto." : "O que você gerar na MedStation aparece aqui."}
+          </p>
+        )}
+        <ul ref={listRef} id="search-list" role="listbox" aria-label="Resultados" className="space-y-1">
+          {items.map((f, i) => {
+            const Icon = ICON[f.kind];
+            const text = asking ? snippet(f.body, want.terms) : "";
+            return (
+              <li key={f.key} id={`found-${i}`} role="option" aria-selected={i === at}>
+                <button type="button" tabIndex={-1} onClick={() => go(f)} onMouseMove={() => { if (at !== i) setAt(i); }}
+                  className={cn("flex w-full min-w-0 items-start gap-3.5 rounded-[1.25rem] p-3 text-left", i === at && "glass-in")}>
+                  <span className="glass-orb h-11 w-11 rounded-[0.85rem]"><Icon className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-semibold"><Marked text={f.title} terms={want.terms} /></span>
+                      <span className="glass-muted shrink-0 text-xs">{relativeTime(f.at)}</span>
+                    </span>
+                    <span className="glass-muted block text-sm">{f.source}</span>
+                    {text && <span className="mt-0.5 line-clamp-2 text-sm leading-snug"><Marked text={text} terms={want.terms} /></span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {found?.partial && <p className="glass-muted px-3 pt-3 text-sm">Uma parte dos seus registros não respondeu agora. Busque de novo em instantes.</p>}
+        {!asking && found && <p className="glass-muted px-3 pt-4 text-sm leading-relaxed">Escreva do seu jeito: "dor torácica de ontem", "receita de losartana", "exames desta semana".</p>}
+      </div>
+    </>
   );
 }

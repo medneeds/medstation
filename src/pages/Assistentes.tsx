@@ -4,7 +4,7 @@ import { MessageCircle } from "lucide-react";
 import { ALL_ASSISTANTS } from "@/lib/discoveryPaths";
 import { cn } from "@/lib/utils";
 import { COPILOT_FEATURES } from "../../supabase/functions/copilot-chat/catalog";
-import robot from "@/assets/medstation-robot-thinking.webp";
+import { Robot } from "@/components/Robot";
 
 const GROUPS = [
   { id: "todos", label: "Todos", slugs: ALL_ASSISTANTS.map((a) => a.slug) },
@@ -50,7 +50,7 @@ export default function Assistentes() {
         </ul>
       </div>
       <aside aria-live="polite" className="glass sticky top-24 hidden self-start rounded-[2.1rem] p-7 lg:block">
-        <img src={robot} alt="" width={600} height={600} className="mx-auto -mt-2 h-52 w-52 object-contain" />
+        <Robot tone="agua" scenes={["pensa", "acena", "tablet"]} className="mx-auto -mt-2 h-52 w-52" />
         <h2 className="mt-2 text-3xl">{current.title}</h2>
         <p className="mt-2 leading-relaxed">{info?.what ?? current.description}</p>
         {info && (

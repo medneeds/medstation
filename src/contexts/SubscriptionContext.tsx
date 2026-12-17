@@ -32,6 +32,11 @@ interface SubscriptionContextType {
   trialEndsAt: string | null;
   /** Assinatura anual (recorrente) ou compra anual à vista — habilita o bônus. */
   isAnnual: boolean;
+  /** Assinatura vitalícia: sem cobrança e sem data de fim. */
+  isLifetime: boolean;
+  billingKind: "recurring" | "one_time" | null;
+  /** Cancelada, mas paga até o fim do período. */
+  cancelsAtEnd: boolean;
   loading: boolean;
   checkSubscription: () => Promise<void>;
 }
@@ -54,6 +59,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const [trialStartedAt, setTrialStartedAt] = useState<string | null>(null);
   const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
   const [isAnnual, setIsAnnual] = useState(false);
+  const [isLifetime, setIsLifetime] = useState(false);
+  const [billingKind, setBillingKind] = useState<"recurring" | "one_time" | null>(null);
+  const [cancelsAtEnd, setCancelsAtEnd] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const reset = () => {
@@ -72,6 +80,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     setTrialStartedAt(null);
     setTrialEndsAt(null);
     setIsAnnual(false);
+    setIsLifetime(false);
+    setBillingKind(null);
+    setCancelsAtEnd(false);
   };
 
   const checkSubscription = async () => {
@@ -101,6 +112,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       setTrialStartedAt(data?.trial_started_at || null);
       setTrialEndsAt(data?.trial_ends_at || null);
       setIsAnnual(data?.annual === true);
+      setIsLifetime(data?.lifetime === true);
+      setBillingKind(data?.billing_kind === "recurring" || data?.billing_kind === "one_time" ? data.billing_kind : null);
+      setCancelsAtEnd(data?.cancels_at_end === true);
     } catch (error) {
       console.error("[SubscriptionContext] Error checking subscription:", error);
     } finally {
@@ -146,6 +160,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       trialStartedAt,
       trialEndsAt,
       isAnnual,
+      isLifetime,
+      billingKind,
+      cancelsAtEnd,
       loading,
       checkSubscription,
     }}>

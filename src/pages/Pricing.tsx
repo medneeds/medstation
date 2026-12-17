@@ -7,8 +7,9 @@ import { Input } from "@/components/ui/input";
 import { ArrowRight, Check, ShieldCheck, Loader2, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useSubscription } from "@/contexts/SubscriptionContext";
+import { hasPlan } from "@/lib/subscriptionStatus";
 import { GuestEmailDialog } from "@/components/GuestEmailDialog";
 import { DISPLAY_PRICING, brl, type PlanSlug } from "@/lib/subscription-tiers";
 import { TimeSavingsComparison } from "@/components/TimeSavingsComparison";
@@ -47,7 +48,7 @@ export default function Pricing() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { subscribed, isTrial, subscriptionEnd, loading: subLoading } = useSubscription();
+  const { subscribed, isTrial, isLifetime, accessStatus, subscriptionEnd, loading: subLoading } = useSubscription();
 
   const isYearly = billingPeriod === "yearly";
   const plan: PlanSlug = isYearly ? "pro_completo_yearly" : "pro_completo";
@@ -127,6 +128,9 @@ export default function Pricing() {
 
   const loading = loadingPlan !== null;
   const trialEnd = isTrial && subscriptionEnd ? new Date(subscriptionEnd).toLocaleDateString("pt-BR") : null;
+
+  // Quem já tem plano nunca vê a venda: vai para a própria assinatura.
+  if (!subLoading && hasPlan({ accessStatus, isLifetime, isTrial })) return <Navigate to="/assinatura" replace />;
 
   return (
     <div className="min-h-screen bg-background">

@@ -625,7 +625,7 @@ export default function Cases() {
                   <Card
                     key={caseItem.id}
                     className="hover:bg-accent/50 transition-colors cursor-pointer"
-                    onClick={() => navigate(`/case/${caseItem.id}`)}
+                    onClick={() => navigate(`/cases/${caseItem.id}`)}
                   >
                     <CardContent className="p-4">
                       <div className="flex items-start justify-between">

@@ -13,6 +13,7 @@ import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { BottomNav, TopNav } from "@/components/shell/MainNav";
 import { LogoLine, LogoMark } from "@/components/LogoMark";
 import { Wordmark } from "@/components/Wordmark";
+import { preloadRobot } from "@/components/Robot";
 import { hubTone, showsBottomNav, toneOf } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { AnnouncementsBanner } from "@/components/AnnouncementsBanner";
@@ -94,6 +95,7 @@ const ROUTE_LABELS: Record<string, string> = {
   legalis: "Legalis",
 
   settings: "Perfil",
+  assinatura: "Assinatura",
   pricing: "Assinatura",
   patients: "Pacientes",
   cases: "Casos clínicos",
@@ -149,6 +151,9 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
   // entre eles seja instantânea (sem espera de download).
   useEffect(() => {
     const prefetch = () => {
+      // Studio: tela e robozinho prontos antes do clique.
+      import("@/pages/Studio");
+      void preloadRobot("indigo");
       import("@/pages/Clinicus");
       import("@/pages/Examinus");
       import("@/pages/Prescriptus");
@@ -167,8 +172,9 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
 
   // Menu aberto ao entrar no Studio e recolhido ao sair; no meio do caminho vale a escolha do médico.
   const [menuOpen, setMenuOpen] = useState(inStudio);
+  const [menuAuto, setMenuAuto] = useState(false);
   const [wasStudio, setWasStudio] = useState(inStudio);
-  if (wasStudio !== inStudio) { setWasStudio(inStudio); setMenuOpen(inStudio); }
+  if (wasStudio !== inStudio) { setWasStudio(inStudio); setMenuOpen(inStudio); setMenuAuto(true); }
 
   // A cor da área vale também para janelas e menus, que abrem fora do layout.
   useLayoutEffect(() => {
@@ -195,7 +201,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
   return (
     <>
       {/* Menu completo em gaveta; no Studio do computador já abre, porque é onde ficam as conversas. */}
-      <SidebarProvider open={menuOpen} onOpenChange={setMenuOpen} style={{ "--sidebar-width": "17.5rem" } as CSSProperties}>
+      <SidebarProvider open={menuOpen} onOpenChange={(o) => { setMenuAuto(false); setMenuOpen(o); }} data-menu-auto={menuAuto || undefined} style={{ "--sidebar-width": "17.5rem" } as CSSProperties}>
         <GlassBackdrop tone={tone} />
         <div data-tone={tone} className="app-shell relative flex min-h-screen w-full">
           <AppSidebar />

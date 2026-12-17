@@ -19,6 +19,8 @@ export type MinimalSubscriptionItem = {
 
 export type MinimalSubscription = {
   status: string;
+  /** Cancelada pelo cliente, paga até o fim do período. */
+  cancel_at_period_end?: boolean | null;
   /** Legacy top-level field (removed in recent API versions). */
   current_period_end?: number | null;
   items?: { data?: MinimalSubscriptionItem[] } | null;
@@ -70,6 +72,8 @@ export type SubscriptionSummary = {
   subscriptionEnd: string | null;
   /** Alguma assinatura válida é cobrada anualmente. */
   isAnnual: boolean;
+  /** Todas as assinaturas válidas já foram canceladas e só terminam o período pago. */
+  cancelsAtEnd: boolean;
 };
 
 /**
@@ -100,7 +104,7 @@ export function summarizeSubscriptions(subs: MinimalSubscription[]): Subscriptio
     if (end && (!subscriptionEnd || end > subscriptionEnd)) subscriptionEnd = end;
   }
 
-  return { hasHealthy, hasPastDue, productIds, subscriptionEnd, isAnnual };
+  return { hasHealthy, hasPastDue, productIds, subscriptionEnd, isAnnual, cancelsAtEnd: valid.every((s) => s.cancel_at_period_end === true) };
 }
 
 /**

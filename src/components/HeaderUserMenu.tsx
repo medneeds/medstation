@@ -85,7 +85,7 @@ export function HeaderUserMenu({ glass = false }: { glass?: boolean }) {
           <User className="mr-2 h-4 w-4" />
           Perfil
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigate("/pricing")}>
+        <DropdownMenuItem onClick={() => navigate("/assinatura")}>
           <CreditCard className="mr-2 h-4 w-4" />
           Assinatura
         </DropdownMenuItem>

@@ -5,14 +5,13 @@ import { LogoMark } from "@/components/LogoMark";
 import { Wordmark } from "@/components/Wordmark";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ALL_ASSISTANTS } from "@/lib/discoveryPaths";
-import robot from "@/assets/medstation-robot-walking.webp";
+import { Robot } from "@/components/Robot";
 
 /** Os 12 assistentes em volta do robô. Só imagem: nada aqui recebe foco nem clique. */
 function Constellation() {
   return (
     <div aria-hidden="true" className="relative aspect-square w-[min(100%,40rem,64vh)]">
-      <img src={robot} alt="" width={600} height={600} fetchPriority="high"
-        className="absolute inset-[21%] h-[58%] w-[58%] object-contain drop-shadow-[0_26px_30px_rgb(3_40_28/0.38)]" />
+      <div className="absolute inset-[21%]"><Robot scenes={["anda", "acena", "notebook"]} className="h-full w-full" /></div>
       {ALL_ASSISTANTS.map((a, i) => {
         const angle = (i / ALL_ASSISTANTS.length) * Math.PI * 2 - Math.PI / 2;
         return (
