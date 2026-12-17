@@ -8,8 +8,8 @@
 //      o modelo de reserva, para o médico não ficar sem resposta.
 
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
-import { BACKUP_MODEL, FAST_MODEL, STRONG_MODEL } from "./ai-models.ts";
-export { BACKUP_MODEL, FAST_MODEL, STRONG_MODEL };
+import { BACKUP_MODEL, CLINICAL_MODEL, FAST_MODEL, STRONG_MODEL } from "./ai-models.ts";
+export { BACKUP_MODEL, CLINICAL_MODEL, FAST_MODEL, STRONG_MODEL };
 
 /** Teto padrão de resposta. Cobre notas e discussões longas sem reservar o máximo do modelo. */
 export const DEFAULT_MAX_TOKENS = 12000;
@@ -55,9 +55,10 @@ function backupModel(): string {
   return Deno.env.get("AI_BACKUP_MODEL") || BACKUP_MODEL;
 }
 
-/** Cadeia de reserva padrão: qualquer modelo cai para o rápido e, depois, para outro provedor. */
+/** Cadeia de reserva padrão: texto clínico (forte e Sol) cobre um ao outro antes do rápido; os demais caem para o rápido e, depois, para outro provedor. */
 export function defaultFallbacks(model: string): string[] {
-  return [FAST_MODEL, backupModel()].filter((m, i, a) => m !== model && a.indexOf(m) === i);
+  const peers = model === STRONG_MODEL ? [CLINICAL_MODEL] : model === CLINICAL_MODEL ? [STRONG_MODEL] : [];
+  return [...peers, FAST_MODEL, backupModel()].filter((m, i, a) => m !== model && a.indexOf(m) === i);
 }
 
 /** Primeiro modelo de reserva (compatibilidade). */
@@ -98,6 +99,10 @@ async function post(key: string, body: Record<string, unknown>, fetchImpl: typeo
   }
 }
 
+let creditRefused: (label: string, model: string) => void = () => {};
+/** Avisa quando o OpenRouter recusa por saldo (402), mesmo que a reserva responda. */
+export function onCreditRefused(fn: (label: string, model: string) => void) { creditRefused = fn; }
+
 /**
  * Chama o OpenRouter. Se o modelo pedido falhar com status de FALLBACK_STATUSES,
  * tenta uma vez o modelo de reserva (por padrão o rápido). Devolve a Response crua
@@ -117,6 +122,7 @@ export async function openRouterChat(
 
   let model = req.model;
   let res = await post(key, buildBody(req, model), fetchImpl);
+  if (res.status === 402) creditRefused(label, model);
   let firstStatus: number | undefined;
   for (const next of chain) {
     if (res.ok || !shouldFallback(res.status)) break;

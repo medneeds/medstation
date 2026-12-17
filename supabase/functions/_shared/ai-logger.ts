@@ -7,6 +7,7 @@ import {
   providerFromModel,
   type Provider,
 } from "./model-pricing.ts";
+import { onCreditRefused } from "./openrouter.ts";
 
 export interface LogUsageParams {
   userId?: string | null;
@@ -46,7 +47,9 @@ export async function logAIUsage(p: LogUsageParams): Promise<void> {
     const audioSeconds = p.audioSeconds ?? null;
 
     let cost: number;
-    if (p.costUsdOverride != null) {
+    if (p.status === "error" || p.status === "credit_refused") {
+      cost = 0; // o provedor não cobra pedido que falhou
+    } else if (p.costUsdOverride != null) {
       cost = p.costUsdOverride;
     } else if (audioSeconds != null && audioSeconds > 0) {
       cost = estimateSTTCostUSD(p.model, audioSeconds);
@@ -78,6 +81,15 @@ export async function logAIUsage(p: LogUsageParams): Promise<void> {
   }
 }
 
+// Saldo recusado pelo OpenRouter: fica registrado mesmo quando a reserva responde,
+// para o alerta de saldo (ai-balance-check) enxergar.
+onCreditRefused((label, model) => void logAIUsage({ functionName: label, model, status: "credit_refused" }));
+
+/** Voz ao vivo: o áudio vai do aparelho direto para a ElevenLabs, então é registrado aqui pela duração gravada. */
+export function logLiveVoice(userId: string, assistant: string, audioSeconds: number): void {
+  if (audioSeconds > 0) void logAIUsage({ userId, assistant, functionName: "live-voice", model: "elevenlabs/scribe_v2_realtime", audioSeconds, status: "ok", metadata: { estimated: true } });
+}
+
 /**
  * Encapsula um ReadableStream SSE do OpenRouter/OpenAI para:
  *  - repassar todos os chunks ao cliente sem alteração
@@ -91,7 +103,7 @@ export function teeStreamWithUsage(
 ): ReadableStream<Uint8Array> {
   const decoder = new TextDecoder();
   let buffer = "";
-  let usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | null = null;
+  let usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; cost?: number } | null = null;
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -125,6 +137,7 @@ export function teeStreamWithUsage(
           inputTokens: usage?.prompt_tokens ?? 0,
           outputTokens: usage?.completion_tokens ?? 0,
           totalTokens: usage?.total_tokens ?? 0,
+          costUsdOverride: usage?.cost,
           latencyMs: latency,
         });
       }

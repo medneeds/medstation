@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { encodeWavPcm16, directSendMime, findSplitPoints, IMPORT_SAMPLE_RATE, MAX_IMPORT_BYTES, validateImportFile } from "@/lib/audioImport";
 import { isLiveVoicePaused, isPermanentLiveError, markLiveVoiceUnavailable } from "@/lib/liveVoiceStatus";
-import { pickRecorderMime, reachedRoundLimit, roundPartPath, shouldRotatePart, ROUND_MAX_SECONDS, ROUND_PART_SECONDS } from "@/lib/wardRound";
+import { pickRecorderMime, ROUND_MAX_SECONDS, roundPartPath, shouldRotatePart, ROUND_PART_SECONDS } from "@/lib/wardRound";
+import { readVoiceAllowance, roundBlocked, VOICE_USED, voiceTime } from "@/lib/voiceAllowance";
 import { todayISO } from "@/hooks/useWard";
 import { dropPart, forget, readMetas, readPart, saveChunk, saveMeta } from "./localAudio";
 import { detectBed, type RoundBed, type RoundMark, type RoundPart } from "./plan";
@@ -19,6 +20,8 @@ export interface RoundState {
   source: "live" | "upload";
   beds: RoundBed[];
   elapsed: number;
+  /** Segundos que este round pode ter, pelo plano e pelo que já foi usado. */
+  max: number;
   paused: boolean;
   current: string | null;
   marks: RoundMark[];
@@ -35,7 +38,7 @@ export interface RoundState {
 }
 
 const EMPTY: RoundState = {
-  phase: "idle", sessionId: null, source: "live", beds: [], elapsed: 0, paused: false, current: null, marks: [], captions: [],
+  phase: "idle", sessionId: null, source: "live", beds: [], elapsed: 0, max: ROUND_MAX_SECONDS, paused: false, current: null, marks: [], captions: [],
   partial: "", live: "off", suggestion: null, parts: [], total: 0, message: "", readyId: null,
 };
 
@@ -119,6 +122,7 @@ async function processPart(index: number, blob: Blob, start: number, seconds: nu
     if (!error && data?.success) {
       done.set(index, { index, start: Math.round(start * 10) / 10, seconds: Math.round(seconds), path, text: String(data.transcription || ""), segments: data.segments ?? [] });
       mark(index, "done");
+      window.dispatchEvent(new Event(VOICE_USED));
       persist();
       void dropPart(id, index);
       keepMeta(true);
@@ -206,7 +210,7 @@ function tick() {
   const t = now();
   set({ elapsed: Math.floor(t) });
   keepMeta();
-  if (reachedRoundLimit(t)) void finishRound("Os 90 minutos terminaram. Estou organizando o round.");
+  if (t >= state.max) void finishRound("O tempo deste round terminou. Estou organizando o que foi gravado.");
   else if (shouldRotatePart(t - partStart)) rotate();
 }
 
@@ -259,14 +263,23 @@ async function createSession(beds: RoundBed[], team: string[], source: "live" | 
   return data.id;
 }
 
+/** Quanto dá para gravar agora. Sem resposta do servidor, vale o teto geral: ele confere de novo ao transcrever. */
+async function roundRoom(): Promise<{ max: number; blocked: string | null }> {
+  const a = await readVoiceAllowance().catch(() => null);
+  return { max: Math.min(ROUND_MAX_SECONDS, a?.left?.roundNow ?? ROUND_MAX_SECONDS), blocked: roundBlocked(a) };
+}
+
 export async function startRound(beds: RoundBed[], team: string[]): Promise<string | null> {
   if (state.phase !== "idle") return "Já existe um round em andamento.";
   if (typeof MediaRecorder === "undefined") return "Este navegador não grava áudio. Use o Chrome, o Edge ou o Safari atualizado.";
   set({ ...EMPTY, phase: "starting" });
+  const room = await roundRoom();
+  if (room.blocked) { set(EMPTY); return room.blocked; }
   let id = "";
   try {
     await openMic();
     id = await createSession(beds, team, "live");
+    set({ max: room.max });
     mime = pickRecorderMime((m) => MediaRecorder.isTypeSupported?.(m) ?? false);
     const first = beds[0]?.admissionId ?? null;
     set({ current: first, marks: first ? [{ t: 0, admissionId: first }] : [] });
@@ -429,9 +442,11 @@ export async function recoverRound(id: string, then: "record" | "organize"): Pro
   starts = new Map([...[...done.values()].map((p) => [p.index, p.start] as const), ...m.parts.map((p) => [p.index, p.start] as const)]);
   runBase = m.elapsed; runSince = null; saving = Promise.resolve(); jobs = []; liveTries = 0;
   partIndex = Math.max(-1, ...starts.keys());
+  const room = then === "record" ? await roundRoom() : null;
+  if (room?.blocked) { set(EMPTY); return `${room.blocked} Toque em Encerrar e organizar para usar o que já foi gravado.`; }
   try { if (then === "record") await openMic(); } catch (e) { set(EMPTY); return micError(e); }
   set({
-    ...EMPTY, phase: "sending", sessionId: id, source: m.source, beds: m.beds, marks: m.marks, captions: m.captions, current: m.current, elapsed: Math.floor(m.elapsed),
+    ...EMPTY, phase: "sending", sessionId: id, max: Math.min(ROUND_MAX_SECONDS, m.elapsed + (room?.max ?? 0)), source: m.source, beds: m.beds, marks: m.marks, captions: m.captions, current: m.current, elapsed: Math.floor(m.elapsed),
     parts: [...done.keys()].map((index) => ({ index, status: "done" as const })),
   });
   jobs = m.parts.filter((p) => !done.has(p.index)).map(async (p) => {
@@ -463,9 +478,10 @@ export async function uploadRound(file: File, beds: RoundBed[], team: string[]):
   set({ ...EMPTY, phase: "starting", source: "upload", message: "Abrindo o áudio..." });
   let opened = false;
   try {
-    const length = await audioLength(file);
-    const long = "O áudio passa de 90 minutos, o limite de um round. Divida em dois arquivos.";
-    if (length && length > ROUND_MAX_SECONDS + 60) { set(EMPTY); return long; }
+    const [length, room] = await Promise.all([audioLength(file), roundRoom()]);
+    if (room.blocked) { set(EMPTY); return room.blocked; }
+    const long = `O áudio é maior que o seu tempo disponível agora, de ${voiceTime(room.max)}. Envie um trecho menor.`;
+    if (length && length > room.max + 60) { set(EMPTY); return long; }
     const direct = directSendMime(file.name, file.type);
     let pieces: { start: number; seconds: number; make: () => Blob }[] = [];
     if (direct && length && length <= ROUND_PART_SECONDS + 60 && file.size <= DIRECT_BYTES) pieces = [{ start: 0, seconds: length, make: () => new Blob([file], { type: direct }) }];
@@ -473,7 +489,7 @@ export async function uploadRound(file: File, beds: RoundBed[], team: string[]):
       try {
         const Ctx = window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
         const buffer = await new Ctx(1, IMPORT_SAMPLE_RATE, IMPORT_SAMPLE_RATE).decodeAudioData(await file.arrayBuffer());
-        if (buffer.duration > ROUND_MAX_SECONDS + 60) { set(EMPTY); return long; }
+        if (buffer.duration > room.max + 60) { set(EMPTY); return long; }
         const rate = buffer.sampleRate, ch = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
         const bounds = [0, ...findSplitPoints(ch[0], rate, Math.min(ROUND_PART_SECONDS, (ROUND_PART_SECONDS * IMPORT_SAMPLE_RATE) / rate)), ch[0].length];
         pieces = bounds.slice(0, -1).map((from, i) => ({

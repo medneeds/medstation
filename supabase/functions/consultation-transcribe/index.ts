@@ -1,7 +1,10 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { logAIUsage } from "../_shared/ai-logger.ts";
+import { logAIUsage, logLiveVoice } from "../_shared/ai-logger.ts";
 import { estimateAudioSecondsFromBytes } from "../_shared/auth-helpers.ts";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { audioRef, heardSeconds, LIMIT_BODY, readAllowance, recordVoice } from "../_shared/voice-usage.ts";
+import { overLimit } from "../_shared/voice-plan.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 
 const corsHeaders = {
@@ -18,11 +21,18 @@ serve(async (req) => {
   console.log('[CONSULTATION-TRANSCRIBE] Function started - ElevenLabs primary, OpenAI fallback');
 
   try {
-    const { user } = await requirePlatformAccess(req);
+    const { user, access } = await requirePlatformAccess(req);
     console.log(`[CONSULTATION-TRANSCRIBE] User authorized: ${user.id}`);
 
-    const { audio, mimeType: clientMimeType } = await req.json();
+    const { audio, mimeType: clientMimeType, live } = await req.json();
     if (!audio) throw new Error('Dados de áudio não fornecidos');
+
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+    // Sem conseguir conferir o saldo, transcreve: o limite nunca pode custar o áudio do médico.
+    const allowance = await readAllowance(admin, user.id, access).catch(() => null);
+    if (allowance && overLimit(allowance, 'escuta')) {
+      return new Response(JSON.stringify(LIMIT_BODY), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
 
     const elevenApiKey = Deno.env.get('ELEVENLABS_API_KEY');
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
@@ -52,6 +62,7 @@ serve(async (req) => {
 
     let transcription = '';
     let usedModel = '';
+    let heard = audioSeconds;
     let noSpeechProb = 0;
 
     // --- Primário: ElevenLabs scribe_v2 (créditos disponíveis) ---
@@ -69,10 +80,11 @@ serve(async (req) => {
         if (resp.ok) {
           const data = await resp.json();
           transcription = (data.text ?? '').trim();
+          heard = heardSeconds(data, audioSeconds);
           usedModel = 'elevenlabs/scribe_v2';
           void logAIUsage({
             userId: user.id, assistant: 'consultorio', functionName: 'consultation-transcribe',
-            model: 'elevenlabs/scribe_v2', audioSeconds, latencyMs: Date.now() - sttStart, status: 'ok',
+            model: 'elevenlabs/scribe_v2', audioSeconds: heard, latencyMs: Date.now() - sttStart, status: 'ok',
           });
         } else {
           const err = await resp.text();
@@ -133,12 +145,16 @@ serve(async (req) => {
       const whisperResult = await whisperResponse.json();
       transcription = whisperResult.text?.trim() || '';
       usedModel = 'whisper-1';
+      if (typeof whisperResult.duration === 'number') heard = whisperResult.duration;
       noSpeechProb = whisperResult.segments?.[0]?.no_speech_prob ?? 0;
       void logAIUsage({
         userId: user.id, assistant: 'consultorio', functionName: 'consultation-transcribe',
         model: 'openai/whisper-1', audioSeconds, latencyMs: Date.now() - sttStart, status: 'ok',
       });
     }
+
+    await recordVoice(admin, user.id, 'escuta', await audioRef(bytes), heard);
+    if (live === true) logLiveVoice(user.id, 'consultorio', heard);
 
     if (noSpeechProb > 0.7) {
       return new Response(

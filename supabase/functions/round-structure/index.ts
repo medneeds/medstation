@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.57.2";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
-import { openRouterChat, STRONG_MODEL } from "../_shared/openrouter.ts";
+import { BACKUP_MODEL, CLINICAL_MODEL, FAST_MODEL, openRouterChat } from "../_shared/openrouter.ts";
 import { textToSegments, type RoundSegment } from "../_shared/round-segments.ts";
 import { extractJsonObject } from "./topics.ts";
 import {
@@ -19,8 +19,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// Mesma IA forte usada no documento final do Modo Escuta.
-const MODEL = STRONG_MODEL;
+// Na comparação de dez/2026 o modelo rápido foi o mais completo no round (a forte perdeu PEEP e dias de cateter).
+const MODEL = FAST_MODEL;
 
 function dayOfStay(admittedOn: string, ref: string) {
   const a = new Date(`${admittedOn}T00:00:00Z`).getTime();
@@ -98,16 +98,16 @@ async function organize(admin: SupabaseClient, session: Row, userId: string): Pr
       userId, assistant: "carpe-diem", functionName: "round-structure", model: MODEL, latencyMs: Date.now() - t0, status, ...extra,
     } as Parameters<typeof logAIUsage>[0]);
     try {
-      const { response: res } = await openRouterChat({
+      const { response: res, model: used } = await openRouterChat({
         model: MODEL, stream: false, max_tokens: 9000,
         messages: [
           { role: "system", content: ROUND_CARD_PROMPT },
           { role: "user", content: buildCardPrompt({ roundDate: session.round_date, team, all: patients, focus, first: g === 0, lines }) },
         ],
-      }, { label: "round-structure" });
+      }, { label: "round-structure", fallbackModels: [CLINICAL_MODEL, BACKUP_MODEL] });
       if (!res.ok) { const body = await res.text(); console.error("[ROUND-STRUCTURE] AI error:", res.status, body.slice(0, 200)); log("error", { metadata: { http_status: res.status } }); return { error: res.status }; }
       const data = await res.json();
-      log("ok", { inputTokens: data?.usage?.prompt_tokens, outputTokens: data?.usage?.completion_tokens, totalTokens: data?.usage?.total_tokens, metadata: { patients: focus.length, group: g } });
+      log("ok", { model: used, inputTokens: data?.usage?.prompt_tokens, outputTokens: data?.usage?.completion_tokens, totalTokens: data?.usage?.total_tokens, costUsdOverride: data?.usage?.cost, metadata: { patients: focus.length, group: g } });
       const raw = extractJsonObject(String(data?.choices?.[0]?.message?.content ?? ""));
       return raw ? { raw } : { error: 422 };
     } catch (e) { console.error("[ROUND-STRUCTURE] falha no grupo", g, (e as Error).message); log("error"); return { error: 500 }; }

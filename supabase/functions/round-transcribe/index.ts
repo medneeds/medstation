@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { logAIUsage } from "../_shared/ai-logger.ts";
+import { logAIUsage, logLiveVoice } from "../_shared/ai-logger.ts";
 import { estimateAudioSecondsFromBytes } from "../_shared/auth-helpers.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import {
@@ -10,6 +10,8 @@ import {
   canUseFallbackAfter,
   transcribeWithGateway,
 } from "../_shared/transcription.ts";
+import { heardSeconds, LIMIT_BODY, readAllowance, recordVoice } from "../_shared/voice-usage.ts";
+import { overLimit } from "../_shared/voice-plan.ts";
 import { textToSegments, wordsToSegments } from "../_shared/round-segments.ts";
 
 const corsHeaders = {
@@ -28,7 +30,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const started = Date.now();
   try {
-    const { user } = await requirePlatformAccess(req);
+    const { user, access } = await requirePlatformAccess(req);
     const body = await req.json().catch(() => ({}));
     const sessionId = typeof body?.sessionId === "string" ? body.sessionId : "";
     const path = typeof body?.path === "string" ? body.path : "";
@@ -41,11 +43,15 @@ serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: session } = await admin
       .from("ward_round_sessions")
-      .select("id")
+      .select("id,source")
       .eq("id", sessionId)
       .eq("user_id", user.id)
       .maybeSingle();
     if (!session) return json({ error: "Round não encontrado" }, 404);
+
+    // Sem conseguir conferir o saldo, transcreve: o limite nunca pode custar o áudio do médico.
+    const allowance = await readAllowance(admin, user.id, access).catch(() => null);
+    if (allowance && overLimit(allowance, "round")) return json(LIMIT_BODY, 403);
 
     const { data: file, error: dlError } = await admin.storage.from("round-audio").download(path);
     if (dlError || !file) return json({ error: "Parte da gravação não encontrada" }, 404);
@@ -53,6 +59,11 @@ serve(async (req) => {
     if (bytes.byteLength < 500) return json({ success: true, transcription: "" });
     if (bytes.byteLength > MAX_STT_BYTES) return json({ error: "Parte da gravação grande demais" }, 413);
     const audioSeconds = estimateAudioSecondsFromBytes(bytes.byteLength, 32);
+    const told = Number(body?.seconds) > 0 ? Math.min(Number(body.seconds), 1200) : audioSeconds;
+    const done = async (heard: number) => {
+      await recordVoice(admin, user.id, "round", path, heard);
+      if (session.source === "live") logLiveVoice(user.id, "carpe-diem", heard);
+    };
 
     // 1º) ElevenLabs: devolve o tempo de cada palavra e separa as vozes. 2º) gpt-4o-transcribe: só texto, tempo aproximado.
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
@@ -68,13 +79,15 @@ serve(async (req) => {
       const t1 = Date.now();
       try {
         const resp = await fetch("https://api.elevenlabs.io/v1/speech-to-text", { method: "POST", headers: { "xi-api-key": elevenKey }, body: form });
-        const log = (status: "ok" | "error") => void logAIUsage({
+        const log = (status: "ok" | "error", audioSeconds = told) => void logAIUsage({
           userId: user.id, assistant: "carpe-diem", functionName: "round-transcribe", model: "elevenlabs/scribe_v2",
           audioSeconds, latencyMs: Date.now() - t1, status, metadata: resp.ok ? null : { http_status: resp.status },
         });
         if (resp.ok) {
           const result = await resp.json();
-          log("ok");
+          const heard = heardSeconds(result, told);
+          log("ok", heard);
+          await done(heard);
           const segments = wordsToSegments(Array.isArray(result?.words) ? result.words : []);
           return json({ success: true, transcription: String(result?.text || "").trim(), segments, engine: "elevenlabs" });
         }
@@ -94,6 +107,7 @@ serve(async (req) => {
       metadata: r.ok ? null : { http_status: r.status, error: r.message.slice(0, 300) },
     });
     if (r.ok) {
+      await done(r.seconds ?? told);
       const seconds = Number(body?.seconds) > 0 ? Number(body.seconds) : r.seconds ?? audioSeconds;
       return json({ success: true, transcription: r.text, segments: textToSegments(r.text, seconds), approximate: true, engine: "platform", ms: Date.now() - started });
     }

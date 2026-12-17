@@ -1,5 +1,5 @@
 import { deepStrictEqual as assertEquals } from "node:assert";
-import { BACKUP_MODEL, buildBody, DEFAULT_MAX_TOKENS, FAST_MODEL, openRouterChat, STRONG_MODEL } from "./openrouter.ts";
+import { BACKUP_MODEL, buildBody, CLINICAL_MODEL, DEFAULT_MAX_TOKENS, FAST_MODEL, openRouterChat, STRONG_MODEL } from "./openrouter.ts";
 
 function fakeFetch(statuses: number[]) {
   const calls: Array<Record<string, unknown>> = [];
@@ -18,13 +18,13 @@ Deno.test("sempre envia teto de resposta", () => {
   assertEquals(buildBody({ model: STRONG_MODEL, messages: msgs, max_tokens: 500 }, STRONG_MODEL).max_tokens, 500);
 });
 
-Deno.test("402 no modelo forte cai para o rápido (caso Mediscuss 13/12)", async () => {
+Deno.test("402 no modelo forte cai para o clínico (caso Mediscuss 13/12)", async () => {
   const { impl, calls } = fakeFetch([402, 200]);
   const r = await openRouterChat({ model: STRONG_MODEL, messages: msgs, stream: true }, { fetchImpl: impl, key: "k" });
   assertEquals(r.response.status, 200);
   assertEquals(r.fellBack, true);
   assertEquals(r.firstStatus, 402);
-  assertEquals(calls.map((c) => c.model), [STRONG_MODEL, FAST_MODEL]);
+  assertEquals(calls.map((c) => c.model), [STRONG_MODEL, CLINICAL_MODEL]);
   assertEquals(calls[1].stream, true);
 });
 
@@ -42,11 +42,11 @@ Deno.test("Google recusando a conta (403 via 502) cai para outro provedor (caso 
   assertEquals(calls.map((c) => c.model), [FAST_MODEL, BACKUP_MODEL]);
 });
 
-Deno.test("forte → rápido → reserva quando os dois primeiros falham", async () => {
-  const { impl, calls } = fakeFetch([402, 403, 200]);
+Deno.test("forte → clínico → rápido → reserva", async () => {
+  const { impl, calls } = fakeFetch([402, 402, 403, 200]);
   const r = await openRouterChat({ model: STRONG_MODEL, messages: msgs }, { fetchImpl: impl, key: "k" });
   assertEquals(r.response.status, 200);
-  assertEquals(calls.map((c) => c.model), [STRONG_MODEL, FAST_MODEL, BACKUP_MODEL]);
+  assertEquals(calls.map((c) => c.model), [STRONG_MODEL, CLINICAL_MODEL, FAST_MODEL, BACKUP_MODEL]);
 });
 
 Deno.test("fallbackModel null desliga a reserva", async () => {
