@@ -330,17 +330,17 @@
 }
 
 @layer components {
-  .glass-wall { background-color: hsl(var(--background)); background-size: cover; background-position: center; }
-  .glass-wall[data-tone="verde"] { background-image: url("/glass/verde-light.webp"); }
-  .glass-wall[data-tone="agua"] { background-image: url("/glass/agua-light.webp"); }
-  .glass-wall[data-tone="azul"] { background-image: url("/glass/azul-light.webp"); }
-  .glass-wall[data-tone="ambar"] { background-image: url("/glass/ambar-light.webp"); }
-  .glass-wall[data-tone="indigo"] { background-image: url("/glass/indigo-light.webp"); }
-  .dark .glass-wall[data-tone="verde"] { background-image: url("/glass/verde-dark.webp"); }
-  .dark .glass-wall[data-tone="agua"] { background-image: url("/glass/agua-dark.webp"); }
-  .dark .glass-wall[data-tone="azul"] { background-image: url("/glass/azul-dark.webp"); }
-  .dark .glass-wall[data-tone="ambar"] { background-image: url("/glass/ambar-dark.webp"); }
-  .dark .glass-wall[data-tone="indigo"] { background-image: url("/glass/indigo-dark.webp"); }
+  .glass-wall { background-color: hsl(var(--background)); background-image: var(--wall-img); background-size: cover; background-position: center; }
+  :is(.glass-wall, .app-shell)[data-tone="verde"] { --wall-img: url("/glass/verde-light.webp"); }
+  :is(.glass-wall, .app-shell)[data-tone="agua"] { --wall-img: url("/glass/agua-light.webp"); }
+  :is(.glass-wall, .app-shell)[data-tone="azul"] { --wall-img: url("/glass/azul-light.webp"); }
+  :is(.glass-wall, .app-shell)[data-tone="ambar"] { --wall-img: url("/glass/ambar-light.webp"); }
+  :is(.glass-wall, .app-shell)[data-tone="indigo"] { --wall-img: url("/glass/indigo-light.webp"); }
+  .dark :is(.glass-wall, .app-shell)[data-tone="verde"] { --wall-img: url("/glass/verde-dark.webp"); }
+  .dark :is(.glass-wall, .app-shell)[data-tone="agua"] { --wall-img: url("/glass/agua-dark.webp"); }
+  .dark :is(.glass-wall, .app-shell)[data-tone="azul"] { --wall-img: url("/glass/azul-dark.webp"); }
+  .dark :is(.glass-wall, .app-shell)[data-tone="ambar"] { --wall-img: url("/glass/ambar-dark.webp"); }
+  .dark :is(.glass-wall, .app-shell)[data-tone="indigo"] { --wall-img: url("/glass/indigo-dark.webp"); }
 
   /* Textos sobre vidro: contraste conferido nos dois temas */
   .glass-scope { --radius: 0.95rem; --muted-foreground: var(--glass-muted); color: hsl(var(--glass-ink)); }
@@ -373,12 +373,16 @@
     box-shadow: 0 10px 24px -12px rgb(4 40 28 / 0.7);
   }
   .glass-cta:hover { background: hsl(var(--glass-cta) / 0.9); color: hsl(var(--glass-cta-ink)); }
-  /* Cabeçalho fixo: o conteúdo que rola por baixo se dissolve antes de chegar à marca */
+  /*
+    Cabeçalho fixo: o conteúdo que rola por baixo se dissolve antes de chegar à marca. A faixa é o próprio fundo da
+    tela, na mesma posição, e não um desfoque: desfoque clareava o topo e fazia uma quina ao lado do menu aberto.
+  */
   .glass-header::before {
-    content: ""; position: absolute; inset: -0.75rem 0 -1rem; z-index: -1; pointer-events: none;
-    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-    -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent);
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: hsl(var(--background)) var(--wall-img) center / cover;
+    -webkit-mask-image: linear-gradient(#000 var(--head-solid, 2.5rem), transparent var(--head-end, 3.5rem)); mask-image: linear-gradient(#000 var(--head-solid, 2.5rem), transparent var(--head-end, 3.5rem));
   }
+  @media (min-width: 1024px) { .glass-header.head-hub { --head-solid: 3.1rem; --head-end: 4.4rem; } }
   .glass-lift { transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1); }
   @media (hover: hover) { .glass-lift:hover { transform: translateY(-3px); } }
   .glass-scope :focus-visible { outline: 3px solid hsl(var(--primary)); outline-offset: 3px; }
@@ -610,7 +614,7 @@
   @media (min-width: 768px) {
     .app-shell .side-skin { background: linear-gradient(160deg, var(--side-veil-a), var(--side-veil-b)); box-shadow: var(--side-edge); }
     .side-skin { --side-veil-a: rgb(255 255 255 / 0.62); --side-veil-b: rgb(255 255 255 / 0.4); --side-edge: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 18px 40px -26px rgb(10 62 45 / 0.35); }
-    .dark .side-skin { --side-veil-a: rgb(3 14 12 / 0.5); --side-veil-b: rgb(3 14 12 / 0.56); --side-edge: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+    .dark .side-skin { --side-veil-a: hsl(var(--background) / 0.42); --side-veil-b: hsl(var(--background) / 0.54); --side-edge: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
   }
   .side-orb { color: hsl(var(--tone-ink)); background: hsl(var(--tone-ink) / 0.13); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), inset 0 0 0 1px hsl(var(--tone-ink) / 0.16); }
   .glass-cta > .side-orb { color: inherit; background: transparent; box-shadow: none; }
