@@ -1,3 +1,4 @@
+import { teeStreamWithUsage } from "../_shared/ai-logger.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveUserAccess, accessDeniedResponse } from "../_shared/access-control.ts";
@@ -3102,7 +3103,6 @@ Regras:
     console.log("AI streaming response started");
 
     // Instrumenta stream — captura usage do chunk final e loga.
-    const { teeStreamWithUsage } = await import("../_shared/ai-logger.ts");
     const clientCompatibleStream = aiResponse.body!;
     const instrumented = teeStreamWithUsage(
       clientCompatibleStream,

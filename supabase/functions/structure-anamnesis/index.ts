@@ -68,7 +68,7 @@ serve(async (req) => {
       const ddata = await dres.json();
       void logAIUsage({
         userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:document', model: DOCUMENT_MODEL,
-        inputTokens: ddata.usage?.prompt_tokens, outputTokens: ddata.usage?.completion_tokens, totalTokens: ddata.usage?.total_tokens,
+        inputTokens: ddata.usage?.prompt_tokens, outputTokens: ddata.usage?.completion_tokens, totalTokens: ddata.usage?.total_tokens, costUsdOverride: ddata?.usage?.cost,
         latencyMs: Date.now() - started, status: 'ok',
       });
       const document = cleanDocument(ddata.choices?.[0]?.message?.content ?? '');
@@ -102,7 +102,7 @@ serve(async (req) => {
       const ldata = await lres.json();
       void logAIUsage({
         userId: user.id, assistant: 'consultorio', functionName: 'structure-anamnesis:speakers', model: 'google/gemini-3-flash-preview',
-        inputTokens: ldata.usage?.prompt_tokens, outputTokens: ldata.usage?.completion_tokens, totalTokens: ldata.usage?.total_tokens,
+        inputTokens: ldata.usage?.prompt_tokens, outputTokens: ldata.usage?.completion_tokens, totalTokens: ldata.usage?.total_tokens, costUsdOverride: ldata?.usage?.cost,
         latencyMs: Date.now() - started, status: 'ok',
       });
       const labeled = acceptLabeledTranscript(original, ldata.choices?.[0]?.message?.content || '');
@@ -131,7 +131,7 @@ serve(async (req) => {
       const pdata = await pres.json();
       void logAIUsage({
         userId: user.id, assistant: 'prescriptus', functionName: 'structure-anamnesis:prescription', model: DOCUMENT_MODEL,
-        inputTokens: pdata.usage?.prompt_tokens, outputTokens: pdata.usage?.completion_tokens, totalTokens: pdata.usage?.total_tokens,
+        inputTokens: pdata.usage?.prompt_tokens, outputTokens: pdata.usage?.completion_tokens, totalTokens: pdata.usage?.total_tokens, costUsdOverride: pdata?.usage?.cost,
         latencyMs: Date.now() - started, status: 'ok',
       });
       const prescription = cleanPrescription(pdata.choices?.[0]?.message?.content ?? '');
@@ -205,7 +205,7 @@ PRÓXIMOS PASSOS
         model: 'google/gemini-3-flash-preview',
         inputTokens: sdata.usage?.prompt_tokens,
         outputTokens: sdata.usage?.completion_tokens,
-        totalTokens: sdata.usage?.total_tokens,
+        totalTokens: sdata.usage?.total_tokens, costUsdOverride: sdata?.usage?.cost,
         status: 'ok',
       });
 
@@ -313,7 +313,7 @@ SEÇÕES PARA ESTRUTURAR:
       model: "google/gemini-3-flash-preview",
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
-      totalTokens: data.usage?.total_tokens,
+      totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
       status: "ok",
     });
 

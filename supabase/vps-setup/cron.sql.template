@@ -8,3 +8,5 @@ select cron.schedule('black-recovery-reminders', '17 * * * *', ' select net.http
 select cron.schedule('whatsapp-recovery-run', '23 * * * *', ' select net.http_post(url:=''http://api-gw:8000/functions/v1/whatsapp-recovery-run'',headers:=''{"Content-Type":"application/json","Authorization":"Bearer <SERVICE_ROLE_KEY>"}''::jsonb,body:=''{}''::jsonb,timeout_milliseconds:=120000); ');
 -- job: round-audio-purge (schedule '41 6 * * *'): apaga o áudio dos rounds com mais de 30 dias
 select cron.schedule('round-audio-purge', '41 6 * * *', ' select net.http_post(url:=''http://api-gw:8000/functions/v1/round-audio-purge'',headers:=''{"Content-Type":"application/json","Authorization":"Bearer <SERVICE_ROLE_KEY>"}''::jsonb,body:=''{}''::jsonb,timeout_milliseconds:=60000); ');
+-- job: ai-balance-check (schedule '23 * * * *'): avisa os administradores quando o saldo da IA está acabando
+select cron.schedule('ai-balance-check', '23 * * * *', ' select net.http_post(url:=''http://api-gw:8000/functions/v1/ai-balance-check'',headers:=''{"Content-Type":"application/json","Authorization":"Bearer <SERVICE_ROLE_KEY>"}''::jsonb,body:=''{}''::jsonb,timeout_milliseconds:=60000); ');

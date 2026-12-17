@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { logAIUsage } from "../_shared/ai-logger.ts";
+import { logAIUsage, logLiveVoice } from "../_shared/ai-logger.ts";
 import { estimateAudioSecondsFromBytes } from "../_shared/auth-helpers.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import {
@@ -41,7 +41,7 @@ serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: session } = await admin
       .from("ward_round_sessions")
-      .select("id")
+      .select("id,source")
       .eq("id", sessionId)
       .eq("user_id", user.id)
       .maybeSingle();
@@ -53,6 +53,8 @@ serve(async (req) => {
     if (bytes.byteLength < 500) return json({ success: true, transcription: "" });
     if (bytes.byteLength > MAX_STT_BYTES) return json({ error: "Parte da gravação grande demais" }, 413);
     const audioSeconds = estimateAudioSecondsFromBytes(bytes.byteLength, 32);
+
+    if (session.source === "live") logLiveVoice(user.id, "carpe-diem", audioSeconds);
 
     // 1º) ElevenLabs: devolve o tempo de cada palavra e separa as vozes. 2º) gpt-4o-transcribe: só texto, tempo aproximado.
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");

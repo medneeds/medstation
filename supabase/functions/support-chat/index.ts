@@ -120,7 +120,7 @@ INSTRUÇÕES:
       model: "google/gemini-2.5-flash-lite",
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
-      totalTokens: data.usage?.total_tokens,
+      totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
       status: "ok",
     });
 

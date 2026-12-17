@@ -175,7 +175,7 @@ serve(async (req) => {
       model: "google/gemini-3-flash-preview",
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
-      totalTokens: data.usage?.total_tokens,
+      totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
       status: "ok",
     });
 

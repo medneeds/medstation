@@ -168,7 +168,7 @@ Campos:
       model: 'google/gemini-3-flash-preview',
       inputTokens: ed.usage?.prompt_tokens ?? 0,
       outputTokens: ed.usage?.completion_tokens ?? 0,
-      totalTokens: ed.usage?.total_tokens ?? 0,
+      totalTokens: ed.usage?.total_tokens ?? 0, costUsdOverride: ed?.usage?.cost,
       latencyMs: Date.now() - extractionStart, status: 'ok',
     });
     if (!toolCall?.function?.arguments) throw new Error('IA não retornou dados estruturados');

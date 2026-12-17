@@ -98,6 +98,10 @@ async function post(key: string, body: Record<string, unknown>, fetchImpl: typeo
   }
 }
 
+let creditRefused: (label: string, model: string) => void = () => {};
+/** Avisa quando o OpenRouter recusa por saldo (402), mesmo que a reserva responda. */
+export function onCreditRefused(fn: (label: string, model: string) => void) { creditRefused = fn; }
+
 /**
  * Chama o OpenRouter. Se o modelo pedido falhar com status de FALLBACK_STATUSES,
  * tenta uma vez o modelo de reserva (por padrão o rápido). Devolve a Response crua
@@ -117,6 +121,7 @@ export async function openRouterChat(
 
   let model = req.model;
   let res = await post(key, buildBody(req, model), fetchImpl);
+  if (res.status === 402) creditRefused(label, model);
   let firstStatus: number | undefined;
   for (const next of chain) {
     if (res.ok || !shouldFallback(res.status)) break;

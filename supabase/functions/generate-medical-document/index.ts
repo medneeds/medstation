@@ -110,7 +110,7 @@ O atestado deve ser objetivo e seguir as normas do CFM.`;
       model: "google/gemini-3-flash-preview",
       inputTokens: aiData.usage?.prompt_tokens,
       outputTokens: aiData.usage?.completion_tokens,
-      totalTokens: aiData.usage?.total_tokens,
+      totalTokens: aiData.usage?.total_tokens, costUsdOverride: aiData?.usage?.cost,
       status: "ok",
       metadata: { document_type },
     });
