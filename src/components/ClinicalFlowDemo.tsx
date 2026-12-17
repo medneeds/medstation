@@ -214,6 +214,7 @@ export function ClinicalFlowDemo({ onPrimary }: { onPrimary?: () => void }) {
   const [done, setDone] = useState<number>(-1);
   const [active, setActive] = useState(0);
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -236,6 +237,15 @@ export function ClinicalFlowDemo({ onPrimary }: { onPrimary?: () => void }) {
     advance(0);
   }, []);
 
+  // Começa sozinha quando aparece na tela: parada, a demonstração parece vazia.
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof IntersectionObserver === "undefined" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen.disconnect(); play(); } }, { threshold: 0.35 });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [play]);
+
   const elapsed = stages.slice(0, done + 1).reduce((a, s) => a + s.seconds, 0);
   const stage = stages[active];
   const revealed = done >= active;
@@ -246,7 +256,7 @@ export function ClinicalFlowDemo({ onPrimary }: { onPrimary?: () => void }) {
   };
 
   return (
-    <div className="space-y-3.5">
+    <div ref={box} className="space-y-3.5">
       {/* Caso base */}
       <Card className="p-3 md:p-4 border border-hairline bg-card/60 backdrop-blur-sm">
         <div className="flex flex-col md:flex-row md:items-center gap-2.5 md:gap-4">
@@ -286,7 +296,7 @@ export function ClinicalFlowDemo({ onPrimary }: { onPrimary?: () => void }) {
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setActive(i)}
+                onClick={() => { clearTimeout(timer.current); setPlaying(false); setDone(Math.max(done, i)); setActive(i); }}
                 aria-pressed={isActive}
                 className={cn(
                   "min-w-0 w-full md:flex-1 text-left rounded-xl border px-2.5 py-2 min-h-[44px] transition-colors duration-300",
@@ -309,7 +319,7 @@ export function ClinicalFlowDemo({ onPrimary }: { onPrimary?: () => void }) {
                   </span>
                   <Icon className={cn("w-3.5 h-3.5", isActive ? "text-primary" : "text-muted-foreground")} />
                 </div>
-                <p className="text-xs font-medium mt-1.5 break-words md:whitespace-nowrap">{s.label}</p>
+                <p className="text-sm font-medium mt-1.5 break-words md:whitespace-nowrap">{s.label}</p>
                 <p className="text-[0.65rem] text-muted-foreground break-words md:whitespace-nowrap">
                   {s.assistant} · {s.seconds}s
                 </p>
@@ -339,7 +349,7 @@ export function ClinicalFlowDemo({ onPrimary }: { onPrimary?: () => void }) {
           <div className="flex items-center justify-between gap-2 mb-3">
             <Badge className="text-[0.65rem] min-w-0 break-words">{stage.label}</Badge>
             {revealed && (
-              <Button variant="ghost" size="sm" onClick={copyOutput} className="h-9 px-2.5 text-xs shrink-0">
+              <Button variant="ghost" size="sm" onClick={copyOutput} className="h-9 px-2.5 text-sm shrink-0">
                 <Copy className="w-3.5 h-3.5 mr-1.5" />Copiar
               </Button>
             )}
@@ -349,14 +359,14 @@ export function ClinicalFlowDemo({ onPrimary }: { onPrimary?: () => void }) {
             <div className="space-y-3 animate-fade-in">
               <div className="rounded-xl border border-border/50 bg-background/60 p-2.5 space-y-0.5 max-h-[15rem] md:max-h-[19rem] overflow-y-auto overscroll-contain no-scrollbar">
                 {stage.output.map((line, j) => (
-                  <p key={j} className="text-[0.7rem] md:text-xs font-mono leading-relaxed text-foreground/90 break-words">
+                  <p key={j} className="text-[0.7rem] md:text-sm font-mono leading-relaxed text-foreground/90 break-words">
                     {line || "\u00A0"}
                   </p>
                 ))}
               </div>
               <div className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2">
                 <ShieldAlert className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                <p className="text-[11px] md:text-xs text-muted-foreground leading-relaxed">
+                <p className="text-sm md:text-sm text-muted-foreground leading-relaxed">
                   Saída de apoio, gerada por IA a partir do que foi informado. Revise doses, alergias, contraindicações
                   e dados do paciente antes de usar. Não substitui sua avaliação nem sua decisão médica.
                 </p>
@@ -379,10 +389,9 @@ export function ClinicalFlowDemo({ onPrimary }: { onPrimary?: () => void }) {
       <div className="flex flex-col sm:flex-row items-center justify-center gap-3 text-center w-full">
         <div className="inline-flex items-center gap-2 rounded-full border border-hairline bg-card/60 px-3.5 py-1.5">
           <Clock className="w-3.5 h-3.5 text-primary" />
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             Tempo do fluxo:{" "}
             <span className="font-mono text-foreground">{elapsed}s</span> de {TOTAL_SECONDS}s
-            <span className="hidden sm:inline"> · o mesmo trabalho digitado leva ~35 min</span>
           </span>
         </div>
         {onPrimary && (

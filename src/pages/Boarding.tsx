@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { ArrowRight, ChevronDown, Circle, Loader2 } from "lucide-react";
+import { ArrowRight, ChevronDown, Loader2 } from "lucide-react";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { GuestEmailDialog } from "@/components/GuestEmailDialog";
+import { AssistantBoard, LineSection, PlanLine, RoundSection } from "@/components/landing/SalesSections";
 import { LogoMark } from "@/components/LogoMark";
-import { Robot, type RobotScene } from "@/components/Robot";
+import { Robot } from "@/components/Robot";
 import { Seo } from "@/components/Seo";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -14,23 +15,15 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { trackCheckoutStarted, trackCtaClick } from "@/lib/analytics";
 import { ANNUAL_BONUS } from "@/lib/annualBonus";
-import { BOARDING, BOARDING_PLAN, boardingPrice, PLAN_LINE, type BoardingPeriod } from "@/lib/boarding";
+import { BOARDING, BOARDING_PLAN, boardingPrice, type BoardingPeriod } from "@/lib/boarding";
 import { describeCheckoutError } from "@/lib/checkoutErrors";
 import { checkoutTracking } from "@/lib/conversion";
 import { ALL_ASSISTANTS } from "@/lib/discoveryPaths";
-import type { GlassTone } from "@/lib/navigation";
 import { hasPlan } from "@/lib/subscriptionStatus";
 import { cn } from "@/lib/utils";
 
-const STOPS: { title: string; text: string; tone: GlassTone; scenes: RobotScene[] }[] = [
-  { title: "Modo Escuta", text: "Você conversa com o paciente. A consulta vira anamnese estruturada para você revisar.", tone: "azul", scenes: ["acena", "pensa"] },
-  { title: "Modo Operador", text: "Entregue anotações, exames e documentos soltos. Ele converte e organiza.", tone: "ambar", scenes: ["notebook", "tablet"] },
-  { title: "Modo Rotineiro", text: "Mapa de leitos e evolução diária, sem refazer tudo todo dia.", tone: "verde", scenes: ["tablet", "anda"] },
-  { title: "Studio", text: "IA livre para o que não cabe nos outros: texto, foto, arquivo e seus próprios assistentes.", tone: "indigo", scenes: ["pensa", "notebook"] },
-];
-
 const QUESTIONS = [
-  { q: "O que acontece quando os minutos de Round acabam?", a: `O resto da MedStation continua funcionando normalmente. Os ${BOARDING.roundMonthlyMinutes} minutos renovam a cada mês e não acumulam.` },
+  { q: "O que acontece quando os minutos de Round acabam?", a: `O resto da MedStation continua funcionando. Os ${BOARDING.roundMonthlyMinutes} minutos renovam no dia 1º e não acumulam.` },
   { q: "Posso experimentar antes de assinar?", a: "Sim. O teste dura 7 dias e não pede cartão. Se você não assinar, nada é cobrado." },
   { q: "E se eu assinar e não gostar?", a: "Você tem 7 dias corridos, a partir do pagamento, para pedir o dinheiro de volta." },
   { q: "A MedStation decide por mim?", a: "Não. Ela organiza, escreve e calcula. Você revisa, corrige e decide antes de usar qualquer texto." },
@@ -56,26 +49,6 @@ function Ticket({ busy, onBoard }: { busy: boolean; onBoard: () => void }) {
         </button>
       </div>
     </div>
-  );
-}
-
-function RoundExample() {
-  return (
-    <figure className="glass rounded-[2rem] p-5 md:p-7">
-      <div className="flex items-center gap-3.5">
-        <span className="glass-orb min-w-14 rounded-2xl px-2 py-2 text-2xl font-bold leading-none">07</span>
-        <div><p className="text-xl font-semibold leading-tight">Paciente de exemplo</p><p className="glass-muted text-sm">UTI Adulto, pneumonia grave</p></div>
-      </div>
-      <p className="glass-muted mt-5 text-sm">Meta do dia</p>
-      <p className="text-lg font-semibold leading-snug">Testar respiração espontânea</p>
-      <p className="mt-4 font-semibold">Pendências</p>
-      <ul className="mt-1.5 space-y-2.5">
-        {[["Colher hemocultura", "Enfermagem, antes do antibiótico"], ["Gasometria após reduzir a PEEP", "Fisioterapia, hoje"], ["Discutir troca do cateter", "Responsável a definir"]].map(([t, w]) => (
-          <li key={t} className="flex gap-3"><Circle className="mt-1 h-[18px] w-[18px] shrink-0" aria-hidden="true" /><span className="leading-snug">{t}<span className="glass-muted block text-sm">{w}</span></span></li>
-        ))}
-      </ul>
-      <figcaption className="glass-muted mt-5 text-sm">Exemplo ilustrativo, sem dados reais.</figcaption>
-    </figure>
   );
 }
 
@@ -140,64 +113,13 @@ export default function Boarding() {
             </div>
           </section>
 
-          <section className="boarding-in py-12 md:py-20" aria-labelledby="linha">
-            <h2 id="linha" className="max-w-[18ch] text-4xl leading-[1.05] md:text-5xl">Uma linha, quatro paradas no seu dia</h2>
-            <ol className="boarding-line">
-              {STOPS.map((s) => (
-                <li key={s.title} data-tone={s.tone}>
-                  <Robot tone={s.tone} scenes={s.scenes} className="boarding-bot" />
-                  <span className="boarding-dot" aria-hidden="true" />
-                  <div><h3 className="text-2xl">{s.title}</h3><p className="glass-muted mt-1.5 text-[1.05rem] leading-relaxed">{s.text}</p></div>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <LineSection />
 
-          <section className="boarding-in grid items-center gap-10 py-12 md:py-20 lg:grid-cols-2 lg:gap-16" aria-labelledby="round">
-            <div>
-              <h2 id="round" className="text-4xl leading-[1.05] md:text-5xl">O round termina com cada leito organizado</h2>
-              <p className="glass-muted mt-5 max-w-[36rem] text-lg leading-relaxed">Grave a discussão ou envie o áudio. Cada paciente sai com meta, condutas e pendências, com responsável quando alguém disse quem faz. O que não foi falado aparece como não discutido.</p>
-              <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-5">
-                <div><dd className="text-5xl font-bold tracking-tight">{BOARDING.roundMonthlyMinutes} min</dd><dt className="glass-muted mt-1">por mês, o mesmo que 5 rounds de 1 hora</dt></div>
-                <div><dd className="text-5xl font-bold tracking-tight">{BOARDING.roundDailyMinutes} min</dd><dt className="glass-muted mt-1">por dia, no máximo</dt></div>
-              </dl>
-            </div>
-            <RoundExample />
-          </section>
+          <RoundSection />
 
-          <section className="boarding-in py-12 md:py-20" aria-labelledby="painel">
-            <h2 id="painel" className="text-4xl leading-[1.05] md:text-5xl">Doze assistentes na plataforma</h2>
-            <ul className="boarding-board glass-flat">
-              {ALL_ASSISTANTS.map((a) => (
-                <li key={a.slug}><a.icon className="h-5 w-5 shrink-0" strokeWidth={1.8} aria-hidden="true" /><span className="text-lg font-semibold">{a.title}</span><span className="glass-muted">{a.description}</span></li>
-              ))}
-            </ul>
-          </section>
+          <AssistantBoard />
 
-          <section className="boarding-in py-12 md:py-20" aria-labelledby="planos">
-            <h2 id="planos" className="text-4xl leading-[1.05] md:text-5xl">Quatro planos na mesma linha</h2>
-            <p className="glass-muted mt-4 max-w-[40rem] text-lg leading-relaxed">Boarding, Express e First trazem a MedStation inteira. O que muda é o tempo de Round.</p>
-            <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-10 xl:grid-cols-4">
-              {PLAN_LINE.map((p, i) => (
-                <li key={p.name} className="pass pass-v">
-                  <div className="pass-body flex-1">
-                    <h3 className="text-3xl">{p.name}</h3>
-                    <p className="glass-muted mt-1.5 leading-snug xl:min-h-[2.75rem]">{p.who}</p>
-                    <dl className="mt-5 grid grid-cols-2 gap-x-4">
-                      <div><dt>Round por mês</dt><dd>{p.month}</dd></div>
-                      {p.day && <div><dt>Por dia</dt><dd>{p.day}</dd></div>}
-                    </dl>
-                  </div>
-                  <div className="pass-stub">
-                    <p className="min-h-[3.4rem]"><span className="block text-[1.75rem] font-bold leading-none tracking-tight">{p.price ?? "Sob medida"}</span><span className="glass-muted text-base">{p.price ? "por mês" : "valor a definir"}</span></p>
-                    {i === 0
-                      ? <button type="button" onClick={() => void board("monthly", "planos")} disabled={busy} className="glass-cta flex h-12 w-full items-center justify-center gap-2 rounded-full font-semibold">Embarcar <ArrowRight className="h-5 w-5" aria-hidden="true" /></button>
-                      : <p className="glass-in flex h-12 items-center justify-center rounded-full font-semibold">Em breve</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <PlanLine busy={busy} onBoard={() => void board("monthly", "planos")} />
 
           <section className="boarding-in grid gap-10 py-12 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16" aria-labelledby="valor">
             <div>

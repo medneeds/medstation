@@ -187,10 +187,8 @@ export function LeadForm({
         </div>
       ) : (
         <>
-          <p className="text-sm font-semibold">Comece seu teste de 7 dias</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Acesso completo à MedStation. Sem cartão de crédito.
-          </p>
+          <p className="text-2xl font-semibold leading-tight">Comece seu teste de 7 dias</p>
+          <p className="mt-1 text-muted-foreground">Assistentes, modos e Studio liberados.</p>
 
           <div className="mt-4 space-y-3">
             <GoogleAuthButton
@@ -203,18 +201,18 @@ export function LeadForm({
             />
             <div className="flex items-center gap-3">
               <span className="h-px flex-1 bg-border" />
-              <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-sm text-muted-foreground">
                 ou por e-mail
               </span>
               <span className="h-px flex-1 bg-border" />
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3" data-ms-form="">
             <div className="space-y-1.5">
               <Label
                 htmlFor="lead-email"
-                className="text-[11px] uppercase tracking-wider text-muted-foreground"
+                className="sr-only"
               >
                 E-mail
               </Label>
@@ -224,13 +222,14 @@ export function LeadForm({
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="voce@email.com"
+                placeholder="Seu e-mail"
                 autoComplete="email"
                 required
-                className="h-11"
+                className="h-12 rounded-full px-5 text-base"
+                data-ms-email=""
               />
             </div>
-            <Button type="submit" className="w-full h-12 text-sm md:text-base" disabled={loading}>
+            <Button type="submit" className="h-12 w-full rounded-full text-base" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Enviando link...

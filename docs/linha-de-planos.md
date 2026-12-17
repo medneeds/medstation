@@ -9,6 +9,8 @@
 
 A página `/boarding` mostra a linha inteira; só o Boarding tem compra, os outros aparecem como "Em breve".
 
+Voz (Modo Escuta e Round somados) por mês: Boarding 10 h, Express 30 h, First 60 h. A assinatura digital de receitas e documentos entra só no Express e no First.
+
 ## Identidade do Boarding
 - **Ideia:** a estação é o ponto de partida. O médico sobe leve, a papelada viaja com a MedStation.
 - **Frase:** "Embarque leve. A papelada é com a gente."

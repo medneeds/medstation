@@ -1,91 +1,50 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Seo } from "@/components/Seo";
-import { Logo } from "@/components/Logo";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { DeferredIdle, DeferredSection } from "@/components/DeferredSection";
+import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
+import { BlackFridayBanner } from "@/components/landing/BlackFridayBanner";
+import { DoctorsSection, DoctorsStrip } from "@/components/landing/DoctorsSection";
+import { AssistantBoard, LineSection, PlanLine, RoundSection } from "@/components/landing/SalesSections";
 import { LeadForm } from "@/components/LeadForm";
-import { DeferredSection, DeferredIdle } from "@/components/DeferredSection";
+import { LogoMark } from "@/components/LogoMark";
+import { Robot } from "@/components/Robot";
+import { Seo } from "@/components/Seo";
+import { SiteFooter } from "@/components/SiteFooter";
+import { Wordmark } from "@/components/Wordmark";
+import founderPhoto from "@/assets/real-users/dr-artur-batista.jpg.asset.json";
+import { useReferralCapture } from "@/hooks/useReferralCapture";
+import { trackCtaClick } from "@/lib/analytics";
+import { ANNUAL_BONUS } from "@/lib/annualBonus";
+import { BOARDING_PLAN, boardingPrice } from "@/lib/boarding";
+import { consumeLandingShellAction } from "@/lib/landingShell";
+import { BLACK_OFFER, isBlackActive } from "@/lib/pricingSchedule";
+import { brl, DISPLAY_PRICING } from "@/lib/subscription-tiers";
 
-// Blocos abaixo da dobra: fora do bundle inicial, mas pré-carregados em idle
-// logo após o first paint para que o scroll nunca espere download/mount.
-const importQuickCheckout = () => import("@/components/QuickCheckout");
+// Blocos abaixo da dobra: fora do bundle inicial, mas pré-carregados logo após o primeiro paint.
 const importConciergeFab = () => import("@/components/ConciergeFab");
 const importClinicalFlowDemo = () => import("@/components/ClinicalFlowDemo");
-const importLandingToolExplorer = () => import("@/components/landing/LandingToolExplorer");
-
-const QuickCheckout = lazy(() => importQuickCheckout().then(m => ({ default: m.QuickCheckout })));
-const ConciergeFab = lazy(() => importConciergeFab().then(m => ({ default: m.ConciergeFab })));
-const ClinicalFlowDemo = lazy(() => importClinicalFlowDemo().then(m => ({ default: m.ClinicalFlowDemo })));
-const LandingToolExplorer = lazy(() => importLandingToolExplorer().then(m => ({ default: m.LandingToolExplorer })));
-
-import { trackCtaClick } from "@/lib/analytics";
-import { consumeLandingShellAction } from "@/lib/landingShell";
-import { useReferralCapture } from "@/hooks/useReferralCapture";
-import { DISPLAY_PRICING, HAS_LAUNCH_DISCOUNT, brl } from "@/lib/subscription-tiers";
-import { BlackFridayBanner } from "@/components/landing/BlackFridayBanner";
-import { BLACK_OFFER, isBlackActive } from "@/lib/pricingSchedule";
-
-import { ArrowRight, Check } from "lucide-react";
-import { FounderSection } from "@/components/landing/FounderSection";
-import { RealUsersCarousel } from "@/components/landing/RealUsersCarousel";
-import { SiteFooter } from "@/components/SiteFooter";
-import { AnnualBonusCard } from "@/components/AnnualBonusCard";
-import { ANNUAL_BONUS } from "@/lib/annualBonus";
+const importSubscribeNowDialog = () => import("@/components/landing/SubscribeNowDialog");
+const ConciergeFab = lazy(() => importConciergeFab().then((m) => ({ default: m.ConciergeFab })));
+const ClinicalFlowDemo = lazy(() => importClinicalFlowDemo().then((m) => ({ default: m.ClinicalFlowDemo })));
+const SubscribeNowDialog = lazy(() => importSubscribeNowDialog().then((m) => ({ default: m.SubscribeNowDialog })));
 
 const BLACK_PRICE_LABEL = brl(BLACK_OFFER.amountCents / 100);
-
-/** Frase do topo; a cópia estática em index.html troca o mesmo texto em dezembro. */
-const HERO_PER_DAY = HAS_LAUNCH_DISCOUNT ? "Menos de R$ 2 por dia" : "Menos de R$ 3 por dia";
-
-const importSubscribeNowDialog = () => import("@/components/landing/SubscribeNowDialog");
-const SubscribeNowDialog = lazy(() => importSubscribeNowDialog().then(m => ({ default: m.SubscribeNowDialog })));
-
-const proof = [
-  { value: "Documentação", label: "texto clínico pronto para revisão" },
-  { value: "Decisão", label: "apoio de raciocínio no plantão" },
-  { value: "Fluxo", label: "menos trabalho repetitivo na rotina" },
-];
-
-// Depoimentos: só no RealUsersCarousel, que lê src/data/realUsers.ts (autorizados — CDC art. 37 e CONAR).
+const { monthly, yearly } = DISPLAY_PRICING.bundle;
 
 const faq = [
-  {
-    q: "Como funciona o teste de 7 dias?",
-    a: "Você informa apenas o e-mail e recebe um link seguro de acesso. Durante 7 dias a plataforma inteira fica liberada: Documentação, Decisão e Fluxo. Não pedimos cartão de crédito em momento nenhum do teste.",
-  },
-
-  {
-    q: "E depois dos 7 dias?",
-    a: "Ao fim dos 7 dias, basta assinar o plano único para continuar com tudo liberado. Sem assinatura, os assistentes ficam bloqueados, mas sua conta e seus registros continuam salvos.",
-  },
-  {
-    q: "Existe diferença entre planos?",
-    a: HAS_LAUNCH_DISCOUNT
-      ? `Não. Existe um único plano com a plataforma inteira: Documentação, Decisão e Fluxo. Até 30 de novembro, o preço de lançamento é ${brl(DISPLAY_PRICING.bundle.monthly.now)} por mês ou ${brl(DISPLAY_PRICING.bundle.yearly.now)} por ano. A partir de 1º de dezembro, passa a ${brl(DISPLAY_PRICING.bundle.monthly.list)} por mês ou ${brl(DISPLAY_PRICING.bundle.yearly.list)} por ano.`
-      : `Não. Existe um único plano com a plataforma inteira: Documentação, Decisão e Fluxo, por ${brl(DISPLAY_PRICING.bundle.monthly.now)} por mês ou ${brl(DISPLAY_PRICING.bundle.yearly.now)} por ano.`,
-  },
-  {
-    q: "Serve para qualquer especialidade?",
-    a: "Sim. Os assistentes se adaptam ao contexto clínico (emergência, UTI, enfermaria, consultório) e à especialidade, inclusive de forma automática no Modo Escuta.",
-  },
-  {
-    q: "A IA decide por mim?",
-    a: "Não. Cada resposta é apoio à decisão, com base em evidências, e a decisão clínica final é sempre do médico.",
-  },
-  {
-    q: "O que o plano anual inclui de bônus?",
-    a: `Quem assina o plano anual recebe o ${ANNUAL_BONUS.name} (${ANNUAL_BONUS.valueLabel}) sem custo adicional: ${ANNUAL_BONUS.tagline.toLowerCase()}. ${ANNUAL_BONUS.deliveryDetailed}`,
-  },
+  { q: "Como funciona o teste de 7 dias?", a: "Você informa o e-mail e recebe um link seguro de acesso. Assistentes, modos e Studio ficam liberados por 7 dias, com uma amostra de 1 hora de Round. Não pedimos cartão." },
+  { q: "E depois dos 7 dias?", a: "Para continuar, basta assinar. Sem assinatura, os assistentes ficam bloqueados, mas sua conta e seus registros continuam salvos." },
+  { q: "Qual é a diferença entre os planos?", a: `O Boarding custa ${brl(monthly.now)} por mês ou ${brl(yearly.now)} por ano e traz a plataforma, com 10 horas de voz por mês, até 5 delas em Round. Express e First, em breve, aumentam as horas e trazem a assinatura digital de receitas e documentos.` },
+  { q: "O que acontece se o tempo de voz acabar?", a: "Assistentes, Modo Operador, mapa de leitos e Studio continuam funcionando. O tempo de voz renova no dia 1º e não acumula. Uma consulta em andamento no Modo Escuta vai até o fim." },
+  { q: "Serve para a minha especialidade?", a: "Os assistentes se adaptam ao contexto: emergência, UTI, enfermaria ou consultório. O Modo Escuta também reconhece a especialidade pela conversa." },
+  { q: "A IA decide por mim?", a: "Não. Ela organiza, escreve e calcula. A revisão e a decisão são sempre suas." },
+  { q: "O que vem no plano anual?", a: `Doze meses de Boarding e o ${ANNUAL_BONUS.name} de bônus: ${ANNUAL_BONUS.tagline.toLowerCase()}. ${ANNUAL_BONUS.deliveryDetailed}` },
 ];
 
+/** Página de vendas. O topo tem uma cópia estática em index.html: ao mudá-lo, rode ops/landing-shell.mjs. */
 export default function Lp3() {
-  const [billing, setBilling] = useState<"monthly" | "yearly">("monthly");
+  const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
+  const [pastHero, setPastHero] = useState(false);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [subscribeMounted, setSubscribeMounted] = useState(false);
   useReferralCapture();
@@ -111,9 +70,6 @@ export default function Lp3() {
     }
   }, []);
 
-
-
-
   const goForm = (label: string) => {
     trackCtaClick({ cta: label, section: "lp3", destination: "#comecar" });
     // Leva ao cartão do cadastro (não ao topo da seção) e já deixa o e-mail pronto para digitar.
@@ -122,7 +78,28 @@ export default function Lp3() {
     document.getElementById("lead-email")?.focus({ preventScroll: true });
   };
 
-  const price = DISPLAY_PRICING.bundle[billing];
+  const subscribe = (cta: string, next: "monthly" | "yearly" = "monthly") => {
+    // Em novembro, "Assinar agora" leva direto para a oferta Black.
+    if (isBlackActive()) {
+      trackCtaClick({ cta, section: "lp3", destination: "/black" });
+      window.location.assign("/black");
+      return;
+    }
+    trackCtaClick({ cta, section: "lp3", plan: BOARDING_PLAN[next], billing_period: next, destination: "dialog" });
+    setCycle(next);
+    setSubscribeMounted(true);
+    setSubscribeOpen(true);
+  };
+
+  // No telefone, o botão do teste volta a aparecer depois que o cadastro do topo sai da tela.
+  useEffect(() => {
+    const card = document.getElementById("lead-form");
+    if (!card || typeof IntersectionObserver === "undefined") return;
+    const seen = new IntersectionObserver(([e]) => setPastHero(!e.isIntersecting && e.boundingClientRect.top < 0));
+    seen.observe(card);
+    return () => seen.disconnect();
+  }, []);
+
   // Em novembro a campanha Black substitui os botões de teste grátis.
   const blackOn = isBlackActive();
   const goBlack = (label: string) => {
@@ -130,321 +107,121 @@ export default function Lp3() {
     window.location.href = "/black";
   };
 
+  const trial = blackOn ? "Assinar Black anual" : "Testar 7 dias grátis";
+  const goTrial = (label: string) => (blackOn ? goBlack(label) : goForm(label));
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Seo
-        path="/"
-        title="MedStation — menos tempo no teclado, mais tempo na medicina"
-        description="Documentação clínica organizada, apoio à decisão no plantão e menos tarefas repetitivas na rotina. Teste 7 dias grátis, sem cartão."
-      />
-
-
-      <BlackFridayBanner />
-
-      <header className="sticky top-0 z-30 bg-background/85 backdrop-blur border-b border-border/50">
-        <div className="container mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <Logo size="sm" />
-            <span className="hidden sm:inline text-xs md:text-sm text-muted-foreground border-l border-border/60 pl-3 whitespace-nowrap">
-              Produza mais. Digite menos.
-            </span>
+    <div className="glass-scope boarding sales relative min-h-dvh overflow-x-clip">
+      <Seo path="/" title="MedStation: menos tempo no teclado, mais tempo na medicina"
+        description="Você fala ou cola, a MedStation escreve: anamnese, evolução, exames, pareceres e round por leito. Teste 7 dias grátis, sem cartão." />
+      <GlassBackdrop />
+      <div className="relative z-10">
+        <BlackFridayBanner />
+        <header id="sales-header" className="boarding-in flex h-20 items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-2.5"><LogoMark className="h-9 w-9 shrink-0" /><Wordmark className="h-[1.35rem]" /></span>
+          <div className="flex items-center gap-2">
+            <a href="#planos" className="hidden h-11 items-center px-4 font-semibold md:flex">Planos</a>
+            <button type="button" data-ms-action="login" onClick={() => { trackCtaClick({ cta: "header_login", section: "lp3", destination: "/auth" }); window.location.href = "/auth"; }} className="glass h-11 rounded-full px-5 font-semibold">Entrar</button>
+            <button type="button" data-ms-action="trial" onClick={() => goTrial("header_teste")} className="glass-cta hidden h-11 rounded-full px-5 font-semibold sm:block">{trial}</button>
           </div>
-          <div className="flex items-center gap-2 md:gap-3">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                trackCtaClick({ cta: "header_login", section: "lp3", destination: "/auth" });
-                window.location.href = "/auth";
-              }}
-            >
-              Já sou cliente
-            </Button>
-            {blackOn ? (
-              <Button size="sm" onClick={() => goBlack("header_black")}>
-                Assinar Black anual
-              </Button>
-            ) : (
-              <Button size="sm" onClick={() => goForm("header_teste")}>
-                Testar 7 dias grátis
-              </Button>
-            )}
-          </div>
-        </div>
-      </header>
+        </header>
 
-      <main>
-        {/* 1. Hero — promessa + cadastro por e-mail */}
-        <section
-          id="comecar"
-          className="relative overflow-hidden border-b border-border/50"
-          style={{
-            background:
-              "radial-gradient(1200px 500px at 15% -10%, hsl(var(--primary) / 0.14), transparent 60%), linear-gradient(180deg, hsl(var(--muted) / 0.55), hsl(var(--background)))",
-          }}
-        >
-          <div className="container mx-auto px-4 md:px-8 py-14 md:py-24 grid lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-14 items-center">
+        <main>
+          <section id="comecar" className="boarding-in grid items-center gap-x-14 gap-y-9 pb-14 pt-3 md:pb-20 lg:min-h-[calc(100svh-6rem)] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,29rem)] lg:pb-14">
             <div>
-              <Badge variant="secondary" className="mb-5">
-                IA criada para a prática clínica
-              </Badge>
-              <h1 className="text-[2.1rem] leading-[1.06] md:text-6xl font-semibold tracking-tight">
-                Menos tempo no teclado.{" "}
-                <span className="text-primary">Mais tempo na medicina.</span>
-              </h1>
-              <p className="mt-5 text-base md:text-xl text-muted-foreground leading-relaxed max-w-xl">
-                A MedStation organiza a documentação clínica, apoia decisões e reduz tarefas
-                repetitivas ao longo do plantão.
-              </p>
+              <h1 className="text-[2.65rem] leading-[1.02] sm:text-6xl xl:text-[4.6rem]"><span className="block">Menos tempo no teclado.</span> <span className="block">Mais tempo na medicina.</span></h1>
+              <p className="glass-muted mt-5 max-w-[36rem] text-lg leading-relaxed md:text-xl">Você fala, cola ou fotografa. A MedStation devolve a anamnese, a evolução ou o exame resumido, prontos para você revisar.</p>
+              <div className="mt-7 hidden lg:block"><DoctorsStrip /></div>
+              <div className="mt-8 hidden flex-wrap items-center gap-x-5 gap-y-3 lg:flex">
+                <button type="button" data-ms-action="subscribe" onClick={() => subscribe("hero_assinar_agora")} className="glass inline-flex h-12 items-center rounded-full px-6 font-semibold">{blackOn ? "Assinar Black anual" : "Assinar agora"} <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></button>
+                <span className="glass-muted">{boardingPrice("monthly")} por mês, com 7 dias de garantia</span>
+              </div>
+            </div>
+            <div className="sales-entry">
+              <div className="sales-bot" data-ms-robot=""><Robot scenes={["anda", "acena", "tablet"]} className="h-full w-full" /></div>
+              <div className="pass pass-v">
+                <div className="pass-body glass-work"><LeadForm source="lp3" className="sales-lead" /></div>
+                <div className="pass-stub">
+                  <ul className="grid gap-1.5 font-medium">
+                    {(blackOn ? [`Black: anual por ${BLACK_PRICE_LABEL}`, "Sem instalar nada", "7 dias de garantia"] : ["Teste de 7 dias sem cartão", "Sem instalar nada", "Cancele quando quiser"]).map((b) => (
+                      <li key={b} className="flex items-center gap-2"><Check className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />{b}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div className="lg:hidden"><DoctorsStrip /></div>
+          </section>
 
-              <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2.5">
-                {(blackOn
-                  ? [`Black: anual por ${BLACK_PRICE_LABEL}`, "Sem instalar nada", "7 dias de garantia"]
-                  : ["Teste de 7 dias sem cartão", "Sem instalar nada", "Assinatura cancele quando quiser"]
-                ).map((b) => (
-                  <li key={b} className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Check className="w-4 h-4 text-primary" />
-                    {b}
-                  </li>
+          <section className="boarding-in py-12 md:py-20" aria-labelledby="demonstra">
+            <h2 id="demonstra" className="text-4xl leading-[1.05] md:text-5xl">Você fala ou cola. Ele escreve.</h2>
+            <p className="glass-muted mt-4 max-w-[36rem] text-lg leading-relaxed">Acompanhe o mesmo caso, ilustrativo, do exame à orientação de alta.</p>
+            <DeferredSection className="glass-work mt-8" minHeight={520} prefetch={importClinicalFlowDemo} mountAfterMs={150}>
+              <ClinicalFlowDemo onPrimary={() => goTrial("flow_demo")} />
+            </DeferredSection>
+          </section>
+
+          <LineSection />
+          <DoctorsSection />
+          <RoundSection />
+          <AssistantBoard />
+
+          <section className="boarding-in grid items-center gap-8 py-12 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:gap-14 md:py-20" aria-labelledby="fundador">
+            <img src={founderPhoto.url} alt="Dr. Artur Batista, médico fundador da MedStation" loading="lazy" width={440} height={550} className="aspect-[4/5] w-full max-w-sm rounded-[2rem] object-cover object-top" />
+            <div>
+              <h2 id="fundador" className="text-4xl leading-[1.05] md:text-5xl">Criada por quem vive o plantão</h2>
+              <blockquote className="mt-6 max-w-[34rem] text-2xl font-semibold leading-snug">“A maior parte do tempo do plantonista não é decidindo. É tentando organizar o que já foi decidido.”</blockquote>
+              <p className="glass-muted mt-5 max-w-[38rem] text-lg leading-relaxed">Sou médico plantonista, com 5 anos em Medicina de Emergência e Terapia Intensiva. A MedStation nasceu entre a sala vermelha e a UTI, para tirar do caminho o trabalho repetitivo. A decisão continua sendo do médico.</p>
+              <p className="mt-5"><strong className="font-semibold">Dr. Artur Batista</strong><span className="glass-muted block">CRM/MA 11788</span></p>
+            </div>
+          </section>
+
+          <PlanLine onBoard={() => subscribe("planos_boarding")} />
+
+          <section className="boarding-in grid gap-12 pb-12 md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16" aria-labelledby="formas">
+            <div>
+              <h2 id="formas" className="text-3xl md:text-4xl">Duas formas de embarcar</h2>
+              <div className="mt-6 space-y-3">
+                {([["monthly", "Mensal", "por mês", "Cancele quando quiser."], ["yearly", "Anual", "à vista, no cartão", `${brl(yearly.now / 12)} por mês, 2 meses grátis e ${ANNUAL_BONUS.name} de bônus.`]] as const).map(([c, name, unit, note]) => (
+                  <button key={c} type="button" onClick={() => subscribe(`planos_${c}`, c)} className="glass glass-lift flex w-full items-center gap-4 rounded-[1.75rem] p-5 text-left md:p-6">
+                    <span className="min-w-0 flex-1"><span className="block text-lg font-semibold">{name}</span><span className="glass-muted block leading-snug">{note}</span></span>
+                    <span className="shrink-0 text-right"><span className="block text-2xl font-bold tracking-tight">{boardingPrice(c)}</span><span className="glass-muted block text-sm">{unit}</span></span>
+                    <ArrowRight className="hidden h-5 w-5 shrink-0 sm:block" aria-hidden="true" />
+                  </button>
                 ))}
-              </ul>
-
-              <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
-                <Button
-                  size="lg"
-                  className="h-12 px-6 text-base shadow-medical"
-                  onClick={() => {
-                    // Em novembro, "Assinar agora" leva direto para a oferta Black.
-                    if (isBlackActive()) {
-                      trackCtaClick({ cta: "hero_assinar_agora", section: "lp3", destination: "/black" });
-                      window.location.assign("/black");
-                      return;
-                    }
-                    trackCtaClick({ cta: "hero_assinar_agora", section: "lp3", destination: "dialog" });
-                    setSubscribeMounted(true);
-                    setSubscribeOpen(true);
-                  }}
-                >
-                  {blackOn ? "Assinar Black anual" : "Assinar agora"} <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                  {HERO_PER_DAY} · <span className="text-foreground font-medium">7 dias de garantia</span>
-                </span>
+              </div>
+              <p className="mt-5 max-w-[34rem] leading-relaxed"><strong className="font-semibold">Garantia de 7 dias.</strong> <span className="glass-muted">Se não servir para a sua rotina, peça o dinheiro de volta em até 7 dias do pagamento.</span></p>
+            </div>
+            <div>
+              <h2 className="text-3xl md:text-4xl">Perguntas frequentes</h2>
+              <div className="mt-4">
+                {faq.map(({ q, a }) => (
+                  <details key={q} className="group border-b border-[color:var(--glass-line)]">
+                    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-semibold [&::-webkit-details-marker]:hidden">{q}<ChevronDown className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+                    <p className="glass-muted max-w-[38rem] pb-5 text-[1.05rem] leading-relaxed">{a}</p>
+                  </details>
+                ))}
               </div>
             </div>
+          </section>
 
-            <LeadForm source="lp3" />
-          </div>
-        </section>
+          <section className="boarding-in flex flex-col items-center pb-20 pt-6 text-center md:pb-28">
+            <Robot scenes={["acena", "anda"]} className="h-44 w-44 md:h-56 md:w-56" />
+            <h2 className="mt-3 max-w-[18ch] text-4xl leading-[1.05] md:text-6xl">{blackOn ? `Um ano inteiro por ${BLACK_PRICE_LABEL}` : "Embarque leve. A papelada é com a gente."}</h2>
+            <button type="button" onClick={() => goTrial("cta_final_topo")} className="glass-cta mt-7 inline-flex h-14 items-center gap-2 rounded-full px-8 text-lg font-semibold">{trial} <ArrowRight className="h-5 w-5" aria-hidden="true" /></button>
+            <p className="glass-muted mt-3">{blackOn ? "Pagamento único, só até 30 de novembro." : "Sem cartão. Leva menos de um minuto."}</p>
+          </section>
+        </main>
+        <SiteFooter className="pb-28 text-sm md:pb-8" />
+      </div>
 
-        {/* 2. Os três tipos de trabalho */}
-        <section className="border-b border-border/50 bg-background">
-          <div className="container mx-auto px-4 md:px-8 py-8 md:py-10 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
-            {proof.map((p) => (
-              <div key={p.label}>
-                <div className="text-lg md:text-2xl font-semibold text-primary tracking-tight">{p.value}</div>
-                <div className="mt-1 text-[0.72rem] md:text-sm text-muted-foreground">{p.label}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 3. Como funciona */}
-        <section className="bg-muted/25 border-b border-border/50">
-          <div className="container mx-auto px-4 md:px-8 py-14 md:py-20">
-            <h2 className="text-2xl md:text-4xl font-semibold tracking-tight text-center">
-              Você fala ou cola. Ele escreve.
-            </h2>
-            <p className="mt-3 text-center text-sm md:text-base text-muted-foreground max-w-xl mx-auto">
-              Do áudio ou de uma informação solta até o texto pronto para o prontuário.
-            </p>
-
-            <DeferredSection
-              className="mt-8"
-              minHeight={520}
-              prefetch={importClinicalFlowDemo}
-              mountAfterMs={150}
-            >
-              <ClinicalFlowDemo onPrimary={() => goForm("flow_demo")} />
-            </DeferredSection>
-          </div>
-        </section>
-
-        {/* 4. Ferramentas — exploração interativa */}
-        <section className="border-b border-border/50">
-          <div className="container mx-auto px-4 md:px-8 py-14 md:py-20">
-            <h2 className="text-2xl md:text-4xl font-semibold tracking-tight text-center">
-              Uma ferramenta para cada etapa
-            </h2>
-            <p className="mt-3 text-center text-sm md:text-base text-muted-foreground max-w-xl mx-auto">
-              Escolha um caminho e toque em uma ferramenta para ver o que ela faz na prática.
-            </p>
-            <DeferredSection minHeight={420} prefetch={importLandingToolExplorer} mountAfterMs={400}>
-              <LandingToolExplorer />
-            </DeferredSection>
-          </div>
-        </section>
-
-
-        <RealUsersCarousel className="border-b border-border/50" />
-        <FounderSection className="border-b border-border/50" />
-
-        {/* 6. Preço + FAQ + CTA final */}
-        <section id="planos" className="container mx-auto px-4 md:px-8 py-14 md:py-24">
-          <div className="max-w-2xl mx-auto text-center">
-            <h2 className="text-2xl md:text-4xl font-semibold tracking-tight">
-              Um plantão de burocracia custa mais caro
-            </h2>
-            <p className="mt-3 text-muted-foreground">
-              Um único plano com a plataforma inteira: Documentação, Decisão e Fluxo.
-              Sem módulos separados, sem upgrade escondido.
-            </p>
-          </div>
-
-          <div className="mt-8 grid sm:grid-cols-2 gap-4 max-w-xl mx-auto">
-            {(["monthly", "yearly"] as const).map((cycle) => {
-              const p = DISPLAY_PRICING.bundle[cycle];
-              const active = billing === cycle;
-              return (
-                <button
-                  key={cycle}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setBilling(cycle)}
-                  className={`relative text-left rounded-2xl border p-5 transition-all ${
-                    active
-                      ? "border-2 border-primary bg-primary/5 shadow-medical"
-                      : "border border-border/60 bg-card hover:border-primary/40"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold">{cycle === "monthly" ? "Mensal" : "Anual"}</span>
-                    {cycle === "yearly" ? (
-                      <Badge
-                        variant="secondary"
-                        className="text-[0.65rem] px-1.5 py-0 bg-primary/10 text-primary border border-primary/20"
-                      >
-                        2 meses grátis
-                      </Badge>
-                    ) : active ? (
-                      <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                        <Check className="w-3 h-3" />
-                      </span>
-                    ) : null}
-                  </div>
-                  {/* Sem "de/por": o preço de dezembro nunca foi cobrado e não pode servir de referência (CDC art. 37). */}
-                  {HAS_LAUNCH_DISCOUNT && (
-                    <div className="mt-3 text-xs">
-                      <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[0.65rem] font-semibold text-primary">
-                        Preço de lançamento
-                      </span>
-                    </div>
-                  )}
-                  <div className={`${HAS_LAUNCH_DISCOUNT ? "mt-1.5" : "mt-3"} flex items-baseline gap-1.5`}>
-                    <span className="text-2xl font-bold text-primary">{brl(p.now)}</span>
-                    <span className="text-sm text-muted-foreground">{cycle === "monthly" ? "/mês" : "/ano"}</span>
-                  </div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {HAS_LAUNCH_DISCOUNT
-                      ? `Válido até 30/11. A partir de 1º/12: ${brl(p.list)}${cycle === "monthly" ? "/mês" : "/ano"}.`
-                      : "Plano único com tudo incluso."}
-                  </div>
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    {cycle === "monthly"
-                      ? "Flexível, cancele quando quiser."
-                      : `≈ ${brl(p.now / 12)} por mês.`}
-                  </p>
-                  {cycle === "yearly" && (
-                    <p className="mt-2 text-xs font-medium text-primary">
-                      + {ANNUAL_BONUS.name} de bônus ({ANNUAL_BONUS.valueLabel})
-                    </p>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {HAS_LAUNCH_DISCOUNT && (
-            <div className="mt-6 max-w-xl mx-auto rounded-xl border border-primary/25 bg-background px-4 py-3 text-center text-xs md:text-sm">
-              <strong className="text-primary">Preço de lançamento até 30 de novembro:</strong> a partir de 1º de
-              dezembro o valor passa a {brl(DISPLAY_PRICING.bundle.monthly.list)}/mês ou{" "}
-              {brl(DISPLAY_PRICING.bundle.yearly.list)}/ano. No mensal, quem assina agora mantém o valor de lançamento
-              enquanto a assinatura estiver ativa. O anual cobre 12 meses pelo preço pago hoje.
-            </div>
-          )}
-
-          <AnnualBonusCard className="mt-6 max-w-xl mx-auto text-left" />
-
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            {billing === "monthly"
-              ? `Menos de ${brl(price.now / 30)} por dia — o valor de um café por um plantão inteiro sem digitar burocracia.`
-              : `Equivale a ${brl(price.now / 12)} por mês — dois meses de cortesia em relação ao mensal.`}
-          </p>
-
-          <DeferredSection
-            className="mt-6 max-w-xl mx-auto"
-            minHeight={180}
-            prefetch={importQuickCheckout}
-            mountAfterMs={650}
-          >
-            <QuickCheckout origin="lp3" product="pro_completo" billingPeriod={billing} showPricing={false} />
-          </DeferredSection>
-
-          <div className="mt-14 max-w-2xl mx-auto">
-            <h3 className="text-lg md:text-xl font-semibold tracking-tight text-center">Perguntas frequentes</h3>
-            <Accordion type="single" collapsible className="mt-4">
-              {faq.map((f) => (
-                <AccordionItem key={f.q} value={f.q}>
-                  <AccordionTrigger className="text-left text-sm">{f.q}</AccordionTrigger>
-                  <AccordionContent className="text-sm text-muted-foreground leading-relaxed">
-                    {f.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-
-          <div className="mt-14 max-w-xl mx-auto text-center">
-            {blackOn ? (
-              <>
-                <h3 className="text-xl md:text-2xl font-semibold tracking-tight">
-                  Black MedStation: um ano inteiro por {BLACK_PRICE_LABEL}.
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Pagamento único, 7 dias de garantia. Só até 30 de novembro.
-                </p>
-                <Button className="mt-6" size="lg" onClick={() => goBlack("cta_final_black")}>
-                  Assinar plano Black anual <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Button>
-              </>
-            ) : (
-              <>
-                <h3 className="text-xl md:text-2xl font-semibold tracking-tight">
-                  Comece pelo teste. Decida depois.
-                </h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  7 dias com tudo liberado, sem cartão. Leva menos de um minuto.
-                </p>
-                <Button className="mt-6" size="lg" onClick={() => goForm("cta_final_topo")}>
-                  Testar 7 dias grátis <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Button>
-              </>
-            )}
-          </div>
-        </section>
-      </main>
-
-      <SiteFooter />
-
-      <DeferredIdle delayMs={900}>
-        <ConciergeFab />
-      </DeferredIdle>
-
-      {subscribeMounted && (
-        <Suspense fallback={null}>
-          <SubscribeNowDialog open={subscribeOpen} onOpenChange={setSubscribeOpen} />
-        </Suspense>
+      {pastHero && (
+        <div className="sales-bar md:hidden">
+          <button type="button" onClick={() => goTrial("barra_teste")} className="glass-cta flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-full text-lg font-semibold">{trial} <ArrowRight className="h-5 w-5" aria-hidden="true" /></button>
+        </div>
       )}
+      {pastHero && <div className="hidden md:block"><DeferredIdle delayMs={0}><ConciergeFab /></DeferredIdle></div>}
+      {subscribeMounted && <Suspense fallback={null}><SubscribeNowDialog key={cycle} initialCycle={cycle} open={subscribeOpen} onOpenChange={setSubscribeOpen} /></Suspense>}
     </div>
   );
 }
