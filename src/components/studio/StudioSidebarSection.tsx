@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { Bot, Library, MessageSquare, Pencil, Plus, Trash2 } from "lucide-react";
 import { SideGroup, SideOrb, sideRow } from "@/components/shell/SideParts";
-import { createThread, deleteThread, timelineGroup, useStudioStore, type StudioAssistant } from "@/lib/studio";
+import { toast } from "sonner";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { createThread, deleteThread, timelineGroup, useStudioStore, type StudioAssistant, type StudioThread } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 
 /** Botão de apoio na linha: no toque fica sempre visível; com mouse, aparece ao passar ou focar. */
@@ -11,6 +14,7 @@ const rowAction = "grid h-9 w-9 shrink-0 place-items-center rounded-full opacity
 export function StudioSidebarSection() {
   const { threads, assistants } = useStudioStore();
   const navigate = useNavigate();
+  const [doomed, setDoomed] = useState<StudioThread | null>(null);
   const startEditing = (a?: StudioAssistant) => navigate(a ? `/studio/assistente/${a.id}` : "/studio/assistente/novo");
   const open = (a?: StudioAssistant) => navigate(`/studio/${createThread(a).id}`);
 
@@ -60,7 +64,7 @@ export function StudioSidebarSection() {
                   <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{t.title}</span>
                 </NavLink>
                 <button type="button" aria-label={`Excluir conversa ${t.title}`} className={cn(rowAction, "absolute right-1 top-1/2 -translate-y-1/2 hover:text-destructive")}
-                  onClick={() => { deleteThread(t.id); if (location.pathname.endsWith(t.id)) navigate("/studio"); }}>
+                  onClick={() => setDoomed(t)}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -68,6 +72,17 @@ export function StudioSidebarSection() {
           </div>
         ))}
       </SideGroup>
+
+      <ConfirmDelete open={!!doomed} onOpenChange={(o) => { if (!o) setDoomed(null); }} title="Excluir esta conversa?"
+        description={<>"{doomed?.title}" sai do seu histórico em todos os aparelhos. Não dá para desfazer.</>}
+        onConfirm={async () => {
+          if (!doomed) return;
+          const here = location.pathname.endsWith(doomed.id);
+          const done = await deleteThread(doomed.id);
+          if (here) navigate("/studio");
+          if (done) toast.success("Conversa excluída.");
+          else toast.warning("Conversa excluída neste aparelho. Termino de apagar da sua conta quando a conexão voltar.");
+        }} />
     </>
   );
 }

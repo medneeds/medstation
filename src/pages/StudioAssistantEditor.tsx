@@ -11,6 +11,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import {
@@ -38,6 +39,7 @@ export default function StudioAssistantEditor() {
   const [ready, setReady] = useState(!assistantId);
   const [side, setSide] = useState<Side>("aprimorar");
   const [mobileTab, setMobileTab] = useState<MobileTab>("prompt");
+  const [askDelete, setAskDelete] = useState(false);
   const [wide, setWide] = useState(false);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -174,11 +176,16 @@ export default function StudioAssistantEditor() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem className="gap-2 text-destructive focus:text-destructive"
-                  onSelect={() => { if (!window.confirm("Excluir este assistente?")) return; deleteAssistant(savedId); navigate("/studio", { replace: true }); }}>
+                  onSelect={() => setAskDelete(true)}>
                   <Trash2 className="h-4 w-4" /> Excluir
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+          )}
+          {savedId && (
+            <ConfirmDelete open={askDelete} onOpenChange={setAskDelete} title="Excluir este assistente?"
+              description="Ele sai dos seus assistentes. As conversas feitas com ele continuam no histórico. Não dá para desfazer."
+              onConfirm={async () => { await deleteAssistant(savedId); navigate("/studio", { replace: true }); }} />
           )}
         </div>
       </div>
