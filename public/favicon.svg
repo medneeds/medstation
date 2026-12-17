@@ -1,7 +1,1 @@
-<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MedStation">
-  <rect x="0" y="0" width="64" height="64" rx="14" fill="#0F172A"/>
-  <g transform="translate(1.2,1.5) scale(1.06)">
-    <path d="M28 45 L38 22 L48 45 Z" fill="#A7E8C7" fill-opacity="0.92" stroke="#5BBF8A" stroke-width="3" stroke-linejoin="miter"/>
-    <path d="M11 45 L25 13 L39 45 Z" fill="none" stroke="#F8FAFC" stroke-width="4.5" stroke-linejoin="miter" stroke-linecap="square"/>
-  </g>
-</svg>
+<svg viewBox="3.3 2.4 25.4 25.4" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MedStation" fill="none" stroke-linejoin="round"><style>@media (prefers-color-scheme:dark){.f{stroke:#fff}.b{stroke:#62DCAE}}</style><path class="b" d="M16.9 22.6 H27 L20.6 10.6 L18 15.4" stroke="#2FA877" stroke-width="2.4"/><path class="f" d="M5 22.6 L12.6 7 L20.2 22.6 Z" stroke="#0B3A2A" stroke-width="2.6"/></svg>

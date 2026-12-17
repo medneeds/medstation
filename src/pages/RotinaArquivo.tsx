@@ -71,7 +71,7 @@ function ArquivoInner() {
   return (
     <div className="space-y-6">
       <Helmet>
-        <title>Arquivo de altas | MedStation</title>
+        <title>MedStation</title>
         <meta name="description" content="Histórico de pacientes com alta e todas as evoluções registradas no Modo Rotineiro." />
       </Helmet>
 

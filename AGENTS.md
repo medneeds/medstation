@@ -39,3 +39,4 @@
 - Assistant openings (AgentIntro) must fit without scrolling: size them only with the chat container queries (.chat-area) in index.css, not Tailwind size utilities, which would override them; the area tone is set on <html data-tone>.
 - The Início screen stays minimal on one screen: greeting, Copiloto field, three modes, last conversation. Anything else belongs in the menu or Configurações (the annual bonus lives there).
 - The MedStation name is drawn, not typed: use src/components/Wordmark.tsx ("small" cut in header, menu and login; "display" from 40 px up) instead of writing it in a font; keeps the brand identical on every device.
+- The MedStation symbol is only the two peaks (LogoMark/LogoLine, public/favicon.svg and the index.html shell share the drawing), with no frame, and every browser tab is titled just "MedStation"; sharing titles stay in og:title via Seo; keeps the brand minimal.

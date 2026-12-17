@@ -46,7 +46,7 @@ function RotinaInner() {
   return (
     <div className="space-y-4 md:space-y-6">
       <Helmet>
-        <title>Modo Rotineiro | MedStation</title>
+        <title>MedStation</title>
         <meta name="description" content="Mapa de leitos, evolução diária e alta de pacientes de enfermaria e UTI com o assistente Carpe Diem." />
       </Helmet>
 

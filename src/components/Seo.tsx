@@ -81,7 +81,8 @@ export function Seo({
   return (
     <Helmet>
       <html lang="pt-BR" />
-      <title>{title}</title>
+      {/* Na aba aparece só o nome; `title` segue no compartilhamento de links. */}
+      <title>MedStation</title>
       <meta name="description" content={description} />
       <meta
         name="robots"
