@@ -3,7 +3,7 @@ import { Link, Navigate } from "react-router-dom";
 import { ArrowRight, ChevronDown, Loader2 } from "lucide-react";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { GuestEmailDialog } from "@/components/GuestEmailDialog";
-import { AssistantBoard, LineSection, PlanLine, RoundSection } from "@/components/landing/SalesSections";
+import { AssistantsSection, LineSection, PlanLine } from "@/components/landing/SalesSections";
 import { LogoMark } from "@/components/LogoMark";
 import { Robot } from "@/components/Robot";
 import { Seo } from "@/components/Seo";
@@ -23,7 +23,7 @@ import { hasPlan } from "@/lib/subscriptionStatus";
 import { cn } from "@/lib/utils";
 
 const QUESTIONS = [
-  { q: "O que acontece quando os minutos de Round acabam?", a: `O resto da MedStation continua funcionando. Os ${BOARDING.roundMonthlyMinutes} minutos renovam no dia 1º e não acumulam.` },
+  { q: "Quanto tempo de voz eu tenho?", a: `São ${BOARDING.voiceHours} horas por mês, somando Modo Escuta e Round. O Round usa até ${BOARDING.roundMonthlyMinutes / 60} dessas horas, com até ${BOARDING.roundDailyMinutes} minutos por dia. Se o tempo acabar, o resto continua funcionando. Ele renova no dia 1º e não acumula.` },
   { q: "Posso experimentar antes de assinar?", a: "Sim. O teste dura 7 dias e não pede cartão. Se você não assinar, nada é cobrado." },
   { q: "E se eu assinar e não gostar?", a: "Você tem 7 dias corridos, a partir do pagamento, para pedir o dinheiro de volta." },
   { q: "A MedStation decide por mim?", a: "Não. Ela organiza, escreve e calcula. Você revisa, corrige e decide antes de usar qualquer texto." },
@@ -37,8 +37,8 @@ function Ticket({ busy, onBoard }: { busy: boolean; onBoard: () => void }) {
         <p className="flex items-center gap-2.5"><LogoMark className="h-7 w-7" /><span className="text-2xl font-bold tracking-tight">Boarding</span></p>
         <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3">
           <div><dt>Assistentes</dt><dd>{ALL_ASSISTANTS.length}</dd></div>
-          <div><dt>Modos de trabalho</dt><dd>3, mais Studio</dd></div>
-          <div><dt>Round por mês</dt><dd>{BOARDING.roundMonthlyMinutes} min</dd></div>
+          <div><dt>Modos de trabalho</dt><dd>4, mais Studio</dd></div>
+          <div><dt>Voz por mês</dt><dd>{BOARDING.voiceHours} horas</dd></div>
           <div><dt>Garantia</dt><dd>7 dias</dd></div>
         </dl>
       </div>
@@ -88,7 +88,7 @@ export default function Boarding() {
 
   return (
     <div className="glass-scope boarding relative min-h-dvh overflow-x-clip">
-      <Seo path={BOARDING.path} title="MedStation Boarding: a porta de entrada" description={`12 assistentes, os modos de trabalho, o Studio e ${BOARDING.roundMonthlyMinutes} minutos de Round por mês em uma assinatura. Teste 7 dias, sem cartão.`} />
+      <Seo path={BOARDING.path} title="MedStation Boarding: a porta de entrada" description={`12 assistentes, os modos de trabalho, o Round, o Studio e ${BOARDING.voiceHours} horas de voz por mês em uma assinatura. Teste 7 dias, sem cartão.`} />
       <GlassBackdrop />
       <div className="relative z-10">
         <header className="boarding-in flex h-20 items-center justify-between gap-3">
@@ -103,7 +103,7 @@ export default function Boarding() {
           <section className="boarding-in grid items-center gap-x-12 gap-y-2 pb-12 pt-2 md:pb-20 lg:min-h-[calc(100svh-6rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,35rem)] lg:pb-16">
             <div>
               <h1 className="text-[2.6rem] leading-[1.02] sm:text-6xl xl:text-7xl">Embarque leve. A papelada é com a gente.</h1>
-              <p className="glass-muted mt-4 max-w-[34rem] text-lg leading-relaxed md:mt-6 md:text-xl">Boarding é a porta de entrada da MedStation: assistentes médicos, modos de trabalho e Round em uma só assinatura. Você revisa e decide.</p>
+              <p className="glass-muted mt-4 max-w-[34rem] text-lg leading-relaxed md:mt-6 md:text-xl">Boarding é a porta de entrada da MedStation: assistentes médicos, modos de trabalho e Studio em uma só assinatura. Você revisa e decide.</p>
               <p className="mt-5 hidden lg:block"><Link to="/auth?aba=teste" className="inline-flex min-h-11 items-center gap-2 text-lg font-semibold underline underline-offset-[6px]">Testar 7 dias, sem cartão</Link></p>
             </div>
             <div>
@@ -115,9 +115,7 @@ export default function Boarding() {
 
           <LineSection />
 
-          <RoundSection />
-
-          <AssistantBoard />
+          <AssistantsSection />
 
           <PlanLine busy={busy} onBoard={() => void board("monthly", "planos")} />
 

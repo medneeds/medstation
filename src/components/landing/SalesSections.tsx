@@ -1,27 +1,34 @@
-import { ArrowRight, Circle, PenLine } from "lucide-react";
+import { ArrowRight, Check, PenLine } from "lucide-react";
 import { Robot, type RobotScene } from "@/components/Robot";
-import { BOARDING, PLAN_LINE } from "@/lib/boarding";
+import { BOARDING, boardingPrice, NEXT_PLANS } from "@/lib/boarding";
 import { ALL_ASSISTANTS } from "@/lib/discoveryPaths";
 import type { GlassTone } from "@/lib/navigation";
 
-/** Seções de venda na identidade da linha MedStation, usadas em "/" e em "/boarding". */
-const STOPS: { title: string; text: string; tone: GlassTone; scenes: RobotScene[] }[] = [
-  { title: "Modo Escuta", text: "Você conversa com o paciente. A consulta vira anamnese estruturada para você revisar.", tone: "azul", scenes: ["acena", "pensa"] },
-  { title: "Modo Operador", text: "Entregue anotações, exames e documentos soltos. Ele converte e organiza.", tone: "ambar", scenes: ["notebook", "tablet"] },
-  { title: "Modo Rotineiro", text: "Mapa de leitos e evolução diária, sem refazer tudo todo dia.", tone: "verde", scenes: ["tablet", "anda"] },
-  { title: "Studio", text: "IA livre para o que não cabe nos outros: texto, foto, arquivo e seus próprios assistentes.", tone: "indigo", scenes: ["pensa", "notebook"] },
+/** Seções de venda na identidade da linha MedStation, usadas em "/", "/boarding", "/comecar" e "/black". */
+const STOPS: { title: string; text: string; points: string[]; tone: GlassTone; scenes: RobotScene[] }[] = [
+  { title: "Modo Assistentes", text: "Doze assistentes, um para cada tarefa do plantão e do consultório.", points: ["Anamnese, exames, prescrição, parecer e alta", "Cole o texto ou anexe foto e PDF"], tone: "agua", scenes: ["tablet", "acena"] },
+  { title: "Modo Escuta", text: "Você conversa com o paciente. A consulta vira anamnese para você revisar.", points: ["Reconhece a especialidade pela conversa", "Sugere a prescrição quando você pede"], tone: "azul", scenes: ["acena", "pensa"] },
+  { title: "Modo Operador", text: "Sua secretária médica inteligente: você entrega a papelada, ela resolve.", points: ["Converte documentos sem abrir outro site", "Monta transferência, vaga e alto custo", "Guarda suas notas e acha pela busca"], tone: "ambar", scenes: ["notebook", "tablet"] },
+  { title: "Modo Rotineiro", text: "A visita da enfermaria e da UTI, leito por leito, sem refazer tudo todo dia.", points: ["No Round, a discussão vira checklist", "Cada pendência com um responsável", "Você marca o que foi feito e vê o que falta"], tone: "verde", scenes: ["tablet", "anda"] },
+  { title: "Studio", text: "Crie os seus próprios assistentes, do jeito que você trabalha.", points: ["Você define as regras e o formato", "Ficam salvos para o próximo plantão"], tone: "indigo", scenes: ["pensa", "notebook"] },
 ];
 
 export function LineSection() {
   return (
     <section className="boarding-in py-12 md:py-20" aria-labelledby="linha">
-      <h2 id="linha" className="max-w-[18ch] text-4xl leading-[1.05] md:text-5xl">Uma linha, quatro paradas no seu dia</h2>
+      <h2 id="linha" className="max-w-[22ch] text-4xl leading-[1.05] md:text-5xl">Cinco jeitos de tirar esse peso de você</h2>
       <ol className="boarding-line">
         {STOPS.map((s) => (
           <li key={s.title} data-tone={s.tone}>
             <Robot tone={s.tone} scenes={s.scenes} className="boarding-bot" />
             <span className="boarding-dot" aria-hidden="true" />
-            <div><h3 className="text-2xl">{s.title}</h3><p className="glass-muted mt-1.5 text-[1.05rem] leading-relaxed">{s.text}</p></div>
+            <div>
+              <h3 className="text-2xl leading-tight">{s.title}</h3>
+              <p className="mt-1.5 text-[1.05rem] leading-relaxed">{s.text}</p>
+              <ul className="glass-muted mt-3 space-y-1.5 leading-snug">
+                {s.points.map((p) => <li key={p} className="boarding-point"><Check className="mt-[3px] h-4 w-4 shrink-0" aria-hidden="true" />{p}</li>)}
+              </ul>
+            </div>
           </li>
         ))}
       </ol>
@@ -29,83 +36,102 @@ export function LineSection() {
   );
 }
 
-function RoundExample() {
-  return (
-    <figure className="glass rounded-[2rem] p-5 md:p-7">
-      <div className="flex items-center gap-3.5">
-        <span className="glass-orb min-w-14 rounded-2xl px-2 py-2 text-2xl font-bold leading-none">07</span>
-        <div><p className="text-xl font-semibold leading-tight">Paciente de exemplo</p><p className="glass-muted text-sm">UTI Adulto, pneumonia grave</p></div>
-      </div>
-      <p className="glass-muted mt-5 text-sm">Meta do dia</p>
-      <p className="text-lg font-semibold leading-snug">Testar respiração espontânea</p>
-      <p className="mt-4 font-semibold">Pendências</p>
-      <ul className="mt-1.5 space-y-2.5">
-        {[["Colher hemocultura", "Enfermagem, antes do antibiótico"], ["Gasometria após reduzir a PEEP", "Fisioterapia, hoje"], ["Discutir troca do cateter", "Responsável a definir"]].map(([t, w]) => (
-          <li key={t} className="flex gap-3"><Circle className="mt-1 h-[18px] w-[18px] shrink-0" aria-hidden="true" /><span className="leading-snug">{t}<span className="glass-muted block text-sm">{w}</span></span></li>
-        ))}
-      </ul>
-      <figcaption className="glass-muted mt-5 text-sm">Exemplo ilustrativo, sem dados reais.</figcaption>
-    </figure>
-  );
-}
+/** Os 12 pela tarefa do médico, não pelo nome. O nome do assistente vem depois, como assinatura. */
+const JOBS: { title: string; when: string; items: [slug: string, job: string, how: string][] }[] = [
+  { title: "Escrever", when: "Quando falta tempo para digitar", items: [
+    ["clinicus", "Anamnese, evolução e alta", "Você cola a anotação solta e recebe o texto no modelo do consultório, da enfermaria, da emergência ou da UTI."],
+    ["mediscuss", "Pareceres e transferências", "Você conta o caso e recebe o pedido argumentado para o especialista ou a regulação."],
+    ["atestus", "Atestados e declarações", "Você informa o período e recebe o documento para conferir e assinar."],
+    ["orientus", "Orientação de alta", "Você diz a conduta e o paciente recebe em linguagem simples, com sinais de alarme."],
+  ] },
+  { title: "Ler exames", when: "Quando chega um monte de resultado", items: [
+    ["examinus", "Laboratório, laudos, raio-x e ECG", "Você cola, anexa ou fotografa e recebe as alterações primeiro."],
+    ["gasometrus", "Gasometria", "Você passa os valores e recebe o distúrbio, a compensação e a leitura clínica."],
+  ] },
+  { title: "Decidir", when: "Quando bate a dúvida à beira do leito", items: [
+    ["prescriptus", "Doses, bulas e prescrição", "Você pergunta e recebe dose, ajuste renal, interações e opções."],
+    ["protocolus", "Protocolos e diretrizes", "Você diz o quadro e recebe o passo a passo, sem abrir um PDF de 80 páginas."],
+    ["scorius", "Scores de risco", "Você descreve o paciente e recebe o score calculado e o que ele significa."],
+    ["numerus", "Contas e infusões", "Você informa peso e droga e recebe a conta feita, com o raciocínio à mostra."],
+  ] },
+  { title: "Resolver a burocracia", when: "Quando o sistema pede mais um campo", items: [
+    ["codexus", "CID-10 e TISS", "Você descreve o diagnóstico e recebe o código, com alternativas."],
+    ["legalis", "Dúvidas éticas e jurídicas", "Você conta a situação e recebe orientação com base nas normas do CFM."],
+  ] },
+];
 
-export function RoundSection() {
+export function AssistantsSection() {
   return (
-    <section className="boarding-in grid items-center gap-10 py-12 md:py-20 lg:grid-cols-2 lg:gap-16" aria-labelledby="round">
-      <div>
-        <h2 id="round" className="text-4xl leading-[1.05] md:text-5xl">O round termina com cada leito organizado</h2>
-        <p className="glass-muted mt-5 max-w-[36rem] text-lg leading-relaxed">Grave a discussão ou envie o áudio. Cada paciente sai com meta, condutas e pendências, com responsável quando alguém disse quem faz. O que não foi falado aparece como não discutido.</p>
-        <dl className="mt-8 flex flex-wrap gap-x-12 gap-y-5">
-          <div><dd className="text-5xl font-bold tracking-tight">{BOARDING.roundMonthlyMinutes} min</dd><dt className="glass-muted mt-1">por mês, o mesmo que 5 rounds de 1 hora</dt></div>
-          <div><dd className="text-5xl font-bold tracking-tight">{BOARDING.roundDailyMinutes} min</dd><dt className="glass-muted mt-1">por dia, no máximo</dt></div>
-        </dl>
+    <section className="boarding-in py-12 md:py-20" aria-labelledby="assistentes">
+      <h2 id="assistentes" className="text-4xl leading-[1.05] md:text-5xl">Modo Assistentes por dentro</h2>
+      <p className="glass-muted mt-4 max-w-[38rem] text-lg leading-relaxed">São doze. Você escolhe pela tarefa, entrega o que tem em mãos e revisa o que volta.</p>
+      <div className="mt-8 columns-1 gap-5 lg:columns-2">
+        {JOBS.map((g) => (
+          <section key={g.title} className="glass-flat mb-5 break-inside-avoid rounded-[2rem] p-5 md:p-7">
+            <h3 className="text-2xl md:text-3xl">{g.title}</h3>
+            <p className="glass-muted mt-0.5">{g.when}</p>
+            <ul className="mt-3">
+              {g.items.map(([slug, job, how]) => {
+                const a = ALL_ASSISTANTS.find((x) => x.slug === slug)!;
+                return (
+                  <li key={slug} className="flex gap-4 border-t border-[color:var(--glass-line)] py-4 last:pb-0">
+                    <a.icon className="mt-1 h-5 w-5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-baseline gap-x-2.5"><strong className="text-lg font-semibold leading-snug">{job}</strong><span className="glass-muted">{a.title}</span></p>
+                      <p className="glass-muted mt-0.5 leading-relaxed">{how}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </div>
-      <RoundExample />
     </section>
   );
 }
 
-export function AssistantBoard() {
+const INCLUDED = ["Os 12 assistentes", "Modo Escuta, Operador e Rotineiro", "Round com checklist e responsáveis", "Studio para criar os seus assistentes", "Acervo e Prompteca", `${BOARDING.voiceHours} horas de voz por mês`];
+
+/** Próximos planos: quem está no Boarding já tem tudo, então aqui não se compara falta, só se diz para quem são. */
+export function NextPlans() {
   return (
-    <section className="boarding-in py-12 md:py-20" aria-labelledby="painel">
-      <h2 id="painel" className="text-4xl leading-[1.05] md:text-5xl">Doze assistentes na plataforma</h2>
-      <ul className="boarding-board glass-flat">
-        {ALL_ASSISTANTS.map((a) => (
-          <li key={a.slug}><a.icon className="h-5 w-5 shrink-0" strokeWidth={1.8} aria-hidden="true" /><span className="text-lg font-semibold">{a.title}</span><span className="glass-muted">{a.description}</span></li>
+    <div className="mt-10">
+      <h3 className="text-2xl md:text-3xl">Chegando na linha</h3>
+      <p className="glass-muted mt-2 max-w-[40rem] text-lg leading-relaxed">Para quem usa voz o dia todo ou trabalha em equipe. Você pode começar hoje e trocar depois, se fizer sentido.</p>
+      <ul className="mt-5 grid gap-x-10 md:grid-cols-3">
+        {NEXT_PLANS.map((p) => (
+          <li key={p.name} className="border-t border-[color:var(--glass-line)] py-5">
+            <p className="flex items-baseline justify-between gap-3"><strong className="text-xl font-semibold">{p.name}</strong><span className="glass-muted">Em breve</span></p>
+            <p className="mt-1.5 leading-relaxed">{p.who}</p>
+            <p className="glass-muted mt-1.5">{p.price ? `${p.voice} de voz, ${p.price} por mês` : "Valor sob medida"}</p>
+            {p.signature && <p className="glass-muted mt-1 flex items-center gap-2"><PenLine className="h-4 w-4 shrink-0" aria-hidden="true" />Assinatura digital com CRM</p>}
+          </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 
-/** Os quatro bilhetes. Só o Boarding tem botão; os outros ficam em "Em breve" até existirem no pagamento. */
+/** Só o Boarding está à venda. Round não é critério de plano: ele vem em todos. */
 export function PlanLine({ busy, onBoard }: { busy?: boolean; onBoard: () => void }) {
   return (
     <section className="boarding-in py-12 md:py-20" aria-labelledby="planos">
-      <h2 id="planos" className="text-4xl leading-[1.05] md:text-5xl">Quatro planos na mesma linha</h2>
-      <p className="glass-muted mt-4 max-w-[40rem] text-lg leading-relaxed">Todos os planos individuais trazem assistentes, modos e Studio. Mudam o tempo de voz e, no Express e no First, a assinatura digital de receitas e documentos. Voz soma Modo Escuta e Round.</p>
-      <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:mt-10 xl:grid-cols-4">
-        {PLAN_LINE.map((p, i) => (
-          <li key={p.name} className="pass pass-v">
-            <div className="pass-body flex-1">
-              <h3 className="text-3xl">{p.name}</h3>
-              <p className="glass-muted mt-1.5 leading-snug xl:min-h-[2.75rem]">{p.who}</p>
-              <dl className="plan-facts mt-5">
-                <div><dt>Voz por mês</dt><dd>{p.voice}</dd></div>
-                {p.round && <div><dt>Até em Round</dt><dd>{p.round}</dd></div>}
-                {p.day && <div><dt>Round por dia</dt><dd>{p.day}</dd></div>}
-              </dl>
-              {p.signature && <p className="mt-4 flex items-center gap-2 font-semibold"><PenLine className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />Assinatura digital, em breve</p>}
-            </div>
-            <div className="pass-stub">
-              <p className="min-h-[3.4rem]"><span className="block text-[1.75rem] font-bold leading-none tracking-tight">{p.price ?? "Sob medida"}</span><span className="glass-muted text-base">{p.price ? "por mês" : "valor a definir"}</span></p>
-              {i === 0
-                ? <button type="button" onClick={onBoard} disabled={busy} className="glass-cta flex h-12 w-full items-center justify-center gap-2 rounded-full font-semibold">Embarcar <ArrowRight className="h-5 w-5" aria-hidden="true" /></button>
-                : <p className="glass-in flex h-12 items-center justify-center rounded-full font-semibold">Em breve</p>}
-            </div>
-          </li>
-        ))}
-      </ol>
+      <h2 id="planos" className="max-w-[20ch] text-4xl leading-[1.05] md:text-5xl">Um plano, a MedStation inteira</h2>
+      <div className="pass mt-8">
+        <div className="pass-body">
+          <h3 className="text-3xl">Boarding</h3>
+          <p className="glass-muted mt-1.5 max-w-[34rem] text-lg leading-relaxed">Tudo o que você viu nesta página, liberado desde o primeiro dia.</p>
+          <ul className="mt-5 grid gap-x-8 gap-y-2.5 text-[1.05rem] md:grid-cols-2">
+            {INCLUDED.map((t) => <li key={t} className="flex gap-2.5 leading-snug"><Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{t}</li>)}
+          </ul>
+        </div>
+        <div className="pass-stub">
+          <p><span className="block text-[1.9rem] font-bold leading-none tracking-tight">{boardingPrice("monthly")}</span><span className="glass-muted text-base">por mês, cancele quando quiser</span></p>
+          <button type="button" onClick={onBoard} disabled={busy} className="glass-cta flex h-14 w-full items-center justify-center gap-2 rounded-full text-lg font-semibold">Embarcar <ArrowRight className="h-5 w-5" aria-hidden="true" /></button>
+        </div>
+      </div>
+      <NextPlans />
     </section>
   );
 }
