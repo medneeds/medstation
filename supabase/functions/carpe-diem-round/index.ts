@@ -156,7 +156,7 @@ Reescreva a evolução completa já com esse ajuste.`;
       model: MODEL,
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
-      totalTokens: data.usage?.total_tokens,
+      totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
       latencyMs: Date.now() - started,
       status: "ok",
     });

@@ -1,6 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { logAIUsage } from "../_shared/ai-logger.ts";
+import { logAIUsage, logLiveVoice } from "../_shared/ai-logger.ts";
 import { estimateAudioSecondsFromBytes } from "../_shared/auth-helpers.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 
@@ -21,7 +21,7 @@ serve(async (req) => {
     const { user } = await requirePlatformAccess(req);
     console.log(`[CONSULTATION-TRANSCRIBE] User authorized: ${user.id}`);
 
-    const { audio, mimeType: clientMimeType } = await req.json();
+    const { audio, mimeType: clientMimeType, live } = await req.json();
     if (!audio) throw new Error('Dados de áudio não fornecidos');
 
     const elevenApiKey = Deno.env.get('ELEVENLABS_API_KEY');
@@ -49,6 +49,8 @@ serve(async (req) => {
     const bytes = new Uint8Array(binaryString.length);
     for (let i = 0; i < binaryString.length; i++) bytes[i] = binaryString.charCodeAt(i);
     const audioSeconds = estimateAudioSecondsFromBytes(bytes.byteLength);
+
+    if (live === true) logLiveVoice(user.id, 'consultorio', audioSeconds);
 
     let transcription = '';
     let usedModel = '';

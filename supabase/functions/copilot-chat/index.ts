@@ -191,7 +191,7 @@ serve(async (req) => {
       model: MODEL,
       inputTokens: data.usage?.prompt_tokens,
       outputTokens: data.usage?.completion_tokens,
-      totalTokens: data.usage?.total_tokens,
+      totalTokens: data.usage?.total_tokens, costUsdOverride: data?.usage?.cost,
       latencyMs: Date.now() - started,
       status: "ok",
       metadata: { actions: parsed.actions, page: page?.id ?? null },

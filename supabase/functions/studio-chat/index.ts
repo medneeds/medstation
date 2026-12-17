@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { MissingOpenRouterKeyError, OpenRouterError, openRouterText } from "../_shared/openrouter.ts";
+import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import { fitStudioHistory, isStudioModel, MAX_STUDIO_CHARS, MAX_STUDIO_MESSAGES, MAX_STUDIO_SYSTEM_CHARS, STUDIO_MODELS } from "./models.ts";
 
@@ -19,7 +20,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
-    await requirePlatformAccess(req);
+    const { user } = await requirePlatformAccess(req);
     const body = await req.json().catch(() => null);
     const model = body?.model;
     if (!isStudioModel(model)) return json({ error: "Modelo inválido" }, 400);
@@ -37,10 +38,13 @@ serve(async (req) => {
     const surface = STUDIO_MODELS.find((m) => m.id === model)!.surface;
     // Todos os modelos do Studio vão pelo OpenRouter (chat/completions). Se o escolhido
     // falhar por saldo/limite, o cliente tenta uma vez o modelo rápido.
-    const { text } = await openRouterText(
+    const started = Date.now();
+    const { text, model: answered, usage } = await openRouterText(
       { model, messages: [{ role: "system", content: system }, ...messages], max_tokens: 16000 },
       { label: "studio-chat" },
     );
+    const u = usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; cost?: number } | undefined;
+    void logAIUsage({ userId: user.id, assistant: "studio", functionName: "studio-chat", model: answered, inputTokens: u?.prompt_tokens, outputTokens: u?.completion_tokens, totalTokens: u?.total_tokens, costUsdOverride: u?.cost, latencyMs: Date.now() - started, status: "ok" });
     if (!text.trim()) return json({ error: "A IA não devolveu resposta. Tente de novo." }, 502);
     return json({ text, model, surface });
   } catch (error) {

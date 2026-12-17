@@ -214,7 +214,7 @@ Exemplos de extração:
       model: 'google/gemini-3-flash-preview',
       inputTokens: extractionResult.usage?.prompt_tokens ?? 0,
       outputTokens: extractionResult.usage?.completion_tokens ?? 0,
-      totalTokens: extractionResult.usage?.total_tokens ?? 0,
+      totalTokens: extractionResult.usage?.total_tokens ?? 0, costUsdOverride: extractionResult?.usage?.cost,
       latencyMs: Date.now() - extractionStart, status: 'ok',
     });
 

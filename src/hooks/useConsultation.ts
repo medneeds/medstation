@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { retainedAudioParts } from '@/lib/consultationAudio';
 import { isLiveVoicePaused, isPermanentLiveError, markLiveVoiceUnavailable } from '@/lib/liveVoiceStatus';
+import { livePace } from '@/lib/livePace';
 import {
   DIRECT_SEND_MAX_BYTES,
   IMPORT_PART_SECONDS,
@@ -143,10 +144,10 @@ function blobToBase64(blob: Blob): Promise<string> {
 }
 
 /** Transcreve um pedaço de áudio em alta precisão; '' quando não há fala. */
-async function transcribePiece(blob: Blob): Promise<string> {
+async function transcribePiece(blob: Blob, live = false): Promise<string> {
   const base64 = await blobToBase64(blob);
   const { data, error } = await supabase.functions.invoke('consultation-transcribe', {
-    body: { audio: base64, mimeType: blob.type },
+    body: { audio: base64, mimeType: blob.type, live },
   });
   if (error) throw error;
   const text = (data?.text || '').trim();
@@ -672,7 +673,7 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     for (let i = 0; i < usable.length; i++) {
       const blob = usable[i];
       try {
-        const text = await transcribePiece(blob);
+        const text = await transcribePiece(blob, !isLiveVoicePaused());
         if (text) parts.push(text);
       } catch (err) {
         failures += 1;
@@ -1026,9 +1027,6 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
   const runStructuringRef = useRef(runStructuring);
   runStructuringRef.current = runStructuring;
   const liveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastLivePrescriptionRef = useRef(0);
-  const generatePrescriptionRef = useRef(generatePrescription);
-  generatePrescriptionRef.current = generatePrescription;
   const liveActive = liveStructuring && isRecording && !isPaused;
   useEffect(() => {
     if (liveActive) return;
@@ -1044,20 +1042,14 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     if (!liveActive || liveTimerRef.current) return;
     if (segments.length < 3) return;
 
-    // consultas longas: espaça as atualizações para não competir com a escuta
-    const step = segments.length > 120 ? 10 : segments.length > 50 ? 6 : 3;
-    const delay = segments.length > 120 ? 9000 : segments.length > 50 ? 6000 : 4000;
+    // A receita não é refeita ao vivo: sai ao encerrar ou quando o médico pede.
+    const { step, delay } = livePace(segments.length, lastLiveCountRef.current);
     if (segments.length - lastLiveCountRef.current < step) return;
 
     liveTimerRef.current = setTimeout(() => {
       liveTimerRef.current = null;
       lastLiveCountRef.current = segCountRef.current;
       void runStructuringRef.current({ silent: true });
-      // Prescriptus ao vivo: atualiza a receita sugerida no máximo a cada 60 s
-      if (segCountRef.current >= 6 && Date.now() - lastLivePrescriptionRef.current > 60_000 && !prescribingRef.current) {
-        lastLivePrescriptionRef.current = Date.now();
-        void generatePrescriptionRef.current({ silent: true });
-      }
     }, delay);
   }, [segments.length, liveActive]);
 
@@ -1186,7 +1178,6 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     setReviewedTranscript('');
     setLastStructuredAt(null);
     lastLiveCountRef.current = 0;
-    lastLivePrescriptionRef.current = 0;
     setStartTime(null);
     setElapsedTime(0);
     setLimitReached(false);

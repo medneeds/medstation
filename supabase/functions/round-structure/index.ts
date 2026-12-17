@@ -107,7 +107,7 @@ async function organize(admin: SupabaseClient, session: Row, userId: string): Pr
       }, { label: "round-structure" });
       if (!res.ok) { const body = await res.text(); console.error("[ROUND-STRUCTURE] AI error:", res.status, body.slice(0, 200)); log("error", { metadata: { http_status: res.status } }); return { error: res.status }; }
       const data = await res.json();
-      log("ok", { inputTokens: data?.usage?.prompt_tokens, outputTokens: data?.usage?.completion_tokens, totalTokens: data?.usage?.total_tokens, metadata: { patients: focus.length, group: g } });
+      log("ok", { inputTokens: data?.usage?.prompt_tokens, outputTokens: data?.usage?.completion_tokens, totalTokens: data?.usage?.total_tokens, costUsdOverride: data?.usage?.cost, metadata: { patients: focus.length, group: g } });
       const raw = extractJsonObject(String(data?.choices?.[0]?.message?.content ?? ""));
       return raw ? { raw } : { error: 422 };
     } catch (e) { console.error("[ROUND-STRUCTURE] falha no grupo", g, (e as Error).message); log("error"); return { error: 500 }; }

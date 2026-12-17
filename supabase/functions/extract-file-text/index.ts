@@ -72,7 +72,7 @@ serve(async (req) => {
       model: result.model,
       inputTokens: result.usage?.prompt_tokens,
       outputTokens: result.usage?.completion_tokens,
-      totalTokens: result.usage?.total_tokens,
+      totalTokens: result.usage?.total_tokens, costUsdOverride: result?.usage?.cost,
       status: text ? "ok" : "empty",
       metadata: { mime: mimeType },
     });

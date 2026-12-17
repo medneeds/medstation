@@ -60,7 +60,7 @@ export function PrescriptionPane({ prescription, onChange, isPrescribing, onGene
               <p className="text-sm text-muted-foreground">
                 {isPrescribing
                   ? "O Prescriptus está montando a receita a partir da consulta..."
-                  : "A receita sugerida aparece aqui ao estruturar a consulta."}
+                  : "A receita sugerida sai ao encerrar a consulta. Se precisar antes, gere agora."}
               </p>
               {!isPrescribing && (
                 <Button size="sm" variant="outline" onClick={onGenerate} disabled={!canGenerate} className="gap-1.5">
