@@ -8,7 +8,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { hasPlan } from "@/lib/subscriptionStatus";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
-import { PlanLine } from "@/components/landing/SalesSections";
+import { NextPlans } from "@/components/landing/SalesSections";
 import { LogoMark } from "@/components/LogoMark";
 import { Wordmark } from "@/components/Wordmark";
 import { GuestEmailDialog } from "@/components/GuestEmailDialog";
@@ -16,6 +16,7 @@ import { DISPLAY_PRICING, brl, type PlanSlug } from "@/lib/subscription-tiers";
 import { trackCtaClick, trackCheckoutStarted } from "@/lib/analytics";
 import { describeCheckoutError } from "@/lib/checkoutErrors";
 import { AnnualBonusCard } from "@/components/AnnualBonusCard";
+import { BOARDING } from "@/lib/boarding";
 import { ANNUAL_BONUS } from "@/lib/annualBonus";
 import { SiteFooter } from "@/components/SiteFooter";
 import { checkoutTracking } from "@/lib/conversion";
@@ -160,6 +161,7 @@ export default function Pricing() {
                 </div>
                 <p className="mt-6"><span className="text-5xl font-bold tracking-tight">{brl(price.now)}</span> <span className="glass-muted text-lg">{isYearly ? "por ano" : "por mês"}</span></p>
                 <p className="glass-muted mt-2 leading-relaxed">{isYearly ? `${brl(price.now / 12)} por mês, com 2 meses grátis. Pagamento único no cartão de crédito.` : "Renova todo mês. Cancele quando quiser."}</p>
+                <p className="mt-3 leading-relaxed">Inclui {BOARDING.voiceHours} horas de voz por mês, somando Modo Escuta e Round. O Round usa até {BOARDING.roundMonthlyMinutes / 60} delas.</p>
                 {isYearly ? <AnnualBonusCard className="mt-4" /> : <p className="mt-4 leading-relaxed">No anual você também leva o {ANNUAL_BONUS.name}, vendido por {ANNUAL_BONUS.valueLabel}.</p>}
               </div>
               <div className="pass-stub">
@@ -185,7 +187,7 @@ export default function Pricing() {
               </ul>
           </section>
 
-          <PlanLine busy={loading} onBoard={() => { setBillingPeriod("monthly"); void startCheckout("pro_completo"); }} />
+          <section className="boarding-in pb-12 md:pb-20" aria-label="Próximos planos"><NextPlans /></section>
 
           {!isTrial && (
             <section className="boarding-in pb-16 text-center md:pb-24">

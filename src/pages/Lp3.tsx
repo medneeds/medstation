@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, BedDouble, Check, ChevronDown, MessagesSquare, Mic, Pill, ScanLine, Stethoscope, type LucideIcon } from "lucide-react";
 import { DeferredIdle, DeferredSection } from "@/components/DeferredSection";
 import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
 import { BlackFridayBanner } from "@/components/landing/BlackFridayBanner";
 import { DoctorsSection, DoctorsStrip } from "@/components/landing/DoctorsSection";
-import { AssistantBoard, LineSection, PlanLine, RoundSection } from "@/components/landing/SalesSections";
+import { AssistantsSection, LineSection, PlanLine } from "@/components/landing/SalesSections";
 import { LeadForm } from "@/components/LeadForm";
 import { LogoMark } from "@/components/LogoMark";
 import { Robot } from "@/components/Robot";
@@ -15,27 +15,38 @@ import founderPhoto from "@/assets/real-users/dr-artur-batista.jpg.asset.json";
 import { useReferralCapture } from "@/hooks/useReferralCapture";
 import { trackCtaClick } from "@/lib/analytics";
 import { ANNUAL_BONUS } from "@/lib/annualBonus";
-import { BOARDING_PLAN, boardingPrice } from "@/lib/boarding";
+import { BOARDING, BOARDING_PLAN, boardingPrice } from "@/lib/boarding";
 import { consumeLandingShellAction } from "@/lib/landingShell";
 import { BLACK_OFFER, isBlackActive } from "@/lib/pricingSchedule";
 import { brl, DISPLAY_PRICING } from "@/lib/subscription-tiers";
 
 // Blocos abaixo da dobra: fora do bundle inicial, mas pré-carregados logo após o primeiro paint.
 const importConciergeFab = () => import("@/components/ConciergeFab");
-const importClinicalFlowDemo = () => import("@/components/ClinicalFlowDemo");
+const importTimeQuiz = () => import("@/components/landing/TimeQuiz");
 const importSubscribeNowDialog = () => import("@/components/landing/SubscribeNowDialog");
 const ConciergeFab = lazy(() => importConciergeFab().then((m) => ({ default: m.ConciergeFab })));
-const ClinicalFlowDemo = lazy(() => importClinicalFlowDemo().then((m) => ({ default: m.ClinicalFlowDemo })));
+const TimeQuiz = lazy(() => importTimeQuiz().then((m) => ({ default: m.TimeQuiz })));
 const SubscribeNowDialog = lazy(() => importSubscribeNowDialog().then((m) => ({ default: m.SubscribeNowDialog })));
 
 const BLACK_PRICE_LABEL = brl(BLACK_OFFER.amountCents / 100);
 const { monthly, yearly } = DISPLAY_PRICING.bundle;
 
+/** O que a MedStation faz, em palavras de médico. Quem chega tem de entender só por esta lista. */
+const WHAT: [LucideIcon, string][] = [
+  [Stethoscope, "escreve anamnese, evolução e alta"],
+  [ScanLine, "lê exames, raio-x e ECG"],
+  [Pill, "consulta doses e protocolos"],
+  [MessagesSquare, "redige pareceres e atestados"],
+  [Mic, "ouve a consulta e documenta"],
+  [BedDouble, "organiza a visita e as pendências"],
+];
+
 const faq = [
   { q: "Como funciona o teste de 7 dias?", a: "Você informa o e-mail e recebe um link seguro de acesso. Assistentes, modos e Studio ficam liberados por 7 dias, com uma amostra de 1 hora de Round. Não pedimos cartão." },
   { q: "E depois dos 7 dias?", a: "Para continuar, basta assinar. Sem assinatura, os assistentes ficam bloqueados, mas sua conta e seus registros continuam salvos." },
-  { q: "Qual é a diferença entre os planos?", a: `O Boarding custa ${brl(monthly.now)} por mês ou ${brl(yearly.now)} por ano e traz a plataforma, com 10 horas de voz por mês, até 5 delas em Round. Express e First, em breve, aumentam as horas e trazem a assinatura digital de receitas e documentos.` },
-  { q: "O que acontece se o tempo de voz acabar?", a: "Assistentes, Modo Operador, mapa de leitos e Studio continuam funcionando. O tempo de voz renova no dia 1º e não acumula. Uma consulta em andamento no Modo Escuta vai até o fim." },
+  { q: "O que vem no Boarding?", a: `A MedStation inteira: os 12 assistentes, os modos, o Round e o Studio, por ${brl(monthly.now)} por mês ou ${brl(yearly.now)} por ano. Os próximos planos são para quem usa muito mais voz ou trabalha em equipe.` },
+  { q: "Quanto tempo de voz eu tenho?", a: `São ${BOARDING.voiceHours} horas por mês, somando Modo Escuta e Round. O Round usa até ${BOARDING.roundMonthlyMinutes / 60} dessas horas, com até ${BOARDING.roundDailyMinutes} minutos por dia. O tempo renova no dia 1º e não acumula.` },
+  { q: "E se o tempo de voz acabar?", a: "Todo o resto continua funcionando. Uma consulta em andamento no Modo Escuta vai até o fim." },
   { q: "Serve para a minha especialidade?", a: "Os assistentes se adaptam ao contexto: emergência, UTI, enfermaria ou consultório. O Modo Escuta também reconhece a especialidade pela conversa." },
   { q: "A IA decide por mim?", a: "Não. Ela organiza, escreve e calcula. A revisão e a decisão são sempre suas." },
   { q: "O que vem no plano anual?", a: `Doze meses de Boarding e o ${ANNUAL_BONUS.name} de bônus: ${ANNUAL_BONUS.tagline.toLowerCase()}. ${ANNUAL_BONUS.deliveryDetailed}` },
@@ -113,7 +124,7 @@ export default function Lp3() {
   return (
     <div className="glass-scope boarding sales relative min-h-dvh overflow-x-clip">
       <Seo path="/" title="MedStation: menos tempo no teclado, mais tempo na medicina"
-        description="Você fala ou cola, a MedStation escreve: anamnese, evolução, exames, pareceres e round por leito. Teste 7 dias grátis, sem cartão." />
+        description="Inteligência artificial para médicos: escreve anamnese, lê exames, consulta doses, redige pareceres e organiza a visita. Teste 7 dias grátis, sem cartão." />
       <GlassBackdrop />
       <div className="relative z-10">
         <BlackFridayBanner />
@@ -129,10 +140,13 @@ export default function Lp3() {
         <main>
           <section id="comecar" className="boarding-in grid items-center gap-x-14 gap-y-9 pb-14 pt-3 md:pb-20 lg:min-h-[calc(100svh-6rem)] lg:grid-cols-[minmax(0,1.08fr)_minmax(0,29rem)] lg:pb-14">
             <div>
-              <h1 className="text-[2.65rem] leading-[1.02] sm:text-6xl xl:text-[4.6rem]"><span className="block">Menos tempo no teclado.</span> <span className="block">Mais tempo na medicina.</span></h1>
-              <p className="glass-muted mt-5 max-w-[36rem] text-lg leading-relaxed md:text-xl">Você fala, cola ou fotografa. A MedStation devolve a anamnese, a evolução ou o exame resumido, prontos para você revisar.</p>
-              <div className="mt-7 hidden lg:block"><DoctorsStrip /></div>
-              <div className="mt-8 hidden flex-wrap items-center gap-x-5 gap-y-3 lg:flex">
+              <h1 className="text-[2.65rem] leading-[1.02] sm:text-6xl xl:text-[4.1rem]"><span className="block xl:whitespace-nowrap">Menos tempo no teclado.</span> <span className="block xl:whitespace-nowrap">Mais tempo na medicina.</span></h1>
+              <p className="mt-5 max-w-[36rem] text-lg leading-relaxed md:text-xl">Tire das suas costas o trabalho burocrático e repetitivo da rotina médica. A MedStation é a inteligência artificial que:</p>
+              <ul className="mt-5 grid max-w-[38rem] gap-x-6 gap-y-2.5 text-[1.05rem] font-medium leading-snug sm:grid-cols-2">
+                {WHAT.map(([Icon, text]) => <li key={text} className="flex gap-2.5"><Icon className="mt-px h-5 w-5 shrink-0" aria-hidden="true" />{text}</li>)}
+              </ul>
+              <div className="mt-6 hidden lg:block"><DoctorsStrip /></div>
+              <div className="mt-6 hidden flex-wrap items-center gap-x-5 gap-y-3 lg:flex">
                 <button type="button" data-ms-action="subscribe" onClick={() => subscribe("hero_assinar_agora")} className="glass inline-flex h-12 items-center rounded-full px-6 font-semibold">{blackOn ? "Assinar Black anual" : "Assinar agora"} <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" /></button>
                 <span className="glass-muted">{boardingPrice("monthly")} por mês, com 7 dias de garantia</span>
               </div>
@@ -153,18 +167,13 @@ export default function Lp3() {
             <div className="lg:hidden"><DoctorsStrip /></div>
           </section>
 
-          <section className="boarding-in py-12 md:py-20" aria-labelledby="demonstra">
-            <h2 id="demonstra" className="text-4xl leading-[1.05] md:text-5xl">Você fala ou cola. Ele escreve.</h2>
-            <p className="glass-muted mt-4 max-w-[36rem] text-lg leading-relaxed">Acompanhe o mesmo caso, ilustrativo, do exame à orientação de alta.</p>
-            <DeferredSection className="glass-work mt-8" minHeight={520} prefetch={importClinicalFlowDemo} mountAfterMs={150}>
-              <ClinicalFlowDemo onPrimary={() => goTrial("flow_demo")} />
-            </DeferredSection>
-          </section>
+          <DeferredSection minHeight={720} prefetch={importTimeQuiz} mountAfterMs={150}>
+            <TimeQuiz section="lp3" primary={blackOn ? trial : undefined} onPrimary={() => goTrial("quiz_teste")} />
+          </DeferredSection>
 
           <LineSection />
+          <AssistantsSection />
           <DoctorsSection />
-          <RoundSection />
-          <AssistantBoard />
 
           <section className="boarding-in grid items-center gap-8 py-12 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:gap-14 md:py-20" aria-labelledby="fundador">
             <img src={founderPhoto.url} alt="Dr. Artur Batista, médico fundador da MedStation" loading="lazy" width={440} height={550} className="aspect-[4/5] w-full max-w-sm rounded-[2rem] object-cover object-top" />
