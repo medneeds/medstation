@@ -29,7 +29,7 @@ export default function StudioAssistantEditor() {
   const { assistantId } = useParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { enabled, assistants, loaded } = useStudioStore();
+  const { assistants, loaded } = useStudioStore();
   const [savedId, setSavedId] = useState<string | undefined>(assistantId);
   const [name, setName] = useState("");
   const [model, setModel] = useState<StudioModelId>(DEFAULT_STUDIO_MODEL);
@@ -65,14 +65,6 @@ export default function StudioAssistantEditor() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  if (!enabled) {
-    return (
-      <div className="mx-auto max-w-md space-y-3 py-20 text-center">
-        <h1 className="text-xl font-semibold">Studio está desligado</h1>
-        <p className="text-sm text-muted-foreground">Ligue a chave "Studio (Beta)" no topo da barra lateral para usar.</p>
-      </div>
-    );
-  }
   if (!ready) {
     return <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Abrindo assistente...</div>;
   }

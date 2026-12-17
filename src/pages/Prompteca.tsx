@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { useAdminRole } from "@/hooks/useAdminRole";
 import {
-  DEFAULT_STUDIO_MODEL, createThread, isStudioModel, saveAssistant, setStudioEnabled, useStudioStore,
+  DEFAULT_STUDIO_MODEL, createThread, isStudioModel, saveAssistant, useStudioStore,
 } from "@/lib/studio";
 import { PROMPTECA_CATEGORIES, STUDIO_PREFILL_KEY, categoryLabel, matchesSearch } from "@/lib/prompteca";
 import {
@@ -115,7 +115,6 @@ export default function Prompteca() {
   };
 
   const use = (item: PromptecaItem) => {
-    setStudioEnabled(true);
     countUse(item);
     if (item.kind === "assistant") {
       const a = saveAssistant({

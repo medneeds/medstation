@@ -208,7 +208,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
             )}>
               <div className={cn("flex min-w-0 items-center gap-2", "flex-1", !isAssistant && "basis-0")}>
                 <SidebarTrigger aria-label="Abrir o menu completo" title="Menu completo"
-                  className="glass h-11 w-11 shrink-0 rounded-full hover:bg-transparent" />
+                  className={cn("glass h-11 w-11 shrink-0 rounded-full hover:bg-transparent", menuOpen && "md:hidden")} />
                 {hub ? (
                   <HeaderBrand />
                 ) : (

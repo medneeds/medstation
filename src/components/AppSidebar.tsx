@@ -12,11 +12,9 @@ import { Wordmark } from "@/components/Wordmark";
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar";
 import { SideGroup, SideOrb, SideTile, sideRow } from "@/components/shell/SideParts";
 import { StudioSidebarSection } from "@/components/studio/StudioSidebarSection";
-import { Switch } from "@/components/ui/switch";
 import { useAssistantRank } from "@/hooks/useAssistantRank";
 import { sortByRank } from "@/lib/assistantRank";
 import { toneOf, type GlassTone } from "@/lib/navigation";
-import { setStudioEnabled, useStudioStore } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 
 const MODULES_KEY = "ms_sidebar_closed_modules";
@@ -99,7 +97,6 @@ export function AppSidebar() {
   const { isMobile, open, openMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const studio = useStudioStore();
   const rank = useAssistantRank();
   const agents = sortByRank(agentModules, rank);
   const used = new Set(rank.slice(0, 3).map((id) => `/${id}`));
@@ -114,8 +111,8 @@ export function AppSidebar() {
     const id = requestAnimationFrame(() => listRef.current?.querySelector("[aria-current=page]")?.scrollIntoView({ block: "nearest" }));
     return () => cancelAnimationFrame(id);
   }, [shown, pathname]);
-  // Conversas do Studio só aparecem dentro dele; nas outras telas o menu mostra todas as ferramentas.
-  const studioMode = studio.enabled && /^\/(studio|prompteca)(\/|$)/.test(pathname);
+  // Dentro do Studio o menu mostra as conversas dele; nas outras telas, todas as ferramentas. Para entrar, o cabeçalho.
+  const studioMode = /^\/studio(\/|$)/.test(pathname);
   const [closed, setClosed] = useState<Record<string, boolean>>(() => {
     try { return JSON.parse(localStorage.getItem(MODULES_KEY) || "{}"); } catch { return {}; }
   });
@@ -141,17 +138,6 @@ export function AppSidebar() {
             <PanelLeftClose className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
         </div>
-        <div className="px-3 pb-2">
-          <div className="glass-in flex min-h-11 items-center justify-between gap-2 rounded-full pl-4 pr-3">
-            <label htmlFor="studio-toggle" className="flex flex-1 cursor-pointer items-center gap-2 text-sm font-semibold">
-              <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" /> Studio
-              <span className="text-xs font-medium text-muted-foreground">Beta</span>
-            </label>
-            <Switch id="studio-toggle" checked={studioMode}
-              onCheckedChange={(on) => { setStudioEnabled(on); navigate(on ? "/studio" : "/dashboard"); }} />
-          </div>
-        </div>
-
         <SidebarContent ref={listRef} className="side-scroll gap-4 px-3 pb-5 pt-2">
           {studioMode ? <StudioSidebarSection /> : (
             <>

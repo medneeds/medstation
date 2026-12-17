@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
-import { isStudioEnabled, timelineGroup, isStudioModel, timelineThreads, legacyThreadsToImport, type StudioThread } from "../studio";
+import { timelineGroup, isStudioModel, timelineThreads, legacyThreadsToImport, type StudioThread } from "../studio";
 
 const thread = (id: string, updatedAt: number, n: number): StudioThread => ({
   id, title: id, model: "openai/gpt-6-astra" as StudioThread["model"], updatedAt,
@@ -10,11 +10,6 @@ const thread = (id: string, updatedAt: number, n: number): StudioThread => ({
 });
 
 describe("MedStation Studio", () => {
-  it("fica desligado por padrão", () => {
-    expect(isStudioEnabled(null)).toBe(false);
-    expect(isStudioEnabled("0")).toBe(false);
-    expect(isStudioEnabled("1")).toBe(true);
-  });
   it("aceita só os modelos oferecidos", () => {
     expect(isStudioModel("openai/gpt-6-astra")).toBe(true);
     expect(isStudioModel("openai/gpt-4")).toBe(false);
