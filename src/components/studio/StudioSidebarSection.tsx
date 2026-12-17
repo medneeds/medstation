@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /** Botão de apoio na linha: no toque fica sempre visível; com mouse, aparece ao passar ou focar. */
 const rowAction = "grid h-9 w-9 shrink-0 place-items-center rounded-full opacity-80 transition-opacity md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100";
 
-/** Menu do Studio e da Prompteca: nova conversa, assistentes do médico e conversas por data. */
+/** Menu do Studio: nova conversa, assistentes do médico e conversas por data. */
 export function StudioSidebarSection() {
   const { threads, assistants } = useStudioStore();
   const navigate = useNavigate();

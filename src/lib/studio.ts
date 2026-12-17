@@ -1,4 +1,4 @@
-// MedStation Studio (Beta): chave liga/desliga (padrão desligado, guardada neste navegador),
+// MedStation Studio (Beta): sempre disponível pelo cabeçalho,
 // assistentes próprios e conversas salvos na conta do médico (studio_threads / studio_assistants).
 // Modelos espelham supabase/functions/studio-chat/models.ts.
 import { useEffect, useState } from "react";
@@ -7,7 +7,6 @@ export { STUDIO_MODELS, DEFAULT_STUDIO_MODEL, isStudioModel, MAX_STUDIO_CHARS, M
 export type { StudioModelId } from "../../supabase/functions/studio-chat/models";
 import { DEFAULT_STUDIO_MODEL, MAX_STUDIO_INSTRUCTIONS, isStudioModel, type StudioModelId } from "../../supabase/functions/studio-chat/models";
 
-export const STUDIO_ENABLED_KEY = "ms_studio_enabled";
 /** Chaves antigas (conversas só no navegador); importadas para a conta uma vez e apagadas. */
 const LEGACY_THREADS_KEY = "ms_studio_threads";
 const LEGACY_ASSISTANTS_KEY = "ms_studio_assistants";
@@ -20,11 +19,6 @@ export interface StudioMessage { role: "user" | "assistant"; content: string; mo
 export interface StudioThread { id: string; title: string; assistantId?: string; model: StudioModelId; updatedAt: number; messages: StudioMessage[] }
 export interface StudioAssistant { id: string; name: string; instructions: string; model: StudioModelId; createdAt: number }
 export type StudioSaveStatus = "saved" | "saving" | "error";
-
-/** Studio só fica ligado quando o médico ligou explicitamente. */
-export function isStudioEnabled(stored: string | null): boolean {
-  return stored === "1";
-}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
@@ -206,7 +200,6 @@ function start() {
 export function useStudioStore() {
   start();
   const snapshot = () => ({
-    enabled: typeof window !== "undefined" && isStudioEnabled(localStorage.getItem(STUDIO_ENABLED_KEY)),
     loaded: state.loaded,
     threads: timelineThreads(state.threads),
     assistants: state.assistants,
@@ -222,11 +215,6 @@ export function useStudioStore() {
   }, []);
   return snap;
 }
-
-export const setStudioEnabled = (on: boolean) => {
-  try { localStorage.setItem(STUDIO_ENABLED_KEY, on ? "1" : "0"); } catch { /* ignore */ }
-  emit();
-};
 
 const uid = () => (crypto.randomUUID?.() ?? "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
   (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16)));
