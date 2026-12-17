@@ -436,9 +436,25 @@
 
   /* Início: uma tela só. O robô cede espaço quando a tela é baixa. */
   .home-screen { min-height: calc(100dvh - 12.5rem); }
+  .robot-shadow { position: absolute; left: 22%; right: 22%; bottom: 1%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(2 20 16 / 0.42), transparent); }
   .home-robot { width: clamp(6rem, 24dvh, 13rem); height: clamp(6rem, 24dvh, 13rem); }
   @media (max-height: 600px) { .home-robot { display: none; } }
   @media (min-width: 768px) { .home-screen { min-height: calc(100dvh - 8.5rem); } }
+
+  /* Cartões dos modos: o botão principal segue a cor do próprio modo. */
+  .glass-wall[data-tone="azul"] { --glass-cta: 215 62% 25%; --glass-orb-ink: 214 66% 30%; }
+  .glass-wall[data-tone="ambar"] { --glass-cta: 24 70% 20%; --glass-orb-ink: 26 84% 26%; }
+  .dark .glass-wall[data-tone] { --glass-cta: 0 0% 100%; --glass-orb-ink: 0 0% 100%; }
+  .dark .glass-wall[data-tone="azul"] { --glass-cta-ink: 215 62% 25%; }
+  .dark .glass-wall[data-tone="ambar"] { --glass-cta-ink: 24 70% 20%; }
+
+  /* Busca: janela de vidro, deixando ver a luz da tela por trás. */
+  .search-window.search-window { background: linear-gradient(160deg, rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.58)); box-shadow: var(--glass-edge); border: 0; -webkit-backdrop-filter: blur(38px) saturate(170%); backdrop-filter: blur(38px) saturate(170%); color: hsl(var(--glass-ink)); }
+  .dark .search-window.search-window { background: linear-gradient(160deg, rgb(20 44 40 / 0.5), rgb(6 18 17 / 0.62)); -webkit-backdrop-filter: blur(38px) saturate(170%) brightness(0.8); backdrop-filter: blur(38px) saturate(170%) brightness(0.8); }
+  .search-hit { background: hsl(var(--primary) / 0.22); color: inherit; border-radius: 0.3em; padding: 0 0.1em; font-weight: 700; }
+
+  /* Ao trocar de área o menu abre ou recolhe sem animar a largura: a tela nova não sacode enquanto entra. */
+  [data-menu-auto] .peer > div { transition: none; }
 
   /* Telefones: desfoque menor, mesma leitura */
   @media (max-width: 767px) {

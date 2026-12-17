@@ -51,4 +51,4 @@ export const toneOf = (pathname: string): GlassTone =>
 /** Barra inferior do telefone: nas telas de entrada e nas listas. Some onde há campo de digitação embaixo. */
 export const showsBottomNav = (pathname: string): boolean =>
   hubTone(pathname) !== null ||
-  ["/patients", "/cases", "/prescricoes", "/exames", "/documentos", "/indicar", "/settings"].includes(pathname.replace(/\/$/, ""));
+  ["/patients", "/cases", "/prescricoes", "/exames", "/documentos", "/indicar", "/settings", "/assinatura"].includes(pathname.replace(/\/$/, ""));

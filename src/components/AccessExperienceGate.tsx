@@ -125,7 +125,7 @@ export function TrialWelcomeDialog() {
   );
 }
 
-const ALWAYS_ACCESSIBLE_PATHS = new Set(["/settings", "/pricing", "/precos", "/planos"]);
+const ALWAYS_ACCESSIBLE_PATHS = new Set(["/settings", "/assinatura", "/pricing", "/precos", "/planos"]);
 
 export function AccessContentGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();

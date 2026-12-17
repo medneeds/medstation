@@ -9,7 +9,7 @@ import { AgentVoiceInput, type VoiceDeliveryOptions } from "@/components/AgentVo
 import { applySpoken } from "@/lib/voiceAccess";
 import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioFile } from "@/lib/studioFiles";
 import { toast } from "sonner";
-import { StudioRobot } from "@/components/studio/StudioRobot";
+import { Robot } from "@/components/Robot";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -62,7 +62,7 @@ export default function Studio() {
 
   if (!thread) {
     return (
-      <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground">
+      <div className="flex animate-fade-in items-center justify-center gap-2 py-20 text-sm text-muted-foreground" style={{ animationDelay: "400ms", animationFillMode: "both" }}>
         <Loader2 className="h-4 w-4 animate-spin" /> Abrindo conversa...
       </div>
     );
@@ -155,7 +155,7 @@ export default function Studio() {
         <div className="mx-auto max-w-3xl space-y-6 px-1">
           {thread.messages.length === 0 && (
             <div className="flex flex-col items-center pt-8 text-center sm:pt-14">
-              <StudioRobot className="h-36 w-36 sm:h-44 sm:w-44" />
+              <Robot tone="indigo" className="h-36 w-36 sm:h-44 sm:w-44" />
               <h2 className="mt-4 text-2xl font-bold text-foreground md:text-3xl">
                 {assistant ? assistant.name : "Como posso ajudar hoje?"}
               </h2>

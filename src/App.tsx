@@ -70,6 +70,7 @@ const NewExamRequest = lazy(() => import("@/pages/NewExamRequest"));
 const ExamRequestDetail = lazy(() => import("@/pages/ExamRequestDetail"));
 const MedicalDocuments = lazy(() => import("@/pages/MedicalDocuments"));
 const MedicalDocumentDetail = lazy(() => import("@/pages/MedicalDocumentDetail"));
+const Assinatura = lazy(() => import("./pages/Assinatura"));
 const Settings = lazy(() => import("./pages/Settings"));
 const AdminSubscribers = lazy(() => import("./pages/AdminSubscribers"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
@@ -454,6 +455,7 @@ const App = () => (
               }
             />
 
+            <Route path="/assinatura" element={<ProtectedRoute><DashboardLayout><Assinatura /></DashboardLayout></ProtectedRoute>} />
             <Route
               path="/settings"
               element={

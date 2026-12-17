@@ -33,6 +33,12 @@ export type AccessResolution = {
   pricingReviewDue: boolean;
   /** Plano anual (assinatura anual ou compra anual à vista) — habilita o bônus Arsenal Med. */
   isAnnual: boolean;
+  /** Vitalícia (courtesy_access com source = "lifetime" e sem data de fim). */
+  isLifetime: boolean;
+  /** "recurring": assinatura que renova. "one_time": pagamento único com data de fim. */
+  billingKind: "recurring" | "one_time" | null;
+  /** Assinatura cancelada, paga até o fim do período. */
+  cancelsAtEnd: boolean;
   /** true when Stripe could not be reached and access came from other evidence. */
   billingCheckDegraded: boolean;
 };
@@ -79,6 +85,9 @@ function base(status: AccessStatus): AccessResolution {
     legacyFullAccessUntil: null,
     pricingReviewDue: false,
     isAnnual: false,
+    isLifetime: false,
+    billingKind: null,
+    cancelsAtEnd: false,
     billingCheckDegraded: false,
   };
 }
@@ -147,6 +156,8 @@ async function stripeAccess(
   result.hasAgents = summary.productIds.some((id) => AGENTS_PRODUCT_IDS.has(id));
   result.hasConsultorio = summary.productIds.some((id) => CONSULTORIO_PRODUCT_IDS.has(id));
   result.isAnnual = summary.isAnnual;
+  result.billingKind = "recurring";
+  result.cancelsAtEnd = summary.cancelsAtEnd;
   return result;
 }
 
@@ -185,11 +196,28 @@ async function annualPurchaseAccess(
     result.hasAgents = true;
     result.hasConsultorio = true;
     result.pricingCohort = "current_unified";
+    result.billingKind = "one_time";
     // Recarga mensal durante o anual não tira o bônus: vale qualquer anual ainda ativo
     result.isAnnual = rows.some((r) => r.access_period === "annual_12m");
     return result;
   } catch {
     return null;
+  }
+}
+
+/** Assinatura vitalícia registrada para a conta. Falha na consulta nunca tira nem dá acesso. */
+async function hasLifetime(supabase: ReturnType<typeof serviceClient>, userId: string): Promise<boolean> {
+  try {
+    const { data } = await supabase
+      .from("courtesy_access")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("source", "lifetime")
+      .is("expires_at", null)
+      .limit(1);
+    return (data ?? []).length > 0;
+  } catch {
+    return false;
   }
 }
 
@@ -239,6 +267,16 @@ export async function resolveUserAccess(user: Pick<User, "id" | "email" | "creat
     result.canUsePlatform = true;
     result.hasAgents = true;
     result.hasConsultorio = true;
+    result.isLifetime = await hasLifetime(supabase, user.id);
+    return result;
+  }
+
+  if (await hasLifetime(supabase, user.id)) {
+    const result = base("courtesy_active");
+    result.canUsePlatform = true;
+    result.hasAgents = true;
+    result.hasConsultorio = true;
+    result.isLifetime = true;
     return result;
   }
 
@@ -249,6 +287,7 @@ export async function resolveUserAccess(user: Pick<User, "id" | "email" | "creat
       try {
         const paid = await stripeAccess(user.email ?? null, supabase, user.id);
         if (paid?.isAnnual) annual.isAnnual = true;
+        if (paid) { annual.billingKind = "recurring"; annual.cancelsAtEnd = paid.cancelsAtEnd; }
       } catch {
         /* sem impacto no acesso */
       }
