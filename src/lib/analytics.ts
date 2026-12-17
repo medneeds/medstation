@@ -159,6 +159,7 @@ const PUBLIC_ANALYTICS_PATHS = new Set([
   "/",
   "/pricing",
   "/black",
+  "/boarding",
   "/auth",
   "/confirmar-email",
   "/obrigado",

@@ -3,7 +3,7 @@ import { DISPLAY_PRICING } from "@/lib/subscription-tiers";
 
 const SITE = "https://medstation-ai.com.br";
 const DEFAULT_IMAGE = `${SITE}/og-image.png`;
-const INDEXABLE_PATHS = new Set(["/", "/pricing"]);
+const INDEXABLE_PATHS = new Set(["/", "/pricing", "/boarding"]);
 
 interface SeoProps {
   title: string;
