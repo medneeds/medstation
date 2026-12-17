@@ -210,7 +210,7 @@ function DashboardLayoutInner({ children }: DashboardLayoutProps) {
               "sticky top-0 flex h-14 items-center gap-2 px-3 md:px-5",
               isAssistant ? "z-40" : "z-20",
               "glass-scope glass-header",
-              hub && "lg:top-3 lg:mt-3 lg:px-8",
+              hub && "head-hub lg:top-3 lg:mt-3 lg:px-8",
             )}>
               <div className={cn("flex min-w-0 items-center gap-2", "flex-1", !isAssistant && "basis-0")}>
                 <SidebarTrigger aria-label="Abrir o menu completo" title="Menu completo"

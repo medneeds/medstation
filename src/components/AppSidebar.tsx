@@ -128,7 +128,7 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="offcanvas" className="glass-drawer z-30 border-0 group-data-[side=left]:border-r-0 md:p-3 md:pr-0">
+    <Sidebar collapsible="offcanvas" className="glass-drawer z-[45] border-0 group-data-[side=left]:border-r-0 md:p-3 md:pr-0">
       {/* A cor acompanha a área aberta (src/lib/navigation.ts): azul no Studio, água na Prompteca e nos assistentes... */}
       <div data-tone={toneOf(pathname)} className="glass-scope side-skin flex h-full min-h-0 w-full flex-col overflow-hidden md:rounded-[1.75rem]">
         <div className="flex items-center gap-3 pb-2 pl-4 pr-3 pt-3">
