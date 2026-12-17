@@ -1,31 +1,25 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowRight, Check, Gift, Loader2, Lock, Quote, ShieldCheck } from "lucide-react";
+import { ArrowRight, Gift, Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { trackCheckoutStarted } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
 import { DISPLAY_PRICING, HAS_LAUNCH_DISCOUNT, brl } from "@/lib/subscription-tiers";
 import { ANNUAL_BONUS } from "@/lib/annualBonus";
-import { REAL_USERS } from "@/data/realUsers";
 import { FormLegalNotice } from "@/components/legal/FormLegalNotice";
 import { checkoutTracking } from "@/lib/conversion";
-
-/** Depoimento autorizado (src/data/realUsers.ts) — o mais curto, para caber no checkout. */
-const FEATURED_QUOTE = REAL_USERS.filter((u) => u.quote).sort(
-  (a, b) => (a.quote?.length ?? 0) - (b.quote?.length ?? 0),
-)[0];
 
 type Cycle = "monthly" | "yearly";
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialCycle?: Cycle;
 }
 
-export function SubscribeNowDialog({ open, onOpenChange }: Props) {
-  const [cycle, setCycle] = useState<Cycle>("yearly");
+export function SubscribeNowDialog({ open, onOpenChange, initialCycle = "yearly" }: Props) {
+  const [cycle, setCycle] = useState<Cycle>(initialCycle);
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -33,8 +27,6 @@ export function SubscribeNowDialog({ open, onOpenChange }: Props) {
   const monthly = DISPLAY_PRICING.bundle.monthly.now;
   const yearly = DISPLAY_PRICING.bundle.yearly.now;
   const saving = monthly * 12 - yearly;
-  const savingPct = Math.round((saving / (monthly * 12)) * 100);
-  const perDay = cycle === "yearly" ? yearly / 365 : monthly / 30;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,131 +58,36 @@ export function SubscribeNowDialog({ open, onOpenChange }: Props) {
     }
   };
 
-  const option = (c: Cycle) => {
-    const active = cycle === c;
-    return (
-      <button
-        type="button"
-        onClick={() => setCycle(c)}
-        aria-pressed={active}
-        className={`relative text-left rounded-xl p-3.5 transition-all ${
-          active ? "border-2 border-primary bg-primary/5 shadow-medical" : "border border-border/70 bg-card hover:border-primary/40"
-        }`}
-      >
-        {c === "yearly" && (
-          <span className="absolute -top-2.5 right-3 rounded-full bg-primary px-2 py-0.5 text-[0.65rem] font-semibold text-primary-foreground">
-            Melhor custo · {savingPct}% a menos que o mensal
-          </span>
-        )}
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold">{c === "yearly" ? "Anual" : "Mensal"}</span>
-          <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${active ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
-            {active && <Check className="h-2.5 w-2.5" />}
-          </span>
-        </div>
-        {HAS_LAUNCH_DISCOUNT && (
-          <p className="mt-1.5 text-[0.7rem] text-muted-foreground">Preço de lançamento</p>
-        )}
-        <div className="flex items-baseline gap-1">
-          <span className="text-xl font-bold text-foreground">{brl(c === "yearly" ? yearly : monthly)}</span>
-          <span className="text-xs text-muted-foreground">{c === "yearly" ? "/ano" : "/mês"}</span>
-        </div>
-        <p className="mt-0.5 text-[0.7rem] text-muted-foreground">
-          {c === "yearly" ? `Pagamento único no cartão · economize ${brl(saving)}` : "Renova todo mês"}
-        </p>
-      </button>
-    );
-  };
+  const option = (c: Cycle) => (
+    <button key={c} type="button" onClick={() => setCycle(c)} aria-pressed={cycle === c}
+      className={`rounded-[1.25rem] p-4 text-left ${cycle === c ? "glass-cta" : "glass-in"}`}>
+      <span className="block font-semibold">{c === "yearly" ? "Anual" : "Mensal"}</span>
+      <span className="mt-1 block whitespace-nowrap text-2xl font-bold tracking-tight">{brl(c === "yearly" ? yearly : monthly)}</span>
+      <span className="mt-1 block text-sm leading-snug">{c === "yearly" ? `À vista no cartão, economia de ${brl(saving)}` : "Por mês, cancele quando quiser"}</span>
+      {HAS_LAUNCH_DISCOUNT && <span className="mt-1 block text-sm">Preço de lançamento</span>}
+    </button>
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto p-0 sm:max-w-lg gap-0">
-        <div
-          className="px-6 pt-6 pb-5 border-b border-border/60"
-          style={{ background: "radial-gradient(500px 200px at 10% -20%, hsl(var(--primary) / 0.16), transparent 70%)" }}
-        >
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[0.7rem] font-medium text-primary">
-            <ShieldCheck className="h-3.5 w-3.5" /> Garantia incondicional de 7 dias
+      <DialogContent className="glass-scope glass-work sales-dialog max-h-[92dvh] gap-0 overflow-y-auto rounded-[2rem] border-0 p-6 sm:max-w-md md:p-7">
+        <DialogTitle className="pr-8 text-3xl leading-tight">Embarque no Boarding</DialogTitle>
+        <DialogDescription className="glass-muted mt-1.5 text-base leading-relaxed">Assistentes, modos, Studio e 10 horas de voz por mês.</DialogDescription>
+        <form onSubmit={submit} className="mt-5 space-y-4">
+          <div className="grid grid-cols-2 gap-2.5">{option("monthly")}{option("yearly")}</div>
+          {cycle === "yearly"
+            ? <p className="flex gap-2.5 leading-snug"><Gift className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><span><strong className="font-semibold">{ANNUAL_BONUS.name} de bônus.</strong> {ANNUAL_BONUS.tagline}, vendido por {ANNUAL_BONUS.valueLabel}.</span></p>
+            : <button type="button" onClick={() => setCycle("yearly")} className="min-h-11 text-left font-medium underline underline-offset-4">No anual, 2 meses saem de graça e vem o {ANNUAL_BONUS.name}</button>}
+          <div>
+            <label htmlFor="sub-email" className="font-medium">Seu e-mail</label>
+            <Input id="sub-email" type="email" autoComplete="email" placeholder="seu@email.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={loading} className="mt-1.5 h-12 rounded-full px-5 text-base" autoFocus />
+            <p className="glass-muted mt-2 text-sm">Seu acesso é criado com este e-mail logo após o pagamento.</p>
           </div>
-          <DialogTitle className="mt-3 text-2xl font-semibold tracking-tight leading-tight">
-            Menos de {brl(perDay)} por dia para devolver horas ao seu plantão
-          </DialogTitle>
-          <DialogDescription className="mt-2 text-sm leading-relaxed">
-            Se a MedStation poupar 10 minutos de digitação por plantão, ela já se paga. Não gostou em 7 dias? Devolvemos 100% do valor, sem perguntas.
-          </DialogDescription>
-        </div>
-
-        <form onSubmit={submit} className="px-6 py-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            {option("monthly")}
-            {option("yearly")}
-          </div>
-
-          <div
-            className={`overflow-hidden rounded-xl border transition-all duration-300 ${
-              cycle === "yearly" ? "border-primary/30 bg-primary/5 opacity-100" : "border-border/60 bg-muted/30 opacity-70"
-            }`}
-          >
-            <div className="flex gap-3 p-3.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                <Gift className="h-4.5 w-4.5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold">
-                  Bônus anual: {ANNUAL_BONUS.name}{" "}
-                  <span className="font-normal text-muted-foreground line-through">{ANNUAL_BONUS.valueLabel}</span>{" "}
-                  <span className="text-primary">grátis</span>
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">{ANNUAL_BONUS.tagline}.</p>
-                {cycle === "monthly" && (
-                  <button type="button" onClick={() => setCycle("yearly")} className="mt-1.5 text-xs font-medium text-primary hover:underline">
-                    Quero o anual com bônus →
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="sub-email" className="text-sm font-medium">Seu melhor e-mail</label>
-            <Input
-              id="sub-email"
-              type="email"
-              autoComplete="email"
-              placeholder="seu@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={loading}
-              className="h-11"
-              autoFocus
-            />
-            <p className="text-[0.7rem] text-muted-foreground">Seu acesso é criado com este e-mail logo após o pagamento.</p>
-            <FormLegalNotice mentionsReminder />
-          </div>
-
-          <Button type="submit" size="lg" className="w-full h-12 text-base" disabled={loading}>
-            {loading ? (
-              <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Abrindo pagamento seguro...</>
-            ) : (
-              <>Assinar {cycle === "yearly" ? "anual" : "mensal"} · {brl(cycle === "yearly" ? yearly : monthly)} <ArrowRight className="ml-1.5 h-4 w-4" /></>
-            )}
-          </Button>
-
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[0.7rem] text-muted-foreground">
-            <span className="inline-flex items-center gap-1"><Lock className="h-3 w-3" /> Pagamento seguro</span>
-            <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3 w-3" /> 7 dias de garantia</span>
-            <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Cancele quando quiser</span>
-          </div>
-
-          {FEATURED_QUOTE?.quote ? (
-            <figure className="rounded-xl border border-border/60 bg-muted/30 p-4">
-              <blockquote className="text-sm leading-relaxed text-foreground/90">
-                <Quote className="mr-1 inline h-3.5 w-3.5 -translate-y-0.5 text-primary" aria-hidden="true" />
-                {FEATURED_QUOTE.quote}
-              </blockquote>
-              <figcaption className="mt-2 text-xs text-muted-foreground">{FEATURED_QUOTE.name}</figcaption>
-            </figure>
-          ) : null}
+          <button type="submit" disabled={loading} className="glass-cta flex h-14 w-full items-center justify-center gap-2 rounded-full text-lg font-semibold disabled:opacity-70">
+            {loading ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Abrindo o pagamento</> : <>Ir para o pagamento <ArrowRight className="h-5 w-5" aria-hidden="true" /></>}
+          </button>
+          <p className="flex items-center justify-center gap-2 text-center font-medium"><ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" /> 7 dias para pedir o dinheiro de volta</p>
+          <FormLegalNotice mentionsReminder />
         </form>
       </DialogContent>
     </Dialog>

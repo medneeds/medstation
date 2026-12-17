@@ -1,18 +1,18 @@
 import { Seo } from "@/components/Seo";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { ArrowRight, Check, ShieldCheck, Loader2, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { hasPlan } from "@/lib/subscriptionStatus";
+import { GlassBackdrop } from "@/components/glass/GlassBackdrop";
+import { PlanLine } from "@/components/landing/SalesSections";
+import { LogoMark } from "@/components/LogoMark";
+import { Wordmark } from "@/components/Wordmark";
 import { GuestEmailDialog } from "@/components/GuestEmailDialog";
 import { DISPLAY_PRICING, brl, type PlanSlug } from "@/lib/subscription-tiers";
-import { TimeSavingsComparison } from "@/components/TimeSavingsComparison";
 import { trackCtaClick, trackCheckoutStarted } from "@/lib/analytics";
 import { describeCheckoutError } from "@/lib/checkoutErrors";
 import { AnnualBonusCard } from "@/components/AnnualBonusCard";
@@ -35,7 +35,8 @@ const included = [
   "Numerus — escores e cálculos de beira de leito",
   "Scorius — estratificação de risco",
   "Modo Escuta — ouve o atendimento e devolve a anamnese pronta",
-  "Modo Rotineiro — mapa de leitos e evolução diária com o Carpe Diem",
+  "Modo Rotineiro — mapa de leitos, evolução diária e Round",
+  "Modo Operador — converte documentos e organiza exames",
 ];
 
 export default function Pricing() {
@@ -133,202 +134,74 @@ export default function Pricing() {
   if (!subLoading && hasPlan({ accessStatus, isLifetime, isTrial })) return <Navigate to="/assinatura" replace />;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Seo
-        path="/pricing"
-        title="Plano único — MedStation"
-        description="Um único plano com a plataforma inteira: Documentação, Decisão e Fluxo. Teste 7 dias grátis, sem cartão."
-      />
-      <div className="container mx-auto px-4 py-10 md:py-16 lg:py-20 max-w-5xl">
-        {/* Header */}
-        <div className="text-center mb-10 md:mb-14 space-y-4">
-          <span className="inline-block text-[0.65rem] uppercase tracking-[0.22em] font-mono text-muted-foreground border border-hairline rounded-sm px-2.5 py-1">
-            Plano único
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl lg:text-6xl tracking-tight text-foreground leading-[1.05]">
-            Produza mais. <span className="italic text-primary">Digite menos.</span>
-          </h1>
-          <p className="text-sm md:text-base text-muted-foreground max-w-2xl mx-auto">
-            Uma assinatura, a plataforma inteira: Documentação, Decisão e Fluxo, sem módulos
-            separados.
-          </p>
-
-          <div className="inline-flex p-1 border border-hairline rounded-md bg-muted/40 mt-4">
-            <button
-              type="button"
-              onClick={() => setBillingPeriod("monthly")}
-              className={`px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-[0.14em] transition-colors ${
-                billingPeriod === "monthly" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Mensal
-            </button>
-            <button
-              type="button"
-              onClick={() => setBillingPeriod("yearly")}
-              className={`relative px-4 py-2 rounded-sm text-xs font-mono uppercase tracking-[0.14em] transition-colors ${
-                billingPeriod === "yearly" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              Anual
-              <span className="ml-1.5 text-[0.6rem] text-primary/90 font-semibold">2 meses grátis</span>
-            </button>
-          </div>
-        </div>
-
-        {trialEnd && (
-          <Card className="mb-8 p-4 md:p-5 border border-primary/40 bg-primary/5 flex items-center gap-3">
-            <Sparkles className="w-5 h-5 text-primary flex-shrink-0" />
-            <p className="text-xs md:text-sm text-muted-foreground">
-              Seu teste gratuito está ativo até <strong className="text-foreground">{trialEnd}</strong>.
-              Assine para continuar com tudo liberado depois dessa data.
-            </p>
-          </Card>
-        )}
-
-        <div className="mb-10 md:mb-14">
-          <TimeSavingsComparison />
-        </div>
-
-        {/* Plano único */}
-        <Card className="p-6 md:p-8 border border-primary/50 bg-card/85 backdrop-blur-sm relative overflow-hidden">
-          <div className="absolute -top-24 -right-16 h-56 w-56 rounded-full bg-primary/10 blur-3xl pointer-events-none" />
-          <div className="relative grid md:grid-cols-[0.9fr_1.1fr] gap-8 md:gap-10 items-start">
+    <div className="glass-scope boarding relative min-h-dvh overflow-x-clip">
+      <Seo path="/pricing" title="Planos da MedStation" description={`Boarding por ${brl(DISPLAY_PRICING.bundle.monthly.now)} por mês: assistentes, modos de trabalho, Studio e 10 horas de voz. Teste 7 dias grátis, sem cartão.`} />
+      <GlassBackdrop />
+      <div className="relative z-10">
+        <header className="boarding-in flex h-20 items-center justify-between gap-3">
+          <Link to="/" aria-label="MedStation, página inicial" className="flex min-h-11 items-center gap-2.5"><LogoMark className="h-9 w-9" /><Wordmark className="h-[1.35rem]" /></Link>
+          <Link to={isTrial ? "/dashboard" : "/auth"} className="glass flex h-11 items-center rounded-full px-5 font-semibold">{isTrial ? "Voltar ao app" : "Entrar"}</Link>
+        </header>
+        <main>
+          <section className="boarding-in grid items-start gap-8 pb-8 pt-4 md:pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-0">
             <div>
-              <Badge variant="secondary" className="mb-3">MedStation Completo</Badge>
-              <div className="flex items-baseline gap-2">
-                <span className="font-display text-4xl md:text-5xl tracking-tight text-foreground">
-                  {brl(price.now)}
-                </span>
-                <span className="text-base text-muted-foreground">{isYearly ? "/ano" : "/mês"}</span>
+              <h1 className="text-[2.65rem] leading-[1.02] sm:text-6xl xl:text-7xl">Escolha e embarque</h1>
+              <p className="glass-muted mt-5 max-w-[34rem] text-lg leading-relaxed md:text-xl">O Boarding libera a MedStation para o seu dia: documentação, decisão e rotina em uma assinatura.</p>
+              {trialEnd && <p className="glass mt-6 max-w-[34rem] rounded-[1.5rem] px-5 py-4 leading-relaxed">Seu teste vai até <strong className="font-semibold">{trialEnd}</strong>. Assine para continuar com tudo liberado depois dessa data.</p>}
+            </div>
+
+            <div className="pass pass-v lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              <div className="pass-body">
+                <p className="text-3xl font-bold tracking-tight">Boarding</p>
+                <div role="group" aria-label="Forma de pagamento" className="glass-in mt-4 grid grid-cols-2 gap-1 rounded-full p-1">
+                  {(["monthly", "yearly"] as const).map((c) => (
+                    <button key={c} type="button" aria-pressed={billingPeriod === c} onClick={() => setBillingPeriod(c)} className={`h-11 rounded-full font-semibold ${billingPeriod === c ? "glass-cta" : ""}`}>{c === "monthly" ? "Mensal" : "Anual"}</button>
+                  ))}
+                </div>
+                <p className="mt-6"><span className="text-5xl font-bold tracking-tight">{brl(price.now)}</span> <span className="glass-muted text-lg">{isYearly ? "por ano" : "por mês"}</span></p>
+                <p className="glass-muted mt-2 leading-relaxed">{isYearly ? `${brl(price.now / 12)} por mês, com 2 meses grátis. Pagamento único no cartão de crédito.` : "Renova todo mês. Cancele quando quiser."}</p>
+                {isYearly ? <AnnualBonusCard className="mt-4" /> : <p className="mt-4 leading-relaxed">No anual você também leva o {ANNUAL_BONUS.name}, vendido por {ANNUAL_BONUS.valueLabel}.</p>}
               </div>
-              <p className="text-[11px] md:text-xs text-muted-foreground mt-2">
-                {isYearly
-                  ? `Equivale a ${brl(price.now / 12)} por mês.`
-                  : `Menos de ${brl(price.now / 30)} por dia.`}
-              </p>
-              {isYearly && (
-                <p className="text-[11px] md:text-xs text-primary mt-1">
-                  Pagamento único no cartão de crédito.
-                </p>
-              )}
-
-              {isYearly ? (
-                <AnnualBonusCard className="mt-4" />
-              ) : (
-                <p className="mt-4 text-[11px] md:text-xs text-primary">
-                  No plano anual você ainda leva o {ANNUAL_BONUS.name} ({ANNUAL_BONUS.valueLabel}) de bônus.
-                </p>
-              )}
-
-
-              <div className="mt-4 rounded-md border border-primary/25 bg-primary/5 p-3 text-[11px] md:text-xs leading-relaxed">
-                <strong className="text-primary">Preço vigente:</strong> este é o valor atual do plano único MedStation.
-                Eventuais reajustes futuros serão definidos conforme a evolução do produto e comunicados antes de qualquer mudança na cobrança.
-              </div>
-
-              <Button
-                size="lg"
-                className="w-full h-12 mt-5"
-                onClick={() => startCheckout(plan)}
-                disabled={loading || (subscribed && !isTrial && !subLoading)}
-              >
-                {subscribed && !isTrial ? (
-                  "Plano ativo"
-                ) : loading ? (
-                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processando...</>
-                ) : (
-                  <>Assinar agora <ArrowRight className="ml-2 h-4 w-4" /></>
-                )}
-              </Button>
-
-
-
-              <div className="mt-4">
+              <div className="pass-stub">
+                <button type="button" onClick={() => startCheckout(plan)} disabled={loading || (subscribed && !isTrial && !subLoading)} className="glass-cta flex h-14 w-full items-center justify-center gap-2 rounded-full text-lg font-semibold disabled:opacity-60">
+                  {subscribed && !isTrial ? "Plano ativo" : loading ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Abrindo o pagamento</> : <>Assinar agora <ArrowRight className="h-5 w-5" aria-hidden="true" /></>}
+                </button>
+                <p className="flex items-center justify-center gap-2 font-medium"><ShieldCheck className="h-5 w-5" aria-hidden="true" /> 7 dias para pedir o dinheiro de volta</p>
                 {!showCoupon ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowCoupon(true)}
-                    className="text-xs text-primary hover:underline font-mono uppercase tracking-[0.14em]"
-                  >
-                    Tem um cupom?
-                  </button>
+                  <button type="button" onClick={() => setShowCoupon(true)} className="mx-auto min-h-11 font-medium underline underline-offset-4">Tem um cupom?</button>
                 ) : (
-                  <div className="space-y-2">
-                    <div className="flex gap-2">
-                      <Input
-                        type="text"
-                        placeholder="Cupom"
-                        value={couponCode}
-                        onChange={(e) => { setCouponCode(e.target.value); setCouponApplied(false); }}
-                        className="h-10 text-sm w-36"
-                        disabled={couponApplied}
-                      />
-                      <Button size="sm" onClick={handleApplyCoupon} disabled={!couponCode.trim() || couponApplied} className="h-10">
-                        Aplicar
-                      </Button>
-                    </div>
-                    {couponApplied && (
-                      <div className="flex items-center gap-1.5 text-xs text-primary">
-                        <Check className="w-3.5 h-3.5" /> Aplicado
-                      </div>
-                    )}
+                  <div className="glass-work flex gap-2">
+                    <Input type="text" placeholder="Cupom" aria-label="Código do cupom" value={couponCode} onChange={(e) => { setCouponCode(e.target.value); setCouponApplied(false); }} className="h-12 rounded-full px-5 text-base" disabled={couponApplied} />
+                    <button type="button" onClick={handleApplyCoupon} disabled={!couponCode.trim() || couponApplied} className="glass-in h-12 shrink-0 rounded-full px-5 font-semibold disabled:opacity-60">{couponApplied ? "Aplicado" : "Aplicar"}</button>
                   </div>
                 )}
               </div>
             </div>
+              <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:col-start-1 lg:row-start-2 lg:mt-8">
+                {included.map((item) => {
+                  const [name, text] = item.split(" — ");
+                  return <li key={item} className="flex items-start gap-2.5 leading-snug"><Check className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden="true" /><span><strong className="font-semibold">{name}</strong><span className="glass-muted block">{text}</span></span></li>;
+                })}
+              </ul>
+          </section>
 
-            <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-2 text-xs md:text-sm">
-              {included.map((item) => (
-                <li key={item} className="flex items-start gap-2 text-muted-foreground">
-                  <Check className="w-3.5 h-3.5 text-primary flex-shrink-0 mt-0.5" />
-                  <span className="text-foreground">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Card>
+          <PlanLine busy={loading} onBoard={() => { setBillingPeriod("monthly"); void startCheckout("pro_completo"); }} />
 
-        <p className="mt-6 text-center text-xs text-muted-foreground">
-          Ainda não tem conta?{" "}
-          <button type="button" onClick={() => navigate("/auth")} className="text-primary hover:underline">
-            Cadastre-se
-          </button>{" "}
-          e use a plataforma inteira por 7 dias, sem cartão de crédito.
-        </p>
-
-        {/* Garantia */}
-        <div className="mt-8 flex items-start gap-3 p-4 md:p-5 border border-hairline rounded-md bg-muted/30 max-w-3xl mx-auto">
-          <ShieldCheck className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-          <div>
-            <h4 className="font-display text-sm tracking-tight text-foreground">Garantia de 7 dias</h4>
-            <p className="text-[11px] md:text-xs text-muted-foreground mt-0.5 leading-relaxed">
-              Assinou e não gostou? Devolvemos 100% do valor. Sem perguntas.
-            </p>
-          </div>
-        </div>
-
-        {/* Trust */}
-        <div className="mt-12 md:mt-16 grid grid-cols-3 gap-3 md:gap-6 text-center max-w-3xl mx-auto">
-          {[
-            { value: "Web", label: "Sem instalar" },
-            { value: "0", label: "Fidelidade" },
-            { value: "7 dias", label: "Garantia" },
-          ].map((item) => (
-            <div key={item.label} className="border border-hairline rounded-md py-4 px-2 bg-card/40">
-              <div className="font-display text-xl md:text-2xl tracking-tight text-foreground">{item.value}</div>
-              <div className="text-[10px] md:text-xs uppercase tracking-[0.18em] font-mono text-muted-foreground mt-1">{item.label}</div>
-            </div>
-          ))}
-        </div>
+          {!isTrial && (
+            <section className="boarding-in pb-16 text-center md:pb-24">
+              <h2 className="text-3xl md:text-4xl">Prefere conhecer antes?</h2>
+              <p className="glass-muted mt-3 text-lg">São 7 dias com assistentes, modos e Studio, sem cartão.</p>
+              <button type="button" onClick={() => navigate("/auth?aba=teste")} className="glass mt-6 h-12 rounded-full px-7 font-semibold">Testar 7 dias grátis</button>
+            </section>
+          )}
+        </main>
+        <SiteFooter className="text-sm" />
       </div>
-
-      <SiteFooter className="mt-12 md:mt-16" />
 
       <GuestEmailDialog
         open={dialogOpen}
         onOpenChange={(o) => { setDialogOpen(o); if (!o) setPendingPlan(null); }}
-        planLabel="MedStation Completo"
+        planLabel="MedStation Boarding"
         priceLabel={`${brl(price.now)}${isYearly ? "/ano · pagamento único no cartão" : "/mês"}`}
         loading={loadingPlan !== null}
         onConfirm={(email) => { if (pendingPlan) runGuestCheckout(pendingPlan, email); }}
