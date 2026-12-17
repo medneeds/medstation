@@ -2711,6 +2711,14 @@ export type Database = {
       }
       ward_round_items: {
         Row: {
+          goal: string
+          alerts: NonNullable<Json>
+          tasks: NonNullable<Json>
+          safety: NonNullable<Json>
+          evidence: NonNullable<Json>
+          resolved: NonNullable<Json>
+          unit_label: string | null
+          approved_at: string | null
           admission_id: string | null
           applied_to_round_at: string | null
           bed_label: string | null
@@ -2726,6 +2734,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          goal?: string
+          alerts?: NonNullable<Json>
+          tasks?: NonNullable<Json>
+          safety?: NonNullable<Json>
+          evidence?: NonNullable<Json>
+          resolved?: NonNullable<Json>
+          unit_label?: string | null
+          approved_at?: string | null
           admission_id?: string | null
           applied_to_round_at?: string | null
           bed_label?: string | null
@@ -2740,6 +2756,14 @@ export type Database = {
           user_id: string
         }
         Update: {
+          goal?: string
+          alerts?: NonNullable<Json>
+          tasks?: NonNullable<Json>
+          safety?: NonNullable<Json>
+          evidence?: NonNullable<Json>
+          resolved?: NonNullable<Json>
+          unit_label?: string | null
+          approved_at?: string | null
           admission_id?: string | null
           applied_to_round_at?: string | null
           bed_label?: string | null
@@ -2772,6 +2796,14 @@ export type Database = {
       }
       ward_round_sessions: {
         Row: {
+          unit_ids: string[]
+          plan: NonNullable<Json>
+          team: NonNullable<Json>
+          marks: NonNullable<Json>
+          speakers: NonNullable<Json>
+          source: string
+          audio_expires_at: string | null
+          audio_purged_at: string | null
           audio_paths: string[]
           consent_confirmed_at: string
           created_at: string
@@ -2791,6 +2823,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          unit_ids?: string[]
+          plan?: NonNullable<Json>
+          team?: NonNullable<Json>
+          marks?: NonNullable<Json>
+          speakers?: NonNullable<Json>
+          source?: string
+          audio_expires_at?: string | null
+          audio_purged_at?: string | null
           audio_paths?: string[]
           consent_confirmed_at?: string
           created_at?: string
@@ -2809,6 +2849,14 @@ export type Database = {
           user_id: string
         }
         Update: {
+          unit_ids?: string[]
+          plan?: NonNullable<Json>
+          team?: NonNullable<Json>
+          marks?: NonNullable<Json>
+          speakers?: NonNullable<Json>
+          source?: string
+          audio_expires_at?: string | null
+          audio_purged_at?: string | null
           audio_paths?: string[]
           consent_confirmed_at?: string
           created_at?: string

@@ -42,6 +42,8 @@ const SOURCES: Source[] = [
     map: (r) => ({ key: `leito:${r.id}`, kind: "leito", source: r.status === "active" ? "Leito" : "Alta", title: str(r.patient_name), body: `${str(r.main_diagnosis)} ${str(r.notes)} ${str(r.discharge_summary)}`, at: str(r.updated_at), to: r.status === "active" ? "/rotina" : "/rotina/arquivo" }) },
   { kind: "leito", table: "ward_rounds", select: "id,content,updated_at,ward_admissions(patient_name)", fields: ["content"], date: "updated_at",
     map: (r) => ({ key: `evolucao:${r.id}`, kind: "leito", source: "Evolução", title: str(one(r.ward_admissions).patient_name) || "Evolução do dia", body: str(r.content), at: str(r.updated_at), to: "/rotina" }) },
+  { kind: "leito", table: "ward_round_items", select: "id,session_id,bed_label,patient_label,content,updated_at", fields: ["patient_label", "content"], date: "updated_at",
+    map: (r) => ({ key: `round:${r.id}`, kind: "leito", source: r.bed_label ? `Round, leito ${str(r.bed_label)}` : "Round", title: str(r.patient_label) || "Round", body: str(r.content), at: str(r.updated_at), to: `/rotina/round/${str(r.session_id)}` }) },
   // Dentro das conversas: acha o resultado pelo que está escrito nele.
   { kind: "conversa", table: "messages", select: "id,content,created_at,conversations!inner(id,user_id,agent_type,name)", fields: ["content"], date: "created_at", owner: "conversations.user_id",
     map: (r) => { const c = one(r.conversations); return talk(c.id, c.agent_type, c.name, r.content, r.created_at); } },

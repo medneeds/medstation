@@ -50,7 +50,7 @@ const NOT_IN_COPILOT = new Set([
   // Beta junto com o Studio (que também fica fora do Copiloto por enquanto).
   "/prompteca",
   // Telas de entrada: só reúnem links para o que já está no catálogo.
-  "/assistentes", "/modos", "/registros",
+  "/assistentes", "/modos", "/acervo", "/registros",
 ]);
 
 const SCHEDULE = { black: BLACK_OFFER, fullPriceStartsAt: FULL_PRICE_STARTS_AT, table: PRICE_TABLE };
@@ -80,13 +80,13 @@ describe("catálogo do Copiloto em dia com o app", () => {
   });
 
   it("todo item do menu lateral e do menu do usuário está no catálogo", () => {
-    const sidebar = read("../../components/AppSidebar.tsx");
+    const sidebar = read("../../components/shell/SideMenus.tsx");
     const userMenu = read("../../components/HeaderUserMenu.tsx");
     const urls = [
       ...[...sidebar.matchAll(/url:\s*"([^"]+)"/g)].map((m) => m[1]),
       ...[...sidebar.matchAll(/to="(\/[^"]*)"/g)].map((m) => m[1]),
       ...[...userMenu.matchAll(/navigate\("(\/[^"]*)"\)/g)].map((m) => m[1]),
-    ].filter((u) => u !== "/auth" && u !== "/registros" && !u.startsWith("/admin"));
+    ].filter((u) => u !== "/auth" && !NOT_IN_COPILOT.has(u) && !/\/nov[ao]$|\?/.test(u) && !u.startsWith("/admin"));
     expect(urls.length).toBeGreaterThan(10);
     expect([...new Set(urls)].filter((u) => !catalogRoutes.has(u))).toEqual([]);
   });

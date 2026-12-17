@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { PremiumConsultorioGuard } from "@/components/PremiumConsultorioGuard";
 import { Button } from "@/components/ui/button";
@@ -9,10 +9,9 @@ import { AdmitPatientDialog } from "@/components/rotina/AdmitPatientDialog";
 import { EditPatientDialog } from "@/components/rotina/EditPatientDialog";
 import { RoundSheet } from "@/components/rotina/RoundSheet";
 import { QuickRoundDialog } from "@/components/rotina/QuickRoundDialog";
-import { RoundRecorderSheet } from "@/components/rotina/RoundRecorderSheet";
 import { daysOfStay, useWard, type WardAdmission, type WardBed } from "@/hooks/useWard";
 import { BedDouble, Settings2, Sun, Plus, CheckCircle2, CircleDashed, Clock, Archive, Loader2, Sparkles, Mic, Users } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 function RotinaInner() {
@@ -22,8 +21,12 @@ function RotinaInner() {
   const [admitBed, setAdmitBed] = useState<WardBed | null>(null);
   const [openAdmissionId, setOpenAdmissionId] = useState<string | null>(null);
   const [editAdmission, setEditAdmission] = useState<WardAdmission | null>(null);
-  const [roundUnitId, setRoundUnitId] = useState<string | null>(null);
 
+
+  // Leito escolhido no menu lateral: /rotina?leito=<internação>
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("leito");
+  useEffect(() => { if (wanted) { setOpenAdmissionId(wanted); setParams({}, { replace: true }); } }, [wanted, setParams]);
 
   const occupiedBedIds = useMemo(
     () => new Set(ward.admissions.map((a) => a.bed_id).filter(Boolean) as string[]),
@@ -74,6 +77,17 @@ function RotinaInner() {
           </Button>
         </div>
       </header>
+
+      {occupied > 0 && (
+        <Link to="/rotina/round" className="glass glass-lift flex items-center gap-4 rounded-[1.75rem] p-4 md:gap-6 md:p-6">
+          <span className="glass-orb h-14 w-14 rounded-[1.1rem] md:h-16 md:w-16"><Users className="h-7 w-7" strokeWidth={1.8} aria-hidden="true" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-2xl font-bold leading-tight tracking-tight md:text-3xl">Round multidisciplinar</span>
+            <span className="glass-muted mt-1 block text-pretty leading-snug md:text-lg">Grave a discussão. Cada leito sai com meta, condutas e pendências.</span>
+          </span>
+          <span className="glass-cta hidden h-12 shrink-0 items-center gap-2 rounded-full px-6 font-semibold sm:flex"><Mic className="h-[18px] w-[18px]" aria-hidden="true" /> Começar</span>
+        </Link>
+      )}
 
       {/* Celular: os 4 números numa faixa fina; computador: 4 cards */}
       <div className="grid grid-cols-4 gap-1.5 md:gap-3">
@@ -126,8 +140,8 @@ function RotinaInner() {
                     <span className="font-mono text-2xs text-muted-foreground">
                       {unitBeds.filter((b) => occupiedBedIds.has(b.id)).length}/{unitBeds.length} ocupados
                     </span>
-                    <Button size="sm" variant="outline" className="h-8 px-2.5" onClick={() => setRoundUnitId(unit.id)}>
-                      <Mic className="h-3.5 w-3.5 mr-1.5" /> Gravar round
+                    <Button size="sm" variant="outline" asChild className="h-10 rounded-full px-3.5">
+                      <Link to={`/rotina/round?setor=${unit.id}`}><Mic className="h-3.5 w-3.5 mr-1.5" /> Round</Link>
                     </Button>
                   </div>
                 </div>
@@ -235,17 +249,6 @@ function RotinaInner() {
       />
 
       <QuickRoundDialog open={quickOpen} onOpenChange={setQuickOpen} />
-
-      <RoundRecorderSheet
-        open={!!roundUnitId}
-        onOpenChange={(v) => !v && setRoundUnitId(null)}
-        unit={ward.units.find((u) => u.id === roundUnitId) || null}
-        patients={ward.beds
-          .filter((b) => b.unit_id === roundUnitId && admissionByBed[b.id])
-          .map((b) => ({ admissionId: admissionByBed[b.id].id, bed: b.label, name: admissionByBed[b.id].patient_name }))}
-        onOpenPatient={(id) => { setRoundUnitId(null); setOpenAdmissionId(id); }}
-        onSaved={ward.reload}
-      />
 
       <EditPatientDialog
         admission={editAdmission}

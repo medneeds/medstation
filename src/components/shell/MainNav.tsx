@@ -14,11 +14,11 @@ export function TopNav({ compact = false, glass = false, tight = false }: { comp
         const on = a.id === active;
         return (
           <Link key={a.id} to={a.url} aria-current={on ? "page" : undefined}
-            aria-label={a.label} title={compact || open || tight ? a.label : undefined}
+            aria-label={a.label} title={a.label}
             className={cn("flex items-center gap-2 rounded-full text-sm font-semibold transition-colors", compact ? "h-9 w-9 justify-center" : "h-10 px-3.5 xl:px-4",
               on ? "glass-cta" : glass ? "hover:bg-[color:var(--glass-fill-in)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
             <a.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-            {!compact && <span className={cn(open ? "max-[1439px]:hidden" : tight && "max-xl:hidden")}>{a.label}</span>}
+            {!compact && <span className={cn(open || tight ? "max-[1439px]:hidden" : "max-xl:hidden")}>{a.label}</span>}
           </Link>
         );
       })}
@@ -32,12 +32,12 @@ export function BottomNav() {
   return (
     <nav aria-label="Áreas da MedStation"
       className="glass-scope fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
-      <div className="glass mx-auto grid max-w-md grid-cols-[1fr_1.3fr_1fr_1.25fr_1fr] rounded-[2rem] p-1 [background:var(--glass-fill-solid)]">
+      <div className="glass mx-auto grid max-w-md grid-cols-[0.85fr_1.3fr_0.9fr_0.95fr_1.25fr_0.9fr] rounded-[2rem] p-1 [background:var(--glass-fill-solid)]">
         {NAV_AREAS.map((a) => {
           const on = a.id === active;
           return (
             <Link key={a.id} to={a.url} aria-current={on ? "page" : undefined}
-              className={cn("flex h-[3.4rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[1.7rem] text-[0.7rem] font-semibold tracking-tight", on && "glass-cta")}>
+              className={cn("flex h-[3.4rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[1.7rem] text-[0.66rem] font-semibold tracking-tight", on && "glass-cta")}>
               <a.icon className="h-[21px] w-[21px]" strokeWidth={1.9} aria-hidden="true" />
               {a.label}
             </Link>
