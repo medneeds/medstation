@@ -85,8 +85,8 @@ export function reachedRoundLimit(totalSeconds: number): boolean {
 }
 
 /** Segundos restantes para mostrar a contagem regressiva, ou null antes dos últimos 10 min. */
-export function countdownSeconds(totalSeconds: number): number | null {
-  const left = ROUND_MAX_SECONDS - totalSeconds;
+export function countdownSeconds(totalSeconds: number, max = ROUND_MAX_SECONDS): number | null {
+  const left = max - totalSeconds;
   return left <= ROUND_COUNTDOWN_SECONDS ? Math.max(0, left) : null;
 }
 

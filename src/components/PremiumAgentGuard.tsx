@@ -95,7 +95,7 @@ export function PremiumAgentGuard({ children, agentName }: PremiumAgentGuardProp
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-0.5">✓</span>
-                  <span>Acesso completo à MedStation — <strong className="text-foreground">sem restrições de uso</strong>, sem limite e sem espera entre mensagens</span>
+                  <span><strong className="text-foreground">Assistentes sem limite de mensagens</strong> e sem espera entre elas</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-0.5">✓</span>
