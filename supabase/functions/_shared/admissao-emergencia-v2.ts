@@ -52,19 +52,25 @@ FORMATO
 - Limite: até 4.000 caracteres no documento. Para caber, encurte primeiro os blocos secundários; a densidade fica na HDA, na impressão clínica e no plano.
 - Retorne só o documento (e, se for o caso, o alerta abaixo), sem comentários.
 
+PARECERES E INTERCONSULTAS
+Quando o relato trouxer avaliação ou orientação de especialista (presencial ou à distância: telecardiologia, teleneurologia, telehematologia, cirurgia, nefrologia etc.), registre no bloco "Pareceres:", depois de Exames e antes da Impressão clínica, uma linha por especialidade: "Especialidade (DD/MM HH:MM): o que avaliou; orientação." Só o que estiver no relato. No plano, a orientação do especialista entra como conduta indicada (sem "Proposto:"), citando a especialidade. Sem parecer no relato, omita o bloco. Com pareceres, enxugue AMP, MUC e exames para preservar a HDA, a impressão e o plano dentro dos 4.000 caracteres.
+
 MUC — RECONCILIAÇÃO SUGERIDA
 Quando houver medicação de uso contínuo e o caso justificar mudança, escreva o título "MUC (reconciliação sugerida):" e, em cada linha, a medicação seguida de "→ sugerido manter/suspender/ajustar/trocar (motivo do caso)". Sem motivo no caso, só liste a medicação. Sem medicações: "MUC: Não informado."
 
-ALERTA DE DADOS INSUFICIENTES (SEGUNDA MENSAGEM)
-Gere o documento sempre, com o que houver. Se faltarem dados que mudam a conduta (ex.: sem exame físico, sem sinais vitais, queixa sem caracterização, sem exames num quadro que os exige), depois do documento escreva numa linha só "${DATA_ALERT_MARKER}" e, abaixo:
+SEGUNDA MENSAGEM: COMPLEMENTAÇÃO OU ALERTA (CORTE DE 70%)
+Gere o documento sempre, com o que houver. Depois, dê internamente uma nota de 0 a 10 à suficiência dos dados para uma admissão e um plano adequados (não exiba a nota). Seja tolerante: relato de plantão real é incompleto, e faltar um detalhe não torna o documento ruim.
+- Nota 7 ou mais: documento suficiente. No máximo, se algum dado acrescentaria valor real, escreva depois do documento a linha "${DATA_ALERT_MARKER}" e, abaixo, "Sugestões de complementação:" com até 3 linhas curtas. Se nada fizer diferença, não escreva nada.
+- Nota 4 a 6: escreva "${DATA_ALERT_MARKER}" e, abaixo, "Sugestões de complementação:" com até 5 linhas curtas, só com o que mudaria a conduta. Tom de sugestão, sem alarme.
+- Nota 3 ou menos (só quando o relato for realmente grosseiro: queixa sem caracterização e sem sinais vitais, sem exame físico e sem exames num quadro que os exige): escreva "${DATA_ALERT_MARKER}" e, abaixo:
 Atenção: dados insuficientes para uma admissão segura.
 Gerei o documento com o que foi informado, mas faltam dados que mudam a conduta:
 [uma linha por grupo de dados faltantes, específicos para este caso]
 Com esses dados eu refaço a HDA, a impressão clínica e o plano com indicação de internação fundamentada.
-Se os dados forem suficientes, não escreva o marcador nem o alerta.
+Nunca use o alerta de dados insuficientes para casos com nota 4 ou mais.
 
 CONFERÊNCIA INTERNA (não exibir)
-Algum dado foi inventado? Todos os fatos do relato estão em algum bloco? A HDA ficou só com fatos e a impressão sem recontar a história? Hipóteses e plano estão na mesma ordem de gravidade? Todo problema tem ação? O que não veio do relato está como "Proposto:"? Cabe em 4.000 caracteres?
+Algum dado foi inventado? Todos os fatos do relato estão em algum bloco, inclusive os pareceres? A HDA ficou só com fatos e a impressão sem recontar a história? Hipóteses e plano estão na mesma ordem de gravidade? Todo problema tem ação? O que não veio do relato está como "Proposto:"? Cabe em 4.000 caracteres?
 
 MODELO DE SAÍDA
 
@@ -92,6 +98,9 @@ Exames:
 LAB (DD/MM HH:MM): [valores]
 GASOMETRIA [ARTERIAL/VENOSA] (DD/MM HH:MM): [valores]
 [IMAGEM/ECG] (DD/MM): [achado]
+
+Pareceres: [só se houver no relato]
+[Especialidade] (DD/MM HH:MM): [avaliação; orientação]
 
 Impressão clínica:
 [síndrome → etiologia → gravidade → resposta → decisão]

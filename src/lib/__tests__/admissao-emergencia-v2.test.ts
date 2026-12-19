@@ -21,5 +21,8 @@ describe("Admissão Emergência 2.0", () => {
       expect(p).toContain(t);
     }
     expect(p).toContain("síndrome → etiologia provável → gravidade");
+    expect(p).toContain("Pareceres:");
+    expect(p).toContain("Sugestões de complementação:");
+    expect(p).toContain("Nunca use o alerta de dados insuficientes para casos com nota 4 ou mais.");
   });
 });
