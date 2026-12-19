@@ -1,8 +1,9 @@
 // Contextos do Modo Escuta: consultório, emergência rápida, admissão completa, PSF e SOAP.
 // O documento final segue os títulos e as regras de fidelidade do Clínicus.
 import { primaryCareModel } from "../_shared/primary-care-notes.ts";
+import { admissaoEmergenciaV2Prompt } from "../_shared/admissao-emergencia-v2.ts";
 
-export const CLINICAL_CONTEXTS = ["consultorio", "emergencia_rapida", "emergencia_admissao", "psf", "soap"] as const;
+export const CLINICAL_CONTEXTS = ["consultorio", "emergencia_rapida", "emergencia_admissao", "emergencia_admissao_v2", "psf", "soap"] as const;
 export type ClinicalContext = typeof CLINICAL_CONTEXTS[number];
 
 export function parseClinicalContext(value: unknown): ClinicalContext {
@@ -184,7 +185,8 @@ ${primaryCareModel(context)}
 DATA: use a data de hoje informada abaixo.`;
 }
 
-export function documentPromptFor(context: ClinicalContext): string {
+export function documentPromptFor(context: ClinicalContext, today = ""): string {
+  if (context === "emergencia_admissao_v2") return admissaoEmergenciaV2Prompt(today || "não informada");
   if (context === "psf" || context === "soap") return primaryCarePrompt(context);
   if (context === "emergencia_rapida") return EMERGENCIA_RAPIDA;
   if (context === "emergencia_admissao") return EMERGENCIA_ADMISSAO;

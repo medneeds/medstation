@@ -8,6 +8,7 @@ import { UTI_CONDUTAS_BLOCK, UTI_PARAMETROS_BLOCK, isUtiEvolucaoTemplate, utiAnt
 import { isReceitaRequest, RECEITA_FINAL_RULES } from "./receita.ts";
 import { AI_PRESCRIPTION_NOTICE } from "../_shared/ai-prescription-notice.ts";
 import { selectAgentModel } from "./model-routing.ts";
+import { ADMISSAO_EMERGENCIA_V2_TEMPLATE, admissaoEmergenciaV2Prompt } from "../_shared/admissao-emergencia-v2.ts";
 import { openRouterChat } from "../_shared/openrouter.ts";
 import { buildOperadorPrompt, isOperadorAction, validateOperadorRequest } from "./operador.ts";
 import { buildAfastamentoPrompt, validateCodexusRequest } from "./codexus-afastamento.ts";
@@ -2835,6 +2836,9 @@ DECISÃO FINAL É DO MÉDICO ASSISTENTE — sugestões não substituem julgament
         systemPrompt = consultorioPrompt;
       } else if (aheTemplate === "emergencia_inicial") {
         systemPrompt = emergenciaInicialPrompt;
+      } else if (aheTemplate === ADMISSAO_EMERGENCIA_V2_TEMPLATE) {
+        const today = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        systemPrompt = admissaoEmergenciaV2Prompt(today) + (contextData ? `\n\n${contextData}` : "");
       } else if (aheTemplate === "emergencia_completa" || aheTemplate === "v2") {
         systemPrompt = aheV2EmergenciaPrompt;
       } else if (aheTemplate === "desfecho_alta") {
@@ -2853,7 +2857,7 @@ DECISÃO FINAL É DO MÉDICO ASSISTENTE — sugestões não substituem julgament
       // Bloco comum a TODOS os modelos de anamnese: hipóteses diagnósticas explícitas,
       // sem confundir com diagnósticos ativos nem com antecedentes prévios.
       // PSF e SOAP já trazem a avaliação (problemas x hipóteses) dentro do próprio modelo.
-      if (!isUtiEvolucaoTemplate(aheTemplate) && aheTemplate !== "desfecho_alta" && !isPrimaryCareTemplate(aheTemplate)) systemPrompt += `
+      if (!isUtiEvolucaoTemplate(aheTemplate) && aheTemplate !== "desfecho_alta" && aheTemplate !== ADMISSAO_EMERGENCIA_V2_TEMPLATE && !isPrimaryCareTemplate(aheTemplate)) systemPrompt += `
 
 REGRA OBRIGATÓRIA — HIPÓTESES DIAGNÓSTICAS
 Todo documento deve conter um bloco próprio de HIPÓTESES DIAGNÓSTICAS, posicionado logo após os diagnósticos ativos (ou, quando o modelo não tiver esse campo, após a história/impressão).

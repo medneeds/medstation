@@ -11,6 +11,8 @@ const CONTEXT_HINTS: Record<string, string> = {
     "CONTEXTO: PRONTO-SOCORRO, AVALIAÇÃO RÁPIDA. Separe o que é feito no PS (MEDICAÇÃO NO ATENDIMENTO) da receita de alta. Cursos curtos e sintomáticos com dose máxima diária; inclua sinais de alarme para retorno nas orientações.",
   emergencia_admissao:
     "CONTEXTO: ADMISSÃO NA EMERGÊNCIA. Escreva a proposta como PRESCRIÇÃO HOSPITALAR inicial (dieta, hidratação, medicações com via e intervalo, sintomáticos se necessário), sem receita de alta.",
+  emergencia_admissao_v2:
+    "CONTEXTO: ADMISSÃO NA EMERGÊNCIA. Escreva a proposta como PRESCRIÇÃO HOSPITALAR inicial (dieta, hidratação, medicações com via e intervalo, sintomáticos se necessário), sem receita de alta.",
   psf:
     "CONTEXTO: ATENÇÃO PRIMÁRIA / PSF. Prefira medicamentos da RENAME / Farmácia Básica do SUS, esquemas simples para boa adesão e quantidades para o período até o retorno.",
   soap:

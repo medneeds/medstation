@@ -46,6 +46,8 @@ interface StructuredPaneProps {
   onSendToAssistant?: () => void;
   /** Documento final no padrão do Clínicus (texto pronto para o prontuário). */
   clinicalDocument?: string;
+  /** Admissão Emergência 2.0: alerta de dados pobres (segunda mensagem). */
+  documentAlert?: string;
   onChangeDocument?: (value: string) => void;
   isDocumenting?: boolean;
   documentTitle?: string;
@@ -150,6 +152,7 @@ export function StructuredPane({
   onGenerateSummary,
   onSendToAssistant,
   clinicalDocument = "",
+  documentAlert = "",
   onChangeDocument,
   isDocumenting,
   documentTitle,
@@ -362,6 +365,11 @@ export function StructuredPane({
                 >
                   {clinicalDocument}
                 </pre>
+              )}
+              {hasDocument && documentAlert && (
+                <div role="note" className="mx-3 mb-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-foreground whitespace-pre-line">
+                  {documentAlert}
+                </div>
               )}
             </div>
           )}

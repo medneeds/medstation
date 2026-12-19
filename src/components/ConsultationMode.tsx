@@ -160,6 +160,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
     clinicalContext,
     setClinicalContext,
     clinicalDocument,
+    documentAlert,
     setClinicalDocument,
     isDocumenting,
     prescription,
@@ -900,6 +901,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
               onGenerateSummary={generateSummary}
               onSendToAssistant={() => handleSendToAssistant('/clinicus')}
               clinicalDocument={clinicalDocument}
+              documentAlert={documentAlert}
               onChangeDocument={setClinicalDocument}
               isDocumenting={isDocumenting}
               documentTitle={CLINICAL_CONTEXT_TITLES[clinicalContext]}
@@ -960,6 +962,7 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                     onGenerateSummary={generateSummary}
                     onSendToAssistant={() => handleSendToAssistant('/clinicus')}
                     clinicalDocument={clinicalDocument}
+                    documentAlert={documentAlert}
                     onChangeDocument={setClinicalDocument}
                     isDocumenting={isDocumenting}
                     documentTitle={CLINICAL_CONTEXT_TITLES[clinicalContext]}

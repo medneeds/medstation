@@ -24,12 +24,12 @@ export type SpeakerType = 'doctor' | 'patient' | 'companion';
 /** backup = sem texto ao vivo; a consulta segue gravada e o texto vem ao encerrar. */
 export type ListeningHealth = 'idle' | 'live' | 'reconnecting' | 'down' | 'backup';
 
-export type ClinicalContext = 'consultorio' | 'emergencia_rapida' | 'emergencia_admissao' | 'psf' | 'soap';
+export type ClinicalContext = 'consultorio' | 'emergencia_rapida' | 'emergencia_admissao' | 'emergencia_admissao_v2' | 'psf' | 'soap';
 const CONTEXT_KEY = 'consultorio-clinical-context';
 function readContext(): ClinicalContext {
   try {
     const v = localStorage.getItem(CONTEXT_KEY);
-    if (v === 'emergencia_rapida' || v === 'emergencia_admissao' || v === 'psf' || v === 'soap') return v;
+    if (v === 'emergencia_rapida' || v === 'emergencia_admissao' || v === 'emergencia_admissao_v2' || v === 'psf' || v === 'soap') return v;
   } catch { /* ignore */ }
   return 'consultorio';
 }
@@ -221,6 +221,8 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     try { localStorage.setItem(CONTEXT_KEY, c); } catch { /* ignore */ }
   }, []);
   const [clinicalDocument, setClinicalDocument] = useState('');
+  // Admissão Emergência 2.0: alerta de dados pobres, mostrado abaixo do documento (não entra no texto copiado)
+  const [documentAlert, setDocumentAlert] = useState('');
   const [isDocumenting, setIsDocumenting] = useState(false);
   const [prescription, setPrescription] = useState('');
   const [isPrescribing, setIsPrescribing] = useState(false);
@@ -994,6 +996,7 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
       const text = (data?.document || '').trim();
       if (!text) throw new Error('Documento vazio');
       setClinicalDocument(text);
+      setDocumentAlert((data?.alert || '').trim());
     } catch (err) {
       console.error('Error generating document:', err);
       if (!opts?.silent) toast.error('Não foi possível montar o documento agora. Os campos abaixo seguem disponíveis.');
@@ -1187,6 +1190,7 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     setChangedFields(new Set());
     setSmartSummary('');
     setClinicalDocument('');
+    setDocumentAlert('');
     setPrescription('');
     setReviewedTranscript('');
     setLastStructuredAt(null);
@@ -1293,6 +1297,7 @@ export function useConsultation({ caseId: _caseId }: UseConsultationOptions = {}
     setClinicalContext,
     clinicalDocument,
     setClinicalDocument,
+    documentAlert,
     isDocumenting,
     generateDocument,
     prescription,

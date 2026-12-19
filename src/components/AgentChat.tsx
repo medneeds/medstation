@@ -1,3 +1,4 @@
+import { splitDataAlert } from "@/lib/admissaoEmergenciaV2";
 import { cn } from "@/lib/utils";
 import { getAgentGreeting, getAgentSuggestions } from "@/lib/agentIntro";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
@@ -324,6 +325,7 @@ const CLINICUS_CONTEXTS = [
   { value: "enfermaria", label: "Enfermaria / Clínica Médica" },
   { value: "emergencia_inicial", label: "Emergência · Avaliação Inicial" },
   { value: "emergencia_completa", label: "Emergência · Admissão Completa" },
+  { value: "emergencia_admissao_v2", label: "Admissão Emergência 2.0" },
   { value: "uti_admissao", label: "UTI · Admissão (Paciente Crítico)" },
   { value: "uti_evolucao", label: "UTI · Evolução / Plantão" },
   { value: "uti_evolucao_v2", label: "UTI · Evolução (Modelo Institucional)" },
@@ -559,7 +561,7 @@ export function AgentChat({
   }, [initialOperadorAction]);
   // No Modo Operador, as linhas de indicação viram botões e ficam fora do texto copiado.
   const visibleContent = (content: string) =>
-    agentType === "operador" ? splitOperadorReferrals(content).body : content;
+    agentType === "operador" ? splitOperadorReferrals(content).body : splitDataAlert(content).document;
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -2361,6 +2363,11 @@ export function AgentChat({
                         size={focusMode ? "focus" : "chat"}
                         trailing={isStreaming ? <StreamCursor /> : undefined}
                       />
+                      {!isStreaming && splitDataAlert(msg.content).alert && (
+                        <div role="note" className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-foreground whitespace-pre-line">
+                          {splitDataAlert(msg.content).alert}
+                        </div>
+                      )}
                       {agentType === "operador" && !isStreaming && (
                         <OperadorReferrals referrals={splitOperadorReferrals(msg.content).referrals} />
                       )}

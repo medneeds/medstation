@@ -4,6 +4,7 @@ import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-c
 import { cleanPrescription, prescriptionPromptFor } from "./prescription.ts";
 import { acceptLabeledTranscript, SPEAKERS_PROMPT } from "./speakers.ts";
 import { cleanDocument, documentPromptFor, liveContextHint, parseClinicalContext, readResponsesText } from "./clinical-context.ts";
+import { splitDataAlert } from "../_shared/admissao-emergencia-v2.ts";
 import { CLINICAL_MODEL, openRouterChat } from '../_shared/openrouter.ts';
 import { openRouterFetch } from "../_shared/openrouter.ts";
 
@@ -47,7 +48,7 @@ serve(async (req) => {
 
     if (mode === 'document') {
       const today = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-      const system = documentPromptFor(clinicalContext)
+      const system = documentPromptFor(clinicalContext, today)
         + `\n\nDATA DE HOJE (Brasília): ${today}.`
         + (isAutoSpecialty ? '' : `\n\nESPECIALIDADE DO ATENDIMENTO: ${specialtyRaw}.`);
       const started = Date.now();
@@ -71,8 +72,10 @@ serve(async (req) => {
         inputTokens: ddata.usage?.prompt_tokens, outputTokens: ddata.usage?.completion_tokens, totalTokens: ddata.usage?.total_tokens, costUsdOverride: ddata?.usage?.cost,
         latencyMs: Date.now() - started, status: 'ok',
       });
-      const document = cleanDocument(ddata.choices?.[0]?.message?.content ?? '');
-      return new Response(JSON.stringify({ document, context: clinicalContext }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      // Admissão Emergência 2.0: o alerta de dados pobres volta separado, para virar uma segunda mensagem.
+      const { document: rawDoc, alert } = splitDataAlert(ddata.choices?.[0]?.message?.content ?? '');
+      const document = cleanDocument(rawDoc);
+      return new Response(JSON.stringify({ document, context: clinicalContext, ...(alert ? { alert: cleanDocument(alert) } : {}) }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     if (mode === 'speakers') {
