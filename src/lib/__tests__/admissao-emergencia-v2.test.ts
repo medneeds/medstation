@@ -17,12 +17,12 @@ describe("Admissão Emergência 2.0", () => {
 
   it("o prompt cobre o que o Artur aprovou", () => {
     const p = back.admissaoEmergenciaV2Prompt("18/12/2026");
-    for (const t of ["Medicina de Emergência | Admissão:", "Antropometria:", "MUC (reconciliação sugerida):", "Proposto:", "4.000 caracteres", "hoje (18/12/2026)", "Glasgow", back.DATA_ALERT_MARKER]) {
+    for (const t of ["Medicina de Emergência | Admissão:", "Antropometria:", "Reconciliação sugerida:", "Sugestão:", "Curva de", "4.000 caracteres", "(18/12/2026)", "Glasgow", back.DATA_ALERT_MARKER]) {
       expect(p).toContain(t);
     }
-    expect(p).toContain("síndrome → etiologia provável → gravidade");
+    expect(p).toContain("síndrome e etiologia provável → gravidade");
     expect(p).toContain("Pareceres:");
     expect(p).toContain("Sugestões de complementação:");
-    expect(p).toContain("Nunca use o alerta de dados insuficientes para casos com nota 4 ou mais.");
+    expect(p).toContain("Nunca use o alerta de dados insuficientes com nota 4 ou mais.");
   });
 });
