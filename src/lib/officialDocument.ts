@@ -155,13 +155,60 @@ export interface Issue {
 
 const empty = (v?: string | null) => !v || !v.trim();
 
+/** As 27 unidades federativas. */
+export const UFS = [
+  "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",
+  "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+];
+
+export function isValidUf(uf?: string | null): boolean {
+  return UFS.includes((uf ?? "").trim().toUpperCase());
+}
+
+/** CPF com 11 dígitos e dígitos verificadores corretos (pontuação é ignorada). */
+export function isValidCpf(cpf?: string | null): boolean {
+  const d = (cpf ?? "").replace(/\D/g, "");
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const check = (len: number) => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(d[i]) * (len + 1 - i);
+    const r = (sum * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return check(9) === Number(d[9]) && check(10) === Number(d[10]);
+}
+
+/** Número do CRM: só algarismos (pontos, traços e espaços são ignorados), até 8 dígitos. */
+export function isValidCrm(crm?: string | null): boolean {
+  const raw = (crm ?? "").trim();
+  if (!/^[\d.\-\s]+$/.test(raw)) return false;
+  const digits = raw.replace(/\D/g, "");
+  return digits.length >= 1 && digits.length <= 8;
+}
+
+/** Data de nascimento AAAA-MM-DD real, não futura e com no máximo 130 anos. */
+export function isValidBirthDate(value?: string | null, ref = new Date()): boolean {
+  const v = (value ?? "").slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const [y, mo, da] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(y, mo - 1, da, 12);
+  if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return false;
+  if (d.getTime() > ref.getTime()) return false;
+  const age = ageFrom(v, ref);
+  return age !== null && age <= 130;
+}
+
 export function doctorIssues(d: DoctorData): Issue[] {
   const out: Issue[] = [];
   if (empty(d.fullName)) out.push({ field: "fullName", message: "Nome completo do médico", blocking: true });
   if (empty(d.crm)) out.push({ field: "crm", message: "Número do CRM", blocking: true });
+  else if (!isValidCrm(d.crm)) out.push({ field: "crm", message: "CRM deve ter só números (até 8 dígitos)", blocking: true });
   if (empty(d.crmState)) out.push({ field: "crmState", message: "UF do CRM", blocking: true });
+  else if (!isValidUf(d.crmState)) out.push({ field: "crmState", message: "UF do CRM inválida", blocking: true });
   if (empty(d.address)) out.push({ field: "address", message: "Endereço do consultório", blocking: true });
   if (empty(d.city) || empty(d.state)) out.push({ field: "city", message: "Cidade e UF do consultório", blocking: true });
+  else if (!isValidUf(d.state)) out.push({ field: "state", message: "UF do consultório inválida", blocking: true });
   if (!empty(d.specialty) && empty(d.rqe)) {
     out.push({ field: "rqe", message: "Sem RQE a especialidade não aparece no documento", blocking: false });
   }
@@ -176,6 +223,11 @@ export function showSpecialty(d: DoctorData): boolean {
 export function patientIssues(p: PatientData, doc: "prescription" | "exam", category: RxCategory = "simples", withAntimicrobial = false): Issue[] {
   const out: Issue[] = [];
   if (empty(p.name)) out.push({ field: "name", message: "Nome completo do paciente", blocking: true });
+  if (!empty(p.cpf) && !isValidCpf(p.cpf)) out.push({ field: "cpf", message: "CPF inválido (confira os números ou deixe em branco)", blocking: true });
+  if (!empty(p.dateOfBirth) && !isValidBirthDate(p.dateOfBirth)) {
+    out.push({ field: "dateOfBirth", message: "Data de nascimento inválida (futura ou impossível)", blocking: true });
+  }
+  if (!empty(p.state) && !isValidUf(p.state)) out.push({ field: "state", message: "UF do paciente inválida", blocking: true });
   if (doc === "prescription" && (category === "antimicrobiano" || withAntimicrobial)) {
     if (empty(p.dateOfBirth)) out.push({ field: "dateOfBirth", message: "Data de nascimento (idade obrigatória para antimicrobiano)", blocking: true });
     if (empty(p.sex)) out.push({ field: "sex", message: "Sexo (obrigatório para antimicrobiano)", blocking: true });
@@ -207,6 +259,17 @@ export function medicationIssues(items: RxItem[]): Issue[] {
     }
   });
   return out;
+}
+
+export interface ExamItem {
+  name?: string;
+  instructions?: string;
+}
+
+export function examIssues(items: ExamItem[]): Issue[] {
+  return items.some((e) => !empty(e.name))
+    ? []
+    : [{ field: "exams", message: "Inclua ao menos um exame na solicitação", blocking: true }];
 }
 
 export function ageFrom(dateOfBirth?: string | null, ref = new Date()): number | null {

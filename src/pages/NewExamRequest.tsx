@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { ArrowLeft, Plus, Trash2, Save, FileText, AlertCircle, User, Stethoscope, UserPlus } from "lucide-react";
 import { z } from "zod";
+import { filledExamRows } from "@/lib/examRequestForm";
 
 const examSchema = z.object({
   name: z.string().min(1, "Nome do exame é obrigatório").max(200),
@@ -241,13 +242,23 @@ export default function NewExamRequest() {
       return false;
     }
 
-    for (let i = 0; i < exams.length; i++) {
-      const exam = exams[i];
+    // Linhas totalmente em branco são ignoradas; precisa haver ao menos um exame.
+    const filled = filledExamRows(exams);
+    if (filled.length === 0) {
+      toast({
+        title: "Erro de validação",
+        description: "Inclua ao menos um exame",
+        variant: "destructive",
+      });
+      return false;
+    }
+
+    for (const { row: exam, position } of filled) {
       try {
         examSchema.parse(exam);
       } catch (error: any) {
         toast({
-          title: `Erro no exame ${i + 1}`,
+          title: `Erro no exame ${position}`,
           description: error.errors[0]?.message || "Dados inválidos",
           variant: "destructive",
         });
@@ -281,7 +292,7 @@ export default function NewExamRequest() {
           cid_code: cidCode.trim() || null,
           priority,
           observations: observations.trim() || null,
-          exams: exams.filter(e => e.name.trim()) as any,
+          exams: filledExamRows(exams).map(({ row }) => row) as any,
           status: "pending",
         } as any)
         .select()
