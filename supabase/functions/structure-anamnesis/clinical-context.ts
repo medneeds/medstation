@@ -2,6 +2,7 @@
 // O documento final segue os títulos e as regras de fidelidade do Clínicus.
 import { primaryCareModel } from "../_shared/primary-care-notes.ts";
 import { admissaoEmergenciaV2Prompt } from "../_shared/admissao-emergencia-v2.ts";
+import { EXAM_NAMED_VALUES_RULE } from "../_shared/exam-lines.ts";
 
 export const CLINICAL_CONTEXTS = ["consultorio", "emergencia_rapida", "emergencia_admissao", "emergencia_admissao_v2", "psf", "soap"] as const;
 export type ClinicalContext = typeof CLINICAL_CONTEXTS[number];
@@ -122,7 +123,7 @@ ${FIDELITY_RULES}
 
 HDA: frase de identificação (idade, sexo, antecedentes relacionados ao quadro, motivo da entrada) e narrativa clínico-cronológica encadeada até a chegada e as condutas iniciais.
 
-EXAMES: laboratório e gasometria nunca se misturam; cada coleta em linha própria com data e hora, se ditas ("data/hora não informada" se não). Apenas valores citados, sem interpretar além deles. Imagem e ECG só com o laudo ou achado citado.
+EXAMES: laboratório e gasometria nunca se misturam; cada coleta em linha própria com data e hora, se ditas ("data/hora não informada" se não). Apenas valores citados, sem interpretar além deles. ${EXAM_NAMED_VALUES_RULE} Imagem e ECG só com o laudo ou achado citado.
 
 HIPÓTESES: por prioridade, apenas sustentadas pela consulta, cada uma com o fundamento. Diferencie confirmado, hipótese e comorbidade.
 
