@@ -326,6 +326,7 @@ const CLINICUS_CONTEXTS = [
   { value: "emergencia_inicial", label: "Emergência · Avaliação Inicial" },
   { value: "emergencia_completa", label: "Emergência · Admissão Completa" },
   { value: "emergencia_admissao_v2", label: "Admissão Emergência 2.0" },
+  { value: "emergencia_evolucao", label: "Emergência · Evolução diária (Intensivus)" },
   { value: "uti_admissao", label: "UTI · Admissão (Paciente Crítico)" },
   { value: "uti_evolucao", label: "UTI · Evolução / Plantão" },
   { value: "uti_evolucao_v2", label: "UTI · Evolução (Modelo Institucional)" },

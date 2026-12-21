@@ -25,7 +25,8 @@ export function selectAgentModel({ agentType, directAHEMode, aheTemplate, operad
   // Admissão Emergência 2.0: texto clínico com plano baseado em evidência (mesma IA do Mediscuss e do Modo Escuta).
   if (agentType === "clinicus" && aheTemplate === "emergencia_admissao_v2") return { model: CLINICAL_MODEL };
   // Evoluções de UTI (plantão e institucional): fidelidade aos dados vem antes da velocidade.
-  const utiEvolucao = agentType === "clinicus" && Boolean(directAHEMode) && isUtiEvolucaoTemplate(aheTemplate);
+  const utiEvolucao = agentType === "clinicus" && Boolean(directAHEMode)
+    && (isUtiEvolucaoTemplate(aheTemplate) || aheTemplate === "emergencia_evolucao"); // + Intensivus (evolução na emergência)
   // PSF (Medicina de Família): modelo rico em regras de fidelidade.
   const psf = agentType === "clinicus" && Boolean(directAHEMode) && aheTemplate === "psf";
   // Modo Operador: ações que reescrevem documento clínico pedem a mesma fidelidade.
