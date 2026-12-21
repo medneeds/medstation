@@ -10,6 +10,7 @@ import { AI_PRESCRIPTION_NOTICE } from "../_shared/ai-prescription-notice.ts";
 import { selectAgentModel } from "./model-routing.ts";
 import { ADMISSAO_EMERGENCIA_V2_TEMPLATE, ADMISSAO_ENFERMARIA_TEMPLATE, admissaoEmergenciaV2Prompt, admissaoEnfermariaPrompt } from "../_shared/admissao-emergencia-v2.ts";
 import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE } from "../_shared/exam-lines.ts";
+import { INTENSIVUS_EVOLUCAO_TEMPLATE, intensivusEvolucaoPrompt } from "../_shared/intensivus-evolucao.ts";
 import { openRouterChat } from "../_shared/openrouter.ts";
 import { buildOperadorPrompt, isOperadorAction, validateOperadorRequest } from "./operador.ts";
 import { buildAfastamentoPrompt, validateCodexusRequest } from "./codexus-afastamento.ts";
@@ -2855,6 +2856,10 @@ DECISÃO FINAL É DO MÉDICO ASSISTENTE — sugestões não substituem julgament
         // 22/12/2026: a Enfermaria saía sem o cabeçalho e ia direto para a HDA; agora usa o modelo da 2.0.
         const today = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
         systemPrompt = admissaoEnfermariaPrompt(today) + (contextData ? `\n\n${contextData}` : "");
+      } else if (aheTemplate === INTENSIVUS_EVOLUCAO_TEMPLATE) {
+        // Intensivus: evolução diária na emergência (texto do Artur, 21/12/2026).
+        const today = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+        systemPrompt = intensivusEvolucaoPrompt(today, contextData);
       } else if (aheTemplate === "emergencia_completa" || aheTemplate === "v2") {
         systemPrompt = aheV2EmergenciaPrompt;
       } else if (aheTemplate === "desfecho_alta") {
@@ -2873,7 +2878,8 @@ DECISÃO FINAL É DO MÉDICO ASSISTENTE — sugestões não substituem julgament
       // Bloco comum a TODOS os modelos de anamnese: hipóteses diagnósticas explícitas,
       // sem confundir com diagnósticos ativos nem com antecedentes prévios.
       // PSF e SOAP já trazem a avaliação (problemas x hipóteses) dentro do próprio modelo.
-      if (!isUtiEvolucaoTemplate(aheTemplate) && aheTemplate !== "desfecho_alta" && aheTemplate !== ADMISSAO_EMERGENCIA_V2_TEMPLATE && aheTemplate !== ADMISSAO_ENFERMARIA_TEMPLATE && !isPrimaryCareTemplate(aheTemplate)) systemPrompt += `
+      // Intensivus tem "Diagnósticos ativos" próprios e proíbe hipótese sem suporte: sem o bloco genérico.
+      if (!isUtiEvolucaoTemplate(aheTemplate) && aheTemplate !== "desfecho_alta" && aheTemplate !== ADMISSAO_EMERGENCIA_V2_TEMPLATE && aheTemplate !== ADMISSAO_ENFERMARIA_TEMPLATE && aheTemplate !== INTENSIVUS_EVOLUCAO_TEMPLATE && !isPrimaryCareTemplate(aheTemplate)) systemPrompt += `
 
 REGRA OBRIGATÓRIA — HIPÓTESES DIAGNÓSTICAS
 Todo documento deve conter um bloco próprio de HIPÓTESES DIAGNÓSTICAS, posicionado logo após os diagnósticos ativos (ou, quando o modelo não tiver esse campo, após a história/impressão).
