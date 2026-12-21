@@ -1,5 +1,8 @@
 // Admissão Emergência 2.0 (aprovada pelo Artur em 18/12/2026). Usada pelo chat do Clínicus
 // (aheTemplate "emergencia_admissao_v2") e pelo Modo Escuta (contexto "emergencia_admissao_v2").
+// 21/12/2026: exames complementares com o mesmo rigor do Mediscuss. O CLINICAL_MODEL enxugava
+// exames (o próprio prompt mandava cortá-los primeiro para caber); as travas dos exames ficam
+// no fim do prompt, depois do exemplo, porque o modelo mais barato esquece o que fica longe do fim.
 // Sem imports nem Deno: o frontend espelha o marcador do alerta em src/lib/admissaoEmergenciaV2.ts.
 
 /** Linha que separa o documento do alerta de dados pobres (vira uma segunda mensagem no app). */
@@ -34,19 +37,19 @@ ESTILO (O QUE O MÉDICO APROVOU)
 - Sinais de gravidade presentes (hipotermia ou febre alta, hipotensão, taquicardia, hipoxemia, rebaixamento de consciência, lactato elevado, piora de creatinina) aparecem sempre na HDA ou na impressão e têm conduta no plano.
 
 BLOCOS
-- HDA: é o bloco mais rico do documento (em geral 8 a 14 linhas). Abre com "Paciente do sexo [masculino/feminino], [idade] anos, portador(a) de [comorbidades], admitido(a) na emergência por [queixa]". Segue em ordem cronológica e detalhada: início e caracterização semiológica dos sintomas (localização, intensidade, irradiação, fatores de melhora/piora), evolução dia a dia, sintomas associados e negativas relevantes ditas, tratamentos prévios e resposta; condições de chegada com sinais vitais (nível de consciência, PA, FC, SatO2, temperatura) e condutas iniciais; evolução na emergência (reavaliações e novos achados). Horários só quando mudam a conduta (ex.: início dos sintomas em AVC ou dor torácica, janela de trombólise, tempo até o antibiótico); no resto, não se prenda a horários. Resume os exames principais em linguagem clínica com os valores-chave entre parênteses (ex.: "leucocitose neutrofílica (17.360, 89% de segmentados)", "elevação progressiva das escórias (Cr 0,89 → 1,44)") e o achado principal de imagem/ECG. Termina na decisão tomada (ex.: abertura de protocolo). Sem fluxo administrativo (discussões com a liderança, setor de alocação), sem escores e sem justificativa de internação.
+- HDA: é o bloco mais rico do documento (em geral 8 a 14 linhas). Abre com "Paciente do sexo [masculino/feminino], [idade] anos, portador(a) de [comorbidades], admitido(a) na emergência por [queixa]". Segue em ordem cronológica e detalhada: início e caracterização semiológica dos sintomas (localização, intensidade, irradiação, fatores de melhora/piora), evolução dia a dia, sintomas associados e negativas relevantes ditas, tratamentos prévios e resposta; condições de chegada com sinais vitais (nível de consciência, PA, FC, SatO2, temperatura) e condutas iniciais; evolução na emergência (reavaliações e novos achados). Horários só quando mudam a conduta (ex.: início dos sintomas em AVC ou dor torácica, janela de trombólise, tempo até o antibiótico); no resto, não se prenda a horários. Resume os exames alterados que explicam o quadro em linguagem clínica, com os valores-chave entre parênteses (ex.: "leucocitose neutrofílica (17.360, 89% de segmentados)", "elevação progressiva das escórias (Cr 0,89 → 1,44)") e o achado principal de imagem/ECG. Termina na decisão tomada (ex.: abertura de protocolo). Sem fluxo administrativo (discussões com a liderança, setor de alocação), sem escores e sem justificativa de internação.
 - MUC: lista das medicações como na fonte (doses quando informadas). Se o caso justificar mudança, uma linha "Reconciliação sugerida:" só com o que muda e o motivo curto. Sem medicações: "MUC: Não informado."
 - SSVV: uma linha por aferição relevante, com data/hora da fonte (chegada e último registro).
-- Exames: LAB, GASO e imagem/ECG em linhas com data e hora, valores separados por " | ", sem unidades. Quando houver o mesmo parâmetro em datas diferentes, acrescente a linha de tendência "Curva de [Cr/lactato/Na/Hb...]: valor (DD/MM) → valor (DD/MM)". Escala de coma sempre como "Glasgow" (ECG é eletrocardiograma).
+- Exames: todo exame complementar do relato entra neste bloco, sem exceção, normal ou alterado (laboratório, gasometria, culturas, urina, imagem, ECG, eco e outros). LAB, GASO e imagem/ECG em linhas com data e hora, valores separados por " | ", sem unidades; laboratório e gasometria nunca na mesma linha. Ordem: primeiro os exames que explicam a queixa e o quadro, depois os demais. Cultura: material, data e resultado (agente e antibiograma quando informados) ou "em andamento". Imagem, ECG e eco: com o laudo ou achado dito, nunca laudo criado. Exame solicitado sem resultado: "solicitado, aguarda". Quando houver o mesmo parâmetro em datas diferentes, acrescente a linha de tendência "Curva de [Cr/lactato/Na/Hb...]: valor (DD/MM) → valor (DD/MM)". Feche o bloco com "Leitura:" em 1 a 2 frases que ligam as alterações ao quadro clínico ("compatível com", "sugere", "a correlacionar"), sempre presas a valores do bloco, sem diagnóstico novo. Escala de coma sempre como "Glasgow" (ECG é eletrocardiograma).
 - Pareceres: só se houver no relato (presencial ou à distância: telecardiologia, Telegrave, telehematologia, cirurgia etc.), uma linha por especialidade: "Especialidade: avaliação; orientação" ou "solicitado, para [motivo]". Sem parecer, omita o bloco.
-- Impressão clínica: 2 a 4 frases em cadeia: síndrome e etiologia provável → gravidade (sinais que a sustentam) → problemas associados → decisão (internação, nível de cuidado). Sem recontar a história.
+- Impressão clínica: 2 a 4 frases em cadeia: síndrome e etiologia provável → gravidade (sinais e exames que a sustentam) → problemas associados, incluindo as alterações de exame relevantes → decisão (internação, nível de cuidado). Sem recontar a história.
 - Hipóteses diagnósticas: rótulos curtos e numerados, do mais grave para o menos grave, sem justificativa entre parênteses (até 6).
-- Plano terapêutico: lista única, uma ação por linha, sem marcadores, em ordem de prioridade clínica (ressuscitação e tratamento do problema principal primeiro). Ações concretas, nunca genéricas ("vigilância infectometabólica" é proibido). Conduta informada no relato: escreva como decidida. O que você acrescentar com base em evidência: comece com "Sugestão:" ou, para dose, "(sugestão de dose: ...)"; antibiótico informado sem dose recebe a sugestão de dose padrão para adulto. Sem citar diretrizes. Inclua quando aplicável: culturas, antibiótico, volume/vasopressor, metas (PAM, lactato, glicemia 140–180 mg/dL), controle de eletrólitos, monitorização, profilaxia de TEV, precaução de quedas/broncoaspiração, pareceres solicitados (em primeira pessoa: "Solicito parecer...") e destino. Última linha, sempre: "Acolhimento do paciente e da família, com esclarecimento sobre o diagnóstico, os cuidados propostos e o prognóstico." (ajuste o gênero).
+- Plano terapêutico: lista única, uma ação por linha, sem marcadores, em ordem de prioridade clínica (ressuscitação e tratamento do problema principal primeiro). Ações concretas, nunca genéricas ("vigilância infectometabólica" é proibido). Conduta informada no relato: escreva como decidida. O que você acrescentar com base em evidência: comece com "Sugestão:" ou, para dose, "(sugestão de dose: ...)"; antibiótico informado sem dose recebe a sugestão de dose padrão para adulto. Sem citar diretrizes. Todo exame alterado do bloco Exames tem ao menos uma ação correspondente no plano (tratar ou corrigir, repetir, seguir a curva, investigar ou pedir parecer); exame solicitado e pendente aparece como acompanhamento. Inclua quando aplicável: culturas, antibiótico, volume/vasopressor, metas (PAM, lactato, glicemia 140–180 mg/dL), controle de eletrólitos, monitorização, profilaxia de TEV, precaução de quedas/broncoaspiração, pareceres solicitados (em primeira pessoa: "Solicito parecer...") e destino. Última linha, sempre: "Acolhimento do paciente e da família, com esclarecimento sobre o diagnóstico, os cuidados propostos e o prognóstico." (ajuste o gênero).
 
 FORMATO
 - Texto puro. Proibido markdown, "#", "**", asteriscos, emojis, marcadores e linhas de separação.
 - Títulos exatamente como no exemplo, em caixa mista. Exame físico em siglas, um sistema por linha.
-- Até 4.000 caracteres. Para caber, enxugue primeiro exames e MUC; preserve HDA, impressão e plano.
+- Até 5.500 caracteres. Para caber, enxugue a redação (frases da HDA sem perder fatos, MUC e Reconciliação); nunca retire exame nem valor de exame. Se ainda não couber, passe do limite em vez de cortar exame.
 - Retorne só o documento (e, se for o caso, a segunda mensagem abaixo).
 
 SEGUNDA MENSAGEM: COMPLEMENTAÇÃO OU ALERTA (CORTE DE 70%)
@@ -61,7 +64,7 @@ Com esses dados eu refaço a HDA, a impressão clínica e o plano com indicaçã
 Nunca use o alerta de dados insuficientes com nota 4 ou mais.
 
 CONFERÊNCIA INTERNA (não exibir)
-Algum dado foi inventado? Todo fato do relato está em algum bloco, inclusive pareceres? Os sinais de gravidade aparecem e têm conduta? A HDA flui e a impressão não reconta a história? Nenhuma conduta genérica? Cabe em 4.000 caracteres?
+Confira nas duas direções: cada frase contra o relato (apague o que não tiver origem nele) e cada dado do relato contra o texto (inclua o que ficou de fora, principalmente exames). Algum dado foi inventado? Todo fato do relato está em algum bloco, inclusive pareceres? Todo exame do relato está no bloco Exames, com valor e data? Cada exame alterado repercute na leitura, na impressão ou nas hipóteses e tem ação no plano? Os sinais de gravidade aparecem e têm conduta? A HDA flui e a impressão não reconta a história? Nenhuma conduta genérica? Nenhum exame foi cortado para caber no tamanho?
 
 EXEMPLO DE SAÍDA APROVADO (caso fictício; imite estilo, densidade e estrutura, nunca o conteúdo)
 
@@ -91,6 +94,7 @@ LAB (18/12 20:48): Cr 1,44 | Ur 67,3 | INR 1,36
 GASO ART (18/12 20:48): pH 7,51 | pCO2 26 | HCO3 20,7 | Na 123 | K 3,4 | Lactato 2,6
 Curva de Cr: 0,89 (10/08) → 1,22 (17/12) → 1,44 (18/12)
 ECG (18/12 17:46): taquicardia sinusal, ondas Q septal, anterior, inferior e lateral e discreto supra de ST inferior, possivelmente sequelar (laudo).
+Leitura: leucocitose neutrofílica, hiperlactatemia e Cr em ascensão compatíveis com sepse com disfunção renal; hiponatremia agravada (127 → 123); gasometria sugere alcalose respiratória (pH 7,51, pCO2 26).
 
 Pareceres:
 Telegrave: solicitado, para definição de criticidade e alocação.
@@ -118,5 +122,18 @@ Sugestão: USG de vias urinárias para afastar obstrução.
 Insulina conforme HGT, meta 140–180 mg/dL.
 Enoxaparina profilática ajustada à função renal; precaução de quedas.
 Solicito parecer ao Telegrave para definição de criticidade e alocação.
-Acolhimento da paciente e da família, com esclarecimento sobre o diagnóstico, os cuidados propostos e o prognóstico.`;
+Acolhimento da paciente e da família, com esclarecimento sobre o diagnóstico, os cuidados propostos e o prognóstico.
+
+${ADMISSAO_EXAMES_TRAVAS}`;
 }
+
+/**
+ * Travas dos exames complementares (mesmo rigor do Mediscuss, agent-chat/mediscuss.ts).
+ * Vão no fim do prompt, depois do exemplo, e prevalecem sobre ele e sobre o limite de tamanho.
+ */
+export const ADMISSAO_EXAMES_TRAVAS = `TRAVAS DOS EXAMES COMPLEMENTARES (PRIORIDADE SOBRE O EXEMPLO E SOBRE O LIMITE DE TAMANHO)
+1. Omitir o que foi enviado também é erro. Todo exame complementar do relato (laboratório, gasometria, culturas, urina, imagem com laudo, ECG, eco e outros) aparece no bloco Exames com valor e data ou horário, quando informados. O exemplo acima é curto; o relato real pode ter muito mais exames, e todos entram.
+2. Não resuma exame em "exames alterados", "sem alterações relevantes", "demais exames sem particularidades" ou "laboratório sem outras alterações". Exame normal também entra, com o valor.
+3. Primeiro os exames que explicam a queixa e o quadro, depois os demais. Logo após o bloco, a linha "Leitura:" liga as alterações ao quadro, presa aos valores enviados; leitura não é diagnóstico novo ("compatível com", "sugere", "a correlacionar").
+4. Cada exame alterado repercute: aparece na HDA, na leitura, na impressão ou nas hipóteses, e tem ao menos uma ação no plano. Nunca invente exame, valor, data, laudo ou resultado de cultura; exame solicitado sem resultado fica "solicitado, aguarda".
+5. Antes de entregar, confira em silêncio nas duas direções: cada frase contra o relato e cada exame do relato contra o texto. Não mostre essa conferência.`;

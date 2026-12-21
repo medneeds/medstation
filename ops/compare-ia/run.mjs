@@ -8,7 +8,8 @@ import { prescriptionPromptFor, cleanPrescription } from "../../supabase/functio
 import { ROUND_CARD_PROMPT, buildCardPrompt, formatCard, validateCards } from "../../supabase/functions/round-structure/card.ts";
 import { extractJsonObject } from "../../supabase/functions/round-structure/topics.ts";
 import { MEDISCUSS_FIDELITY_RULES, mediscussSpecialtyFocus } from "../../supabase/functions/agent-chat/mediscuss.ts";
-import { ESCUTA, RECEITA, ROUND, MEDISCUSS } from "./cases.ts";
+import { admissaoEmergenciaV2Prompt } from "../../supabase/functions/_shared/admissao-emergencia-v2.ts";
+import { ESCUTA, RECEITA, ROUND, MEDISCUSS, ADMISSAO } from "./cases.ts";
 
 const [models = "openai/gpt-6-astra,openai/gpt-6.2-sol", reps = "1", show] = process.argv.slice(2);
 const src = fs.readFileSync("supabase/functions/agent-chat/index.ts", "utf8");
@@ -22,6 +23,7 @@ const TASKS = [
   { name: "Escuta, receita", cases: RECEITA, system: prescriptionPromptFor("consultorio"), user: (c) => talk(c.text), out: cleanPrescription },
   { name: "Round", cases: ROUND, system: ROUND_CARD_PROMPT, user: (c) => buildCardPrompt({ roundDate: "2026-12-16", team: ["Medicina", "Enfermagem", "Fisioterapia"], all: P, focus: P, first: true, lines: toLines(c.lines) }),
     out: (t) => { let n = 0; return validateCards(extractJsonObject(t), P, { duration: 90, newId: () => `i${++n}`, allowUnknown: true }).map((c) => `LEITO ${c.bedLabel ?? "?"}\n${formatCard(c)}`).join("\n\n"); } },
+  { name: "Admissão Emergência 2.0", cases: ADMISSAO, system: admissaoEmergenciaV2Prompt("20/12/2026"), user: (c) => c.text, out: (t) => t },
   { name: "Mediscuss", cases: MEDISCUSS, system: (c) => mediscussPrompt + mediscussSpecialtyFocus(c.specialty), user: (c) => c.text, out: (t) => t },
 ];
 const total = {};
