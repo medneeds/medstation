@@ -18,3 +18,32 @@ export function unnamedExamValues(line: string): string[] {
     .map((s) => s.trim())
     .filter((s) => /^[<>≤≥~]?\s*-?[\d.,]+\s*%?$/.test(s));
 }
+
+/**
+ * Só entram exames registrados (pedido do Artur, 21/12/2026): exame que ninguém citou não aparece,
+ * nem como sigla vazia, nem como "Não informado".
+ */
+export const EXAM_ONLY_REGISTERED_RULE =
+  `Só entram os exames registrados no relato. Exame que não foi citado não aparece de forma nenhuma: não escreva a sigla dele, nem "Não informado", "não realizado", "—" ou "___". Linha de exame (LAB, GASO, imagem, ECG, culturas) sem nenhum valor citado não é escrita. Se o relato não trouxer nenhum exame, omita o bloco de exames inteiro. Exceção: exame citado como solicitado e ainda sem resultado entra como "solicitado, aguarda".`;
+
+/**
+ * Sangue (laboratório, sérico) e gasometria são fontes diferentes (pedido do Artur, 21/12/2026):
+ * o Na, o K, o Cl, a glicose e o lactato da gasometria não são os do laboratório.
+ */
+export const EXAM_SERUM_VS_GAS_RULE =
+  `Laboratório (sérico, plasma) e gasometria são fontes diferentes e nunca se misturam nem se substituem. Na, K, Cl, Ca iônico, glicose, lactato e Hb medidos na gasometria ficam só na linha da gasometria; os do laboratório, só na linha LAB, mesmo quando os valores divergem. Nunca use o valor da gasometria como se fosse o sérico, nem o contrário, e nunca apresente um como evolução do outro: curva e tendência só juntam valores da mesma fonte ("Curva de Na sérico" só com Na do laboratório). Na HDA, na leitura ou na impressão, ao citar um parâmetro que existe nas duas fontes, diga de qual veio: "Na 127 (sérico) e 123 (gasometria)". Valor cuja fonte o relato não diz fica onde o médico o escreveu, sem ser movido para a outra fonte.`;
+
+/** As três regras das linhas de exames, para colar nos prompts (inclusive no fim deles). */
+export const EXAM_LINES_RULES = `REGRAS DOS EXAMES (PRIORIDADE SOBRE QUALQUER MODELO OU EXEMPLO ACIMA)
+1. ${EXAM_NAMED_VALUES_RULE}
+2. ${EXAM_ONLY_REGISTERED_RULE}
+3. ${EXAM_SERUM_VS_GAS_RULE}`;
+
+/** Placeholders de exame não registrado que nunca devem sair num documento ("Ur não informado", "K ___"). */
+export function examPlaceholders(line: string): string[] {
+  const out: string[] = [];
+  const re = /\b([A-Za-zÀ-ú][A-Za-zÀ-ú0-9/]{0,12})\s*(?::\s*)?(n[aã]o informad[oa]|n[aã]o realizad[oa]|___+|—)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(line))) out.push(m[0].trim());
+  return out;
+}

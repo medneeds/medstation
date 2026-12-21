@@ -4,7 +4,7 @@
 // exames (o próprio prompt mandava cortá-los primeiro para caber); as travas dos exames ficam
 // no fim do prompt, depois do exemplo, porque o modelo mais barato esquece o que fica longe do fim.
 // Sem Deno: o frontend espelha o marcador do alerta em src/lib/admissaoEmergenciaV2.ts.
-import { EXAM_NAMED_VALUES_RULE } from "./exam-lines.ts";
+import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE } from "./exam-lines.ts";
 
 /** Linha que separa o documento do alerta de dados pobres (vira uma segunda mensagem no app). */
 export const DATA_ALERT_MARKER = "[[ALERTA_DADOS]]";
@@ -25,7 +25,7 @@ DATA DE HOJE (Brasília): ${today}.
 
 FIDELIDADE À FONTE (INVIOLÁVEL)
 - Use somente os fatos do relato. Nunca invente sintomas, achados de exame físico, valores, horários, datas, doses já administradas, diagnósticos confirmados ou pareceres.
-- Campo sem dado: "Não informado". Sistema do exame físico sem descrição: omita a linha, ou "Não informado" se nada do exame foi dito.
+- Campo sem dado: "Não informado" (exceto exames: exame não registrado não aparece, nem como "Não informado"). Sistema do exame físico sem descrição: omita a linha, ou "Não informado" se nada do exame foi dito.
 - Dado conflitante: registre e sinalize "(conflitante na fonte)".
 - Preserve valores e unidades informados. Não faça cálculos (ânion gap, relações, clearance, IMC).
 - Nunca escreva nome, CPF ou registro do paciente: use "Paciente do sexo ...".
@@ -72,7 +72,7 @@ EXEMPLO DE SAÍDA APROVADO (caso fictício; imite estilo, densidade e estrutura,
 Medicina de Emergência | Admissão: 18/12/2026 16:54
 
 HDA:
-Paciente do sexo feminino, 84 anos, portadora de HAS, DM II e cardiopatia não especificada, admitida na emergência por tontura e instabilidade postural, associadas a disúria e polaciúria desde 16/12. Refere diagnóstico de ITU em 17/12, após exame cujo resultado não está disponível. À chegada, encontrava-se vígil, orientada e eupneica, normotensa (PA 124x89 mmHg), normocárdica (FC 78 bpm), com SatO2 98% em ar ambiente e hipotérmica (Tax 35 °C); solicitados exames laboratoriais e ECG. Na reavaliação, referiu melhora parcial da tontura, porém passou a queixar-se de lombalgia, com queda dos níveis pressóricos (PA 99x49 mmHg) e HGT 224 mg/dL. Os exames evidenciaram leucocitose neutrofílica (17.360, 89% de segmentados), hiponatremia (Na 127, e 123 na gasometria), elevação progressiva das escórias nitrogenadas (Cr 0,89 em 10/08 → 1,44 em 18/12) e hiperlactatemia (2,6); ECG com taquicardia sinusal, ondas Q em múltiplas paredes e discreto supra de ST inferior, possivelmente sequelar. Diante do quadro infeccioso com disfunção orgânica, aberto o protocolo de sepse de provável foco urinário.
+Paciente do sexo feminino, 84 anos, portadora de HAS, DM II e cardiopatia não especificada, admitida na emergência por tontura e instabilidade postural, associadas a disúria e polaciúria desde 16/12. Refere diagnóstico de ITU em 17/12, após exame cujo resultado não está disponível. À chegada, encontrava-se vígil, orientada e eupneica, normotensa (PA 124x89 mmHg), normocárdica (FC 78 bpm), com SatO2 98% em ar ambiente e hipotérmica (Tax 35 °C); solicitados exames laboratoriais e ECG. Na reavaliação, referiu melhora parcial da tontura, porém passou a queixar-se de lombalgia, com queda dos níveis pressóricos (PA 99x49 mmHg) e HGT 224 mg/dL. Os exames evidenciaram leucocitose neutrofílica (17.360, 89% de segmentados), hiponatremia (Na 127 sérico; 123 na gasometria), elevação progressiva das escórias nitrogenadas (Cr 0,89 em 10/08 → 1,44 em 18/12) e hiperlactatemia (2,6); ECG com taquicardia sinusal, ondas Q em múltiplas paredes e discreto supra de ST inferior, possivelmente sequelar. Diante do quadro infeccioso com disfunção orgânica, aberto o protocolo de sepse de provável foco urinário.
 
 AMP: HAS, DM II, cardiopatia não especificada.
 Alergias: nega.
@@ -95,18 +95,18 @@ LAB (18/12 20:48): Cr 1,44 | Ur 67,3 | INR 1,36
 GASO ART (18/12 20:48): pH 7,51 | pCO2 26 | HCO3 20,7 | Na 123 | K 3,4 | Lactato 2,6
 Curva de Cr: 0,89 (10/08) → 1,22 (17/12) → 1,44 (18/12)
 ECG (18/12 17:46): taquicardia sinusal, ondas Q septal, anterior, inferior e lateral e discreto supra de ST inferior, possivelmente sequelar (laudo).
-Leitura: leucocitose neutrofílica, hiperlactatemia e Cr em ascensão compatíveis com sepse com disfunção renal; hiponatremia agravada (127 → 123); gasometria sugere alcalose respiratória (pH 7,51, pCO2 26).
+Leitura: leucocitose neutrofílica, hiperlactatemia e Cr em ascensão compatíveis com sepse com disfunção renal; hiponatremia (Na 127 sérico; 123 na gasometria); gasometria sugere alcalose respiratória (pH 7,51, pCO2 26).
 
 Pareceres:
 Telegrave: solicitado, para definição de criticidade e alocação.
 
 Impressão clínica:
-Sepse de provável foco urinário alto, com hipotermia à admissão, hipotensão, hiperlactatemia e LRA em progressão, sem choque estabelecido. Hiponatremia recorrente agravada e alteração de ST inferior provavelmente sequelar, a confirmar com troponina. Indicada internação monitorizada, com nível de cuidado a definir com o Telegrave.
+Sepse de provável foco urinário alto, com hipotermia à admissão, hipotensão, hiperlactatemia e LRA em progressão, sem choque estabelecido. Hiponatremia (Na 127 sérico) e alteração de ST inferior provavelmente sequelar, a confirmar com troponina. Indicada internação monitorizada, com nível de cuidado a definir com o Telegrave.
 
 Hipóteses diagnósticas:
 1. Sepse de foco urinário (ITU complicada, provável pielonefrite)
 2. LRA em progressão
-3. Hiponatremia recorrente agravada
+3. Hiponatremia
 4. Alteração eletrocardiográfica em investigação
 5. DM II descompensado
 
@@ -134,7 +134,9 @@ ${ADMISSAO_EXAMES_TRAVAS}`;
  */
 export const ADMISSAO_EXAMES_TRAVAS = `TRAVAS DOS EXAMES COMPLEMENTARES (PRIORIDADE SOBRE O EXEMPLO E SOBRE O LIMITE DE TAMANHO)
 1. Omitir o que foi enviado também é erro. Todo exame complementar do relato (laboratório, gasometria, culturas, urina, imagem com laudo, ECG, eco e outros) aparece no bloco Exames com valor e data ou horário, quando informados. O exemplo acima é curto; o relato real pode ter muito mais exames, e todos entram.
-2. Cada valor com a sigla do exame antes do número ("Cr 1,44", nunca "1,44" solto); nada de fila de números. Não resuma exame em "exames alterados", "sem alterações relevantes", "demais exames sem particularidades" ou "laboratório sem outras alterações". Exame normal também entra, com o valor.
+2. Não resuma exame em "exames alterados", "sem alterações relevantes", "demais exames sem particularidades" ou "laboratório sem outras alterações". Exame normal também entra, com o valor.
 3. Primeiro os exames que explicam a queixa e o quadro, depois os demais. Logo após o bloco, a linha "Leitura:" liga as alterações ao quadro, presa aos valores enviados; leitura não é diagnóstico novo ("compatível com", "sugere", "a correlacionar").
 4. Cada exame alterado repercute: aparece na HDA, na leitura, na impressão ou nas hipóteses, e tem ao menos uma ação no plano. Nunca invente exame, valor, data, laudo ou resultado de cultura; exame solicitado sem resultado fica "solicitado, aguarda".
-5. Antes de entregar, confira em silêncio nas duas direções: cada frase contra o relato e cada exame do relato contra o texto. Não mostre essa conferência.`;
+5. Antes de entregar, confira em silêncio nas duas direções: cada frase contra o relato e cada exame do relato contra o texto. Não mostre essa conferência.
+
+${EXAM_LINES_RULES}`;

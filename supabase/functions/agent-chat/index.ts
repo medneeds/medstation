@@ -9,7 +9,7 @@ import { isReceitaRequest, RECEITA_FINAL_RULES } from "./receita.ts";
 import { AI_PRESCRIPTION_NOTICE } from "../_shared/ai-prescription-notice.ts";
 import { selectAgentModel } from "./model-routing.ts";
 import { ADMISSAO_EMERGENCIA_V2_TEMPLATE, admissaoEmergenciaV2Prompt } from "../_shared/admissao-emergencia-v2.ts";
-import { EXAM_NAMED_VALUES_RULE } from "../_shared/exam-lines.ts";
+import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE } from "../_shared/exam-lines.ts";
 import { openRouterChat } from "../_shared/openrouter.ts";
 import { buildOperadorPrompt, isOperadorAction, validateOperadorRequest } from "./operador.ts";
 import { buildAfastamentoPrompt, validateCodexusRequest } from "./codexus-afastamento.ts";
@@ -2066,7 +2066,8 @@ CURSO CLÍNICO
 Narrativa clínico-cronológica do período: condutas instituídas (antibióticos com dia e esquema, suportes, procedimentos, desmames), resposta terapêutica correlacionada aos marcadores laboratoriais e clínicos, intercorrências. Preserve datas, horários, doses e valores exatamente como informados.
 
 EXAMES COMPLEMENTARES
-Laboratório: uma linha por coleta, começando por data/hora, valores separados por " | " (ex.: 10/10 08:00: Hb 11,2 | Leuco 14.300 | PCR 18 | Cr 1,4). ${EXAM_NAMED_VALUES_RULE} Coloque a coleta de entrada e a mais recente para permitir comparação.
+Laboratório: uma linha por coleta, começando por data/hora, valores separados por " | " (ex.: 10/10 08:00: Hb 11,2 | Leuco 14.300 | PCR 18 | Cr 1,4). Coloque a coleta de entrada e a mais recente para permitir comparação.
+${EXAM_LINES_RULES}
 Gasometria: sempre em linha própria, separada do laboratório, com tipo (arterial/venosa) e data/hora.
 Imagem e outros: um por linha, com data e conclusão.
 Nunca misture gasometria com laboratório. Nunca reinterprete rótulos ou valores.
@@ -2118,7 +2119,8 @@ EVENTO FINAL
 Sequência do evento de óbito com data e hora: parada cardiorrespiratória, manobras de reanimação (duração, ritmos, drogas utilizadas), resposta ou ausência de resposta, horário do óbito e médico responsável pela confirmação. Se a fonte não trouxer algum desses dados, escreva "Não informado". Nunca presuma que houve RCP se a fonte não disser.
 
 EXAMES COMPLEMENTARES
-Laboratório: uma linha por coleta, começando por data/hora, valores separados por " | ". Coloque a coleta de entrada e a mais recente. ${EXAM_NAMED_VALUES_RULE}
+Laboratório: uma linha por coleta, começando por data/hora, valores separados por " | ". Coloque a coleta de entrada e a mais recente.
+${EXAM_LINES_RULES}
 Gasometria: sempre em linha própria, separada do laboratório, com tipo (arterial/venosa) e data/hora.
 Imagem e outros: um por linha, com data e conclusão.
 Nunca misture gasometria com laboratório. Nunca reinterprete rótulos ou valores.
@@ -2248,6 +2250,8 @@ PLANO TERAPÊUTICO:
 METAS TERAPÊUTICAS:
 [Objetivos derivados do plano.]
 
+${EXAM_LINES_RULES}
+
 ${contextData}`;
 
     // Anamnese Modelo 3 — Admissão de Paciente Crítico (UTI/Urgência/Emergência)
@@ -2316,8 +2320,8 @@ PA ___ X ___ | FC ___ | FR ___ | SPO2 ___ | TAX ___
 (SE AUSENTES: "NÃO INFORMADOS")
 
 EXAMES COMPLEMENTARES (NÃO DESCREVER NADA QUE NÃO TENHA SIDO CITADO NO INPUT)
-LABORATÓRIO (DATA/HORA): NA ___ | K ___ | CR ___ | UR ___ | GLICEMIA ___ | HB ___ | HT ___ | LEUCO ___ | PLAQ ___ | OUTROS ___
-GASOMETRIA (DATA/HORA): PH ___ | PCO2 ___ | HCO3 ___ | BE ___ | PO2 ___ | SAT ___ | LACTATO ___
+LABORATÓRIO (DATA/HORA): SIGLA E VALOR DE CADA EXAME DO LABORATÓRIO CITADO, SEPARADOS POR " | " (EX.: "LABORATÓRIO (20/12 06:00): Na 138 | K 4,1 | Cr 1,2 | Ur 48 | Hb 9,8 | Leuco 12.400 | Plaq 210.000"). SÓ OS CITADOS; NENHUMA SIGLA SEM VALOR.
+GASOMETRIA [ARTERIAL/VENOSA] (DATA/HORA): SIGLA E VALOR DE CADA PARÂMETRO DA GASOMETRIA CITADO (EX.: "GASOMETRIA ARTERIAL (20/12 06:10): pH 7,36 | pCO2 41 | HCO3 22 | Lactato 1,8 | Na 134 | K 3,9"); ELETRÓLITOS DA GASOMETRIA FICAM AQUI, NUNCA NA LINHA DO LABORATÓRIO.
 ECG / ECOCARDIOGRAMA / DOPPLER MMII / ANGIOTC / OUTRAS IMAGENS: SOMENTE SE CITADOS, COM DATA E ACHADO DOCUMENTADO; SE MENCIONADOS COMO PENDENTES, "NÃO REALIZADO ATÉ O MOMENTO".
 
 PROBLEMAS ATIVOS E STATUS:
@@ -2337,6 +2341,8 @@ AVALIAÇÃO DE ESPECIALIDADE ___ (SE APLICÁVEL)
 COMUNICAÇÃO:
 FAMÍLIA ACOLHIDA E ORIENTADA SOBRE AS HIPÓTESES DIAGNÓSTICAS, A TERAPÊUTICA E AS EXPECTATIVAS PROGNÓSTICAS DO CASO.
 EQUIPE MULTIPROFISSIONAL CIENTE.
+
+${EXAM_LINES_RULES}
 
 ${contextData}`;
 
@@ -2373,8 +2379,8 @@ EXT.:
 NEURO.:
 
 EXAMES COMPLEMENTARES (SOMENTE OS CITADOS NO INPUT, COM DATA E HORÁRIO)
-LABORATÓRIO (DATA/HORA): NA ___ | K ___ | CR ___ | UR ___ | GLICEMIA ___ | HB ___ | HT ___ | LEUCO ___ | PLAQ ___ | OUTROS ___
-GASOMETRIA (DATA/HORA): PH ___ | PCO2 ___ | HCO3 ___ | BE ___ | PO2 ___ | SAT ___ | LACTATO ___
+LABORATÓRIO (DATA/HORA): SIGLA E VALOR DE CADA EXAME DO LABORATÓRIO CITADO, SEPARADOS POR " | " (EX.: "LABORATÓRIO (20/12 06:00): Na 138 | K 4,1 | Cr 1,2 | Ur 48 | Hb 9,8 | Leuco 12.400 | Plaq 210.000"). SÓ OS CITADOS; NENHUMA SIGLA SEM VALOR.
+GASOMETRIA [ARTERIAL/VENOSA] (DATA/HORA): SIGLA E VALOR DE CADA PARÂMETRO DA GASOMETRIA CITADO (EX.: "GASOMETRIA ARTERIAL (20/12 06:10): pH 7,36 | pCO2 41 | HCO3 22 | Lactato 1,8 | Na 134 | K 3,9"); ELETRÓLITOS DA GASOMETRIA FICAM AQUI, NUNCA NA LINHA DO LABORATÓRIO.
 CULTURAS / IMAGENS / OUTROS: (DATA E ACHADO DOCUMENTADO; PENDENTES COMO "EM ANDAMENTO")
 (TENDÊNCIA EM QUEDA, EM ELEVAÇÃO OU ESTÁVEL SOMENTE COM DOIS OU MAIS VALORES DATADOS NA FONTE)
 
@@ -2394,6 +2400,8 @@ PENDÊNCIAS:
 
 COMUNICAÇÃO:
 (SOMENTE SE INFORMADA: COM QUEM, O QUE FOI COMUNICADO; SEM DADO: "não informado")
+
+${EXAM_LINES_RULES}
 
 ${contextData}`;
 
@@ -2470,8 +2478,8 @@ EXT.:
 NEURO.:
 
 EXAMES COMPLEMENTARES (SOMENTE OS CITADOS NO INPUT, COM DATA E HORÁRIO)
-LABORATÓRIO (DATA/HORA): NA ___ | K ___ | CR ___ | UR ___ | GLICEMIA ___ | HB ___ | HT ___ | LEUCO ___ | PLAQ ___ | OUTROS ___
-GASOMETRIA (DATA/HORA): PH ___ | PCO2 ___ | HCO3 ___ | BE ___ | PO2 ___ | SAT ___ | LACTATO ___
+LABORATÓRIO (DATA/HORA): SIGLA E VALOR DE CADA EXAME DO LABORATÓRIO CITADO, SEPARADOS POR " | " (EX.: "LABORATÓRIO (20/12 06:00): Na 138 | K 4,1 | Cr 1,2 | Ur 48 | Hb 9,8 | Leuco 12.400 | Plaq 210.000"). SÓ OS CITADOS; NENHUMA SIGLA SEM VALOR.
+GASOMETRIA [ARTERIAL/VENOSA] (DATA/HORA): SIGLA E VALOR DE CADA PARÂMETRO DA GASOMETRIA CITADO (EX.: "GASOMETRIA ARTERIAL (20/12 06:10): pH 7,36 | pCO2 41 | HCO3 22 | Lactato 1,8 | Na 134 | K 3,9"); ELETRÓLITOS DA GASOMETRIA FICAM AQUI, NUNCA NA LINHA DO LABORATÓRIO.
 CULTURAS / IMAGENS / OUTROS: (DATA E ACHADO DOCUMENTADO; PENDENTES COMO "EM ANDAMENTO")
 (NÃO LIMITE "OUTROS" AOS CAMPOS DO EXEMPLO. PRESERVE TODOS OS EXAMES, FRAÇÕES, CONTAGENS, ESCALAS E RESULTADOS INFORMADOS, SEM TROCAR RÓTULO OU VALOR.)
 
@@ -2506,6 +2514,8 @@ REGRAS FINAIS DE FIDELIDADE
 - Em CONDUTAS, preserve cada conduta expressamente informada sem alterar seu sentido. Não substitua "conforme necessidade" por uma frequência nem "conforme protocolo" por dose ou duração inventada.
 - Não classifique fenitoína ou outro anticonvulsivante como profilaxia do bloco P. Esse item é reservado às profilaxias explicitamente identificadas na fonte, como tromboembolismo venoso ou lesão aguda de mucosa gástrica.
 - Antes de responder, faça uma conferência silenciosa da ordem e presença de todos os blocos, da cobertura integral dos fatos, da fidelidade dos rótulos e valores, das sete linhas dos parâmetros clínicos, das oito linhas do gerenciamento de risco e da ausência de marcadores antes dos títulos.
+
+${EXAM_LINES_RULES}
 
 ${contextData}`;
 

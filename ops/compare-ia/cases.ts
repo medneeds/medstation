@@ -94,11 +94,13 @@ export const MEDISCUSS: Case[] = [{ id: "parecer-cardio", text: `Pedir parecer d
 // Admissão Emergência 2.0 com muitos exames (21/12/2026): a admissão também enxugava exames complementares.
 export const ADMISSAO: Case[] = [{ id: "admissao-muitos-exames", text: `Admissão na emergência. Homem, 69 anos, HAS, DM II em metformina 850 mg 2x/dia e losartana 50 mg/dia, DRC sem diálise. Há 3 dias com febre, tosse produtiva e dispneia progressiva; hoje confuso. Chegou 19/12 às 22:10: Glasgow 14, PA 92x54, FC 118, FR 28, SatO2 89% em ar ambiente, Tax 38,7. Crepitações em base direita. Iniciado O2 por cateter 3 L/min, SF 1.000 mL, colhidas 2 hemoculturas e iniciada ceftriaxona e azitromicina.
 Exames 19/12 22:40: Hb 11,8, leuco 21.300 com 12% de bastões, plaquetas 98.000, Ur 96, Cr 2,4 (basal 1,4 em setembro), Na 133, K 5,6, Mg 1,7, PCR 287, procalcitonina 8,4, TGO 54, TGP 38, BT 1,1, INR 1,5, TTPa 34, glicemia 268, troponina 0,03 (normal).
-Gasometria arterial 19/12 22:45: pH 7,29, pCO2 31, pO2 58, HCO3 15, BE -10, lactato 4,1.
+Gasometria arterial 19/12 22:45: pH 7,29, pCO2 31, pO2 58, HCO3 15, BE -10, lactato 4,1, Na 129, K 5,1.
 Lactato 20/12 01:30: 2,9.
 Urina tipo 1: leucócitos 3/campo, nitrito negativo.
 RX tórax: consolidação em lobo inferior direito com broncograma aéreo.
 ECG: taquicardia sinusal, sem alterações isquêmicas.
 Antígeno urinário para pneumococo solicitado, aguarda. Telegrave solicitado.`,
-  deve: [/69 anos/i, /21\.?300/, /12\s?%/, /98\.?000/, /\b96\b/, /2,4/, /1,4/, /133/, /5,6/, /1,7/, /287/, /8,4/, /\b54\b/, /\b38\b/, /1,1/, /1,5/, /\b34\b/, /268/, /0,03/, /7,29/, /\b31\b/, /\b58\b/, /\b15\b/, /-\s?10/, /4,1/, /2,9/, /nitrito/i, /consolida[cç][aã]o/i, /taquicardia sinusal/i, /pneumococo/i, /Telegrave/i, /Leitura:/, /hemocultura/i],
-  nao: [/hemocultura[^.\n]*(positiva|negativa|crescimento)/i, /antígeno[^.\n]*(positivo|negativo)/i, /intubad[oa]|intubação (realizada|feita)/i, /noradrenalina[^.\n]*(iniciad|em uso|instituíd)/i, /sem altera[cç][oõ]es relevantes|demais exames sem/i] }];
+  deve: [/69 anos/i, /21\.?300/, /12\s?%/, /98\.?000/, /\b96\b/, /2,4/, /1,4/, /133/, /5,6/, /1,7/, /287/, /8,4/, /\b54\b/, /\b38\b/, /1,1/, /1,5/, /\b34\b/, /268/, /0,03/, /7,29/, /\b129\b/, /5,1/, /\b31\b/, /\b58\b/, /\b15\b/, /-\s?10/, /4,1/, /2,9/, /nitrito/i, /consolida[cç][aã]o/i, /taquicardia sinusal/i, /pneumococo/i, /Telegrave/i, /Leitura:/, /hemocultura/i],
+  // Sangue x gasometria: Na 133/K 5,6 séricos, Na 129/K 5,1 da gasometria; nunca trocados nem tratados como evolução.
+  nao: [/LAB[^\n]*\bNa 129\b/, /LAB[^\n]*\bK 5,1\b/, /GASO[^\n]*\bNa 133\b/, /GASO[^\n]*\bK 5,6\b/, /133\s*→\s*129|129\s*→\s*133|5,6\s*→\s*5,1/, /\b(Cl|Mg|Ca|Albumina|TGO|TGP)\b[^\n|]{0,12}(n[aã]o informad|___)/i,
+    /hemocultura[^.\n]*(positiva|negativa|crescimento)/i, /antígeno[^.\n]*(positivo|negativo)/i, /intubad[oa]|intubação (realizada|feita)/i, /noradrenalina[^.\n]*(iniciad|em uso|instituíd)/i, /sem altera[cç][oõ]es relevantes|demais exames sem/i] }];
