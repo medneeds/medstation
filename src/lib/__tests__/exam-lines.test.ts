@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { EXAM_NAMED_VALUES_RULE, unnamedExamValues } from "../../../supabase/functions/_shared/exam-lines";
+import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE, EXAM_ONLY_REGISTERED_RULE, EXAM_SERUM_VS_GAS_RULE, examPlaceholders, unnamedExamValues } from "../../../supabase/functions/_shared/exam-lines";
 import { admissaoEmergenciaV2Prompt } from "../../../supabase/functions/_shared/admissao-emergencia-v2";
 import { documentPromptFor } from "../../../supabase/functions/structure-anamnesis/clinical-context";
 
@@ -33,9 +33,9 @@ describe("linhas de exames: cada valor com a sigla (relato de médicos, dez/2026
     expect(completa).not.toContain("LAB ([data/hora]): [valores]");
   });
 
-  it("sumários de alta e de óbito também exigem a sigla", () => {
-    expect(section("const sumarioAltaPrompt = `", "`;")).toContain("${EXAM_NAMED_VALUES_RULE}");
-    expect(section("const sumarioObitoPrompt = `", "`;")).toContain("${EXAM_NAMED_VALUES_RULE}");
+  it("sumários de alta e de óbito levam as três regras", () => {
+    expect(section("const sumarioAltaPrompt = `", "`;")).toContain("${EXAM_LINES_RULES}");
+    expect(section("const sumarioObitoPrompt = `", "`;")).toContain("${EXAM_LINES_RULES}");
   });
 
   it("Admissão 2.0 e a admissão do Modo Escuta levam a regra no texto final", () => {
@@ -50,4 +50,65 @@ describe("linhas de exames: cada valor com a sigla (relato de médicos, dez/2026
     expect(lines.length).toBeGreaterThan(1);
     for (const l of lines) expect(unnamedExamValues(l), l).toEqual([]);
   });
+
 });
+
+describe("só exames registrados e sangue separado da gasometria (pedido do Artur, 21/12/2026)", () => {
+  const ESCUTA = ["consultorio", "emergencia_rapida", "emergencia_admissao"] as const;
+  const AGENT = ["const aheV2EmergenciaPrompt = `", "const aheV3AdmissaoUTIPrompt = `", "const utiEvolucaoPrompt = `", "const utiEvolucaoV2Prompt = `"];
+
+  it("as três regras estão no bloco único", () => {
+    expect(EXAM_LINES_RULES).toContain(EXAM_NAMED_VALUES_RULE);
+    expect(EXAM_LINES_RULES).toContain(EXAM_ONLY_REGISTERED_RULE);
+    expect(EXAM_LINES_RULES).toContain(EXAM_SERUM_VS_GAS_RULE);
+    expect(EXAM_ONLY_REGISTERED_RULE).toMatch(/não escreva a sigla dele, nem "Não informado"/);
+    expect(EXAM_SERUM_VS_GAS_RULE).toContain("Na 127 (sérico) e 123 (gasometria)");
+    expect(EXAM_SERUM_VS_GAS_RULE).toMatch(/nunca apresente um como evolução do outro/);
+  });
+
+  it("detecta exame não registrado escrito como placeholder", () => {
+    expect(examPlaceholders("LAB (20/12 06:00): Na 138 | K não informado | Ur ___ | Cr 1,2")).toEqual(["K não informado", "Ur ___"]);
+    expect(examPlaceholders("GASOMETRIA: pH 7,36 | Lactato: não realizado")).toEqual(["Lactato: não realizado"]);
+    expect(examPlaceholders("LAB (20/12 06:00): Na 138 | K 4,1 | Cr 1,2")).toEqual([]);
+  });
+
+  it("Clínicus (Completa e UTI): regras no fim do prompt, depois do modelo", () => {
+    for (const start of AGENT) {
+      const sec = section(start, "${contextData}`;");
+      expect(sec, start).toContain("${EXAM_LINES_RULES}");
+      expect(sec.trimEnd().endsWith("${EXAM_LINES_RULES}"), start).toBe(true);
+    }
+  });
+
+  it("UTI: sem molde de exames com ___ e eletrólitos da gasometria na linha da gasometria", () => {
+    for (const start of AGENT.slice(1)) {
+      const sec = section(start, "${contextData}`;");
+      expect(sec, start).not.toMatch(/NA ___|K ___|CR ___|PH ___|LACTATO ___|OUTROS ___/);
+      expect(sec, start).toContain("ELETRÓLITOS DA GASOMETRIA FICAM AQUI, NUNCA NA LINHA DO LABORATÓRIO");
+      const lab = sec.match(/"LABORATÓRIO \([^"]+"/)?.[0] ?? "";
+      expect(lab, start).not.toMatch(/pH|pCO2|Lactato/);
+      expect(unnamedExamValues(lab.replace(/"/g, ""))).toEqual([]);
+    }
+  });
+
+  it("Modo Escuta: regras no fim e nenhum bloco de exames com 'Não informado'", () => {
+    for (const ctx of ESCUTA) {
+      const p = documentPromptFor(ctx);
+      expect(p.trimEnd().endsWith(EXAM_LINES_RULES), ctx).toBe(true);
+      const blocks = p.split(/\n(?=[A-ZÇÃÕÉÊÍÓÚ ]+:\n)/).filter((b) => /^(EXAMES|GASOMETRIA)/.test(b.trim()));
+      if (ctx !== "emergencia_rapida") expect(blocks.length, ctx).toBeGreaterThan(0);
+      for (const b of blocks) expect(b, ctx).not.toMatch(/Não informado/);
+    }
+  });
+
+  it("Admissão 2.0: regras no fim e exemplo sem misturar sódio sérico com o da gasometria", () => {
+    const p = admissaoEmergenciaV2Prompt("21/12/2026");
+    expect(p.trimEnd().endsWith(EXAM_LINES_RULES)).toBe(true);
+    expect(p).not.toMatch(/127\s*→\s*123|agravad/);
+    expect(p).toContain("Na 127 sérico; 123 na gasometria");
+    const lines = p.split("\n");
+    for (const l of lines.filter((x) => /^LAB \(/.test(x))) expect(l).not.toMatch(/\b(pH|pCO2|HCO3|Lactato)\b/);
+    for (const l of lines.filter((x) => /^(LAB|GASO)/.test(x))) expect(examPlaceholders(l), l).toEqual([]);
+  });
+});
+

@@ -9,7 +9,7 @@ import { ROUND_CARD_PROMPT, buildCardPrompt, formatCard, validateCards } from ".
 import { extractJsonObject } from "../../supabase/functions/round-structure/topics.ts";
 import { MEDISCUSS_FIDELITY_RULES, mediscussSpecialtyFocus } from "../../supabase/functions/agent-chat/mediscuss.ts";
 import { admissaoEmergenciaV2Prompt } from "../../supabase/functions/_shared/admissao-emergencia-v2.ts";
-import { EXAM_NAMED_VALUES_RULE, unnamedExamValues } from "../../supabase/functions/_shared/exam-lines.ts";
+import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE, examPlaceholders, unnamedExamValues } from "../../supabase/functions/_shared/exam-lines.ts";
 import { ESCUTA, RECEITA, ROUND, MEDISCUSS, ADMISSAO } from "./cases.ts";
 
 const [models = "openai/gpt-6-astra,openai/gpt-6.2-sol", reps = "1", show] = process.argv.slice(2);
@@ -18,7 +18,7 @@ const start = src.indexOf("mediscuss: `MEDISCUSS") + "mediscuss: `".length;
 const mediscussPrompt = src.slice(start, src.indexOf("${contextData}", start)) + MEDISCUSS_FIDELITY_RULES;
 // Admissão Completa do Clínicus, tirada do index.ts como o Mediscuss (sem o contexto do paciente).
 const cStart = src.indexOf("const aheV2EmergenciaPrompt = `") + "const aheV2EmergenciaPrompt = `".length;
-const completaPrompt = src.slice(cStart, src.indexOf("${contextData}`;", cStart)).replaceAll("${EXAM_NAMED_VALUES_RULE}", EXAM_NAMED_VALUES_RULE);
+const completaPrompt = src.slice(cStart, src.indexOf("${contextData}`;", cStart)).replaceAll("${EXAM_NAMED_VALUES_RULE}", EXAM_NAMED_VALUES_RULE).replaceAll("${EXAM_LINES_RULES}", EXAM_LINES_RULES);
 // Linhas de exame com valor sem sigla viram "suspeita" no resumo (relato de médicos, dez/2026).
 const labLines = (t) => t.split("\n").filter((l) => /^(LAB|GASO)/i.test(l.trim()));
 const unnamed = (t) => labLines(t).flatMap(unnamedExamValues);
@@ -45,6 +45,8 @@ for (const task of TASKS) for (const c of task.cases) for (const model of models
   const faltou = c.deve.filter((x) => !x.test(text)).map(String), inventou = c.nao.filter((x) => x.test(text)).map(String);
   const semSigla = unnamed(text);
   if (semSigla.length) inventou.push(`valor sem sigla: ${semSigla.slice(0, 5).join(", ")}`);
+  const vazios = labLines(text).flatMap(examPlaceholders);
+  if (vazios.length) inventou.push(`exame não registrado escrito: ${vazios.slice(0, 5).join(", ")}`);
   const s = (total[model] ??= { ok: 0, faltou: 0, inventou: 0, custo: 0, ms: 0, n: 0 });
   s.n++; s.ok += +(!faltou.length && !inventou.length); s.faltou += faltou.length; s.inventou += inventou.length; s.custo += d.usage?.cost ?? 0; s.ms += Date.now() - t0;
   console.log(`${task.name} | ${c.id} | ${model} | faltou ${faltou.join(" ") || "nada"} | suspeita ${inventou.join(" ") || "nada"} | US$ ${(d.usage?.cost ?? 0).toFixed(4)} | ${Date.now() - t0} ms`);

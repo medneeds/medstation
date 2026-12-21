@@ -2,7 +2,7 @@
 // O documento final segue os títulos e as regras de fidelidade do Clínicus.
 import { primaryCareModel } from "../_shared/primary-care-notes.ts";
 import { admissaoEmergenciaV2Prompt } from "../_shared/admissao-emergencia-v2.ts";
-import { EXAM_NAMED_VALUES_RULE } from "../_shared/exam-lines.ts";
+import { EXAM_LINES_RULES } from "../_shared/exam-lines.ts";
 
 export const CLINICAL_CONTEXTS = ["consultorio", "emergencia_rapida", "emergencia_admissao", "emergencia_admissao_v2", "psf", "soap"] as const;
 export type ClinicalContext = typeof CLINICAL_CONTEXTS[number];
@@ -66,7 +66,7 @@ EXAME FÍSICO:
 [Somente o que foi verbalizado.]
 
 EXAMES COMPLEMENTARES:
-[Resultados trazidos ou citados, com data se dita.]
+[Resultados trazidos ou citados, com data se dita. Sem exame citado, omita este bloco.]
 
 HIPÓTESES DIAGNÓSTICAS:
 [Lista com fundamento.]
@@ -123,7 +123,7 @@ ${FIDELITY_RULES}
 
 HDA: frase de identificação (idade, sexo, antecedentes relacionados ao quadro, motivo da entrada) e narrativa clínico-cronológica encadeada até a chegada e as condutas iniciais.
 
-EXAMES: laboratório e gasometria nunca se misturam; cada coleta em linha própria com data e hora, se ditas ("data/hora não informada" se não). Apenas valores citados, sem interpretar além deles. ${EXAM_NAMED_VALUES_RULE} Imagem e ECG só com o laudo ou achado citado.
+EXAMES: laboratório e gasometria nunca se misturam; cada coleta em linha própria com data e hora, se ditas ("data/hora não informada" se não). Apenas valores citados, sem interpretar além deles. Imagem e ECG só com o laudo ou achado citado.
 
 HIPÓTESES: por prioridade, apenas sustentadas pela consulta, cada uma com o fundamento. Diferencie confirmado, hipótese e comorbidade.
 
@@ -157,13 +157,13 @@ EXAME FÍSICO:
 [Somente o que foi verbalizado, por sistema.]
 
 EXAMES LABORATORIAIS:
-[Linhas por coleta ou "Não informado".]
+[Linhas por coleta, só com os exames citados. Sem exame de laboratório citado, omita este bloco.]
 
 GASOMETRIA:
-[Linhas por coleta ou "Não informado".]
+[Linhas por coleta, só com os parâmetros citados. Sem gasometria citada, omita este bloco.]
 
 EXAMES DE IMAGEM E ECG:
-[Conforme citado ou "Não informado".]
+[Conforme citado. Sem imagem ou ECG citado, omita este bloco.]
 
 HIPÓTESES DIAGNÓSTICAS:
 [Lista com fundamento.]
@@ -189,9 +189,10 @@ DATA: use a data de hoje informada abaixo.`;
 export function documentPromptFor(context: ClinicalContext, today = ""): string {
   if (context === "emergencia_admissao_v2") return admissaoEmergenciaV2Prompt(today || "não informada");
   if (context === "psf" || context === "soap") return primaryCarePrompt(context);
-  if (context === "emergencia_rapida") return EMERGENCIA_RAPIDA;
-  if (context === "emergencia_admissao") return EMERGENCIA_ADMISSAO;
-  return CONSULTORIO;
+  // Regras das linhas de exames por último: prevalecem sobre "Dado ausente: Não informado".
+  if (context === "emergencia_rapida") return `${EMERGENCIA_RAPIDA}\n\n${EXAM_LINES_RULES}`;
+  if (context === "emergencia_admissao") return `${EMERGENCIA_ADMISSAO}\n\n${EXAM_LINES_RULES}`;
+  return `${CONSULTORIO}\n\n${EXAM_LINES_RULES}`;
 }
 
 /** Orientação curta para a estruturação ao vivo por campos. */
