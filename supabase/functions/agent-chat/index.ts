@@ -9,6 +9,7 @@ import { isReceitaRequest, RECEITA_FINAL_RULES } from "./receita.ts";
 import { AI_PRESCRIPTION_NOTICE } from "../_shared/ai-prescription-notice.ts";
 import { selectAgentModel } from "./model-routing.ts";
 import { ADMISSAO_EMERGENCIA_V2_TEMPLATE, admissaoEmergenciaV2Prompt } from "../_shared/admissao-emergencia-v2.ts";
+import { EXAM_NAMED_VALUES_RULE } from "../_shared/exam-lines.ts";
 import { openRouterChat } from "../_shared/openrouter.ts";
 import { buildOperadorPrompt, isOperadorAction, validateOperadorRequest } from "./operador.ts";
 import { buildAfastamentoPrompt, validateCodexusRequest } from "./codexus-afastamento.ts";
@@ -2065,7 +2066,7 @@ CURSO CLÍNICO
 Narrativa clínico-cronológica do período: condutas instituídas (antibióticos com dia e esquema, suportes, procedimentos, desmames), resposta terapêutica correlacionada aos marcadores laboratoriais e clínicos, intercorrências. Preserve datas, horários, doses e valores exatamente como informados.
 
 EXAMES COMPLEMENTARES
-Laboratório: uma linha por coleta, começando por data/hora, valores separados por " | " (ex.: 10/10 08:00: Hb 11,2 | Leuco 14.300 | PCR 18 | Cr 1,4). Coloque a coleta de entrada e a mais recente para permitir comparação.
+Laboratório: uma linha por coleta, começando por data/hora, valores separados por " | " (ex.: 10/10 08:00: Hb 11,2 | Leuco 14.300 | PCR 18 | Cr 1,4). ${EXAM_NAMED_VALUES_RULE} Coloque a coleta de entrada e a mais recente para permitir comparação.
 Gasometria: sempre em linha própria, separada do laboratório, com tipo (arterial/venosa) e data/hora.
 Imagem e outros: um por linha, com data e conclusão.
 Nunca misture gasometria com laboratório. Nunca reinterprete rótulos ou valores.
@@ -2117,7 +2118,7 @@ EVENTO FINAL
 Sequência do evento de óbito com data e hora: parada cardiorrespiratória, manobras de reanimação (duração, ritmos, drogas utilizadas), resposta ou ausência de resposta, horário do óbito e médico responsável pela confirmação. Se a fonte não trouxer algum desses dados, escreva "Não informado". Nunca presuma que houve RCP se a fonte não disser.
 
 EXAMES COMPLEMENTARES
-Laboratório: uma linha por coleta, começando por data/hora, valores separados por " | ". Coloque a coleta de entrada e a mais recente.
+Laboratório: uma linha por coleta, começando por data/hora, valores separados por " | ". Coloque a coleta de entrada e a mais recente. ${EXAM_NAMED_VALUES_RULE}
 Gasometria: sempre em linha própria, separada do laboratório, com tipo (arterial/venosa) e data/hora.
 Imagem e outros: um por linha, com data e conclusão.
 Nunca misture gasometria com laboratório. Nunca reinterprete rótulos ou valores.
@@ -2163,8 +2164,9 @@ Em seguida, narrativa clínico-cronológica encadeada: início, características
 
 EXAMES — SEPARAÇÃO RIGOROSA
 - Laboratório e gasometria NUNCA se misturam. Cada coleta em linha própria, com data e hora exatas da fonte (ou "data/hora não informada").
-- LAB (DD/MM HH:MM): Hb | Ht | Leuco | Seg | Bast | Linf | Pqt | Ur | Cr | Na | K | Cl | Mg | Ca | TGO | TGP | BT | FA | GGT | Amilase | Lipase | TAP/INR | TTPa | PCR | Lactato sérico (se coletado no laboratório) — apenas os informados, nessa ordem, sem unidades.
-- GASOMETRIA [ARTERIAL/VENOSA, conforme a fonte] (DD/MM HH:MM): pH | pCO2 | pO2 | HCO3 | BE | SatO2 | Lactato | eletrólitos da gasometria — apenas os informados. Se o tipo não for informado, escreva "tipo não informado".
+- ${EXAM_NAMED_VALUES_RULE}
+- LAB (DD/MM HH:MM): sigla e valor de cada exame informado, separados por " | ", sem unidades, nesta ordem quando houver: Hb, Ht, Leuco, Seg, Bast, Linf, Pqt, Ur, Cr, Na, K, Cl, Mg, Ca, TGO, TGP, BT, FA, GGT, Amilase, Lipase, TAP/INR, TTPa, PCR, Lactato sérico (se coletado no laboratório). Exame não informado não aparece. Exemplo: "LAB (18/12 16:55): Hb 12,1 | Leuco 17.360 | Seg 89% | Pqt 255.000 | Ur 67 | Cr 1,44 | Na 127 | K 3,9".
+- GASOMETRIA [ARTERIAL/VENOSA, conforme a fonte] (DD/MM HH:MM): sigla e valor de cada parâmetro informado, nesta ordem quando houver: pH, pCO2, pO2, HCO3, BE, SatO2, Lactato, eletrólitos da gasometria. Exemplo: "GASOMETRIA ARTERIAL (18/12 20:48): pH 7,51 | pCO2 26 | HCO3 20,7 | Lactato 2,6". Se o tipo não for informado, escreva "tipo não informado".
 - Coletas seriadas: uma linha por coleta, em ordem cronológica.
 - Após as linhas, uma impressão sintética curta apenas com as alterações presentes, sem interpretar além do que os valores sustentam.
 - Imagem e ECG: modalidade, data/hora e laudo/achado conforme a fonte. Não crie laudo.
@@ -2224,8 +2226,8 @@ Neurológico: [ ]
 Extremidades: [ ]
 
 EXAMES LABORATORIAIS:
-LAB ([data/hora]): [valores]
-GASOMETRIA [tipo] ([data/hora]): [valores]
+LAB ([data/hora]): [sigla valor | sigla valor | ...]
+GASOMETRIA [tipo] ([data/hora]): [sigla valor | sigla valor | ...]
 Impressão: [alterações presentes]
 
 EXAMES DE IMAGEM:
