@@ -7,7 +7,7 @@ import { documentPromptFor, cleanDocument } from "../../supabase/functions/struc
 import { prescriptionPromptFor, cleanPrescription } from "../../supabase/functions/structure-anamnesis/prescription.ts";
 import { ROUND_CARD_PROMPT, buildCardPrompt, formatCard, validateCards } from "../../supabase/functions/round-structure/card.ts";
 import { extractJsonObject } from "../../supabase/functions/round-structure/topics.ts";
-import { MEDISCUSS_FIDELITY_RULES } from "../../supabase/functions/agent-chat/mediscuss.ts";
+import { MEDISCUSS_FIDELITY_RULES, mediscussSpecialtyFocus } from "../../supabase/functions/agent-chat/mediscuss.ts";
 import { ESCUTA, RECEITA, ROUND, MEDISCUSS } from "./cases.ts";
 
 const [models = "openai/gpt-6-astra,openai/gpt-6.2-sol", reps = "1", show] = process.argv.slice(2);
@@ -22,13 +22,13 @@ const TASKS = [
   { name: "Escuta, receita", cases: RECEITA, system: prescriptionPromptFor("consultorio"), user: (c) => talk(c.text), out: cleanPrescription },
   { name: "Round", cases: ROUND, system: ROUND_CARD_PROMPT, user: (c) => buildCardPrompt({ roundDate: "2026-12-16", team: ["Medicina", "Enfermagem", "Fisioterapia"], all: P, focus: P, first: true, lines: toLines(c.lines) }),
     out: (t) => { let n = 0; return validateCards(extractJsonObject(t), P, { duration: 90, newId: () => `i${++n}`, allowUnknown: true }).map((c) => `LEITO ${c.bedLabel ?? "?"}\n${formatCard(c)}`).join("\n\n"); } },
-  { name: "Mediscuss", cases: MEDISCUSS, system: mediscussPrompt, user: (c) => c.text, out: (t) => t },
+  { name: "Mediscuss", cases: MEDISCUSS, system: (c) => mediscussPrompt + mediscussSpecialtyFocus(c.specialty), user: (c) => c.text, out: (t) => t },
 ];
 const total = {};
 for (const task of TASKS) for (const c of task.cases) for (const model of models.split(",")) for (let i = 0; i < +reps; i++) {
   const t0 = Date.now();
   const r = await fetch("https://openrouter.ai/api/v1/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: 4000, messages: [{ role: "system", content: task.system }, { role: "user", content: task.user(c) }] }) });
+    body: JSON.stringify({ model, max_tokens: 4000, messages: [{ role: "system", content: typeof task.system === "function" ? task.system(c) : task.system }, { role: "user", content: task.user(c) }] }) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { console.log(`${task.name} | ${c.id} | ${model} | recusado ${r.status}`); continue; }
   const text = task.out(String(d.choices?.[0]?.message?.content ?? ""));

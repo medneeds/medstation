@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveUserAccess, accessDeniedResponse } from "../_shared/access-control.ts";
 import { buildProfessorPrompt, isProfessorStyle, validateProfessorRequest } from "./professor.ts";
-import { MEDISCUSS_FIDELITY_RULES } from "./mediscuss.ts";
+import { MEDISCUSS_FIDELITY_RULES, mediscussSpecialtyFocus } from "./mediscuss.ts";
 import { UTI_CONDUTAS_BLOCK, UTI_PARAMETROS_BLOCK, isUtiEvolucaoTemplate, utiAntibioticBlock, utiEvolucaoFidelityRules, utiReferenceDate } from "./uti-evolucao.ts";
 import { isReceitaRequest, RECEITA_FINAL_RULES } from "./receita.ts";
 import { AI_PRESCRIPTION_NOTICE } from "../_shared/ai-prescription-notice.ts";
@@ -1955,7 +1955,7 @@ DADOS DESORGANIZADOS E EXAMES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Se o relato vier confuso ou fragmentado: organize cronologicamente, elimine repetições, preserve dados importantes, aponte conflitos só quando clinicamente relevantes, não invente conclusão. Em conflito, use: "Há relato divergente quanto a [informação], porém nos dados atuais predomina [informação mais recente ou mais consistente]."
-Integre apenas os exames relevantes ao motivo do parecer; não copie listas extensas; destaque alterações críticas.
+Inclua todos os exames enviados, com valores e datas: primeiro os que respondem à pergunta da especialidade, com sua leitura, depois os demais; exames normais podem ser agrupados citando quais são; destaque alterações críticas.
 Cite as condutas já realizadas quando importantes (analgesia, antibioticoterapia, hidratação, expansão volêmica, oxigenoterapia, VM, DVA, anticoagulação, transfusão, sedação, exames solicitados, pareceres prévios). Não sugira que algo foi feito se não foi informado.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -2969,27 +2969,16 @@ ${contextData}`;
         transferencia: "MODO SELECIONADO: gere obrigatoriamente no formato SOLICITAÇÃO DE TRANSFERÊNCIA / REGULAÇÃO.",
         evolucao: "MODO SELECIONADO: gere obrigatoriamente no formato EVOLUÇÃO para discussão de caso.",
       };
-      const specialtyLabels: Record<string, string> = {
-        cardiologia: "Cardiologia",
-        neurologia: "Neurologia",
-        neurocirurgia: "Neurocirurgia",
-        cirurgia: "Cirurgia Geral",
-        infectologia: "Infectologia",
-        hematologia: "Hematologia",
-        nefrologia: "Nefrologia",
-        ortopedia: "Ortopedia",
-      };
       const extra: string[] = [];
       if (mediscussMode && mediscussMode !== "auto" && modeInstructions[mediscussMode]) {
         extra.push(modeInstructions[mediscussMode]);
       }
-      if (mediscussSpecialty && mediscussSpecialty !== "auto" && specialtyLabels[mediscussSpecialty]) {
-        extra.push(`ÊNFASE POR ESPECIALIDADE: priorize e organize as informações relevantes para ${specialtyLabels[mediscussSpecialty]}, destacando os dados que o especialista dessa área precisa para responder ao caso.`);
-      }
+
       if (extra.length > 0) {
         systemPrompt += `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nINSTRUÇÕES ADICIONAIS DO MÉDICO SOLICITANTE:\n${extra.join("\n")}`;
       }
       systemPrompt += MEDISCUSS_FIDELITY_RULES;
+      if (mediscussSpecialty && mediscussSpecialty !== "auto") systemPrompt += mediscussSpecialtyFocus(mediscussSpecialty);
     }
 
     // Indicador de confiança / força da recomendação (assistentes baseados em evidência)

@@ -16,4 +16,26 @@ TRAVAS DE FIDELIDADE (PRIORIDADE SOBRE QUALQUER MODELO DE TEXTO ACIMA)
 6. Não acrescente gravidade, risco, urgência ou indispensabilidade que não decorra diretamente dos dados (risco iminente, essencial, imprescindível, múltiplas transfusões). Não acrescente parecer de outra especialidade, plano, pendência ou critério de alta que o médico não enviou. A especialidade do parecer é a que o médico pediu.
 7. Medicamentos: copie a classe correta (anticoagulante não é antiagregante) e não diga que um esquema está otimizado ou foi ajustado sem essa informação.
 8. Quando o médico informar piora em relação ao estado basal (por exemplo Glasgow abaixo do habitual), deixe essa piora explícita.
-9. Antes de entregar, confira em silêncio cada frase contra os dados enviados e apague o que não tiver origem neles. Não mostre essa conferência.`;
+9. Omitir o que foi enviado também é erro. "Omita a frase" vale só para dado que não veio; todo dado enviado entra no texto. Todo exame complementar enviado (laboratório, gasometria, culturas, imagem com laudo, ECG, eco, endoscopia e outros) aparece com valor, unidade quando informada e data ou horário quando informados. Não resuma exame alterado em "exames alterados", "sem alterações relevantes" ou "demais exames sem particularidades". Exames normais podem ser agrupados em uma frase curta, citando quais são.
+10. Organize os exames para a especialidade pedida: primeiro os que respondem à pergunta dessa especialidade, depois os demais. Logo após os primeiros, escreva a leitura do achado nos termos da especialidade (por exemplo, para a Cardiologia, supra de ST em parede inferior; para a Nefrologia, a razão da creatinina e o potássio), sempre ligada ao valor enviado e dentro dos critérios da regra 4. Leitura não é diagnóstico novo: o que for interpretação fica escrito como compatível com, sugere ou a correlacionar.
+11. Use o formato PARECER COMPLETO, com a seção EXAMES COMPLEMENTARES própria, quando os dados tiverem mais de três exames ou mais de um parágrafo, salvo se o médico pedir parecer curto. Mesmo no parecer curto, os exames que respondem à pergunta da especialidade entram com valor.
+12. Antes de entregar, confira em silêncio em duas direções: cada frase contra os dados enviados (apague o que não tiver origem neles) e cada dado enviado contra o texto (inclua o que ficou de fora, principalmente exames). Não mostre essa conferência.`;
+
+// Ênfase por especialidade escolhida no seletor. Entra junto das travas, no fim do prompt,
+// porque a lista longa do modelo de texto fica longe do fim e o modelo mais barato a esquecia.
+export const MEDISCUSS_SPECIALTY_FOCUS: Record<string, { label: string; items: string }> = {
+  cardiologia: { label: "Cardiologia", items: "dor torácica e suas características, tempo de início, fatores de risco, ECG (ritmo, segmento ST, parede), troponinas com valores e horários, ecocardiograma, BNP, instabilidade, arritmias e terapêutica antitrombótica e anti-isquêmica em uso" },
+  neurologia: { label: "Neurologia", items: "horário de início ou última vez visto bem, déficits focais, Glasgow e pupilas, NIHSS se informado, convulsão, PA, glicemia, TC e angioTC de crânio com laudo, anticoagulação e janela terapêutica" },
+  neurocirurgia: { label: "Neurocirurgia", items: "mecanismo do trauma, Glasgow inicial e atual, sedação, pupilas, sinais focais, TC de crânio ou coluna com laudo (hemorragia, desvio de linha média, hidrocefalia, fratura), coagulograma, plaquetas e antitrombóticos" },
+  cirurgia: { label: "Cirurgia Geral", items: "dor abdominal (local, tempo, peritonite), vômitos, febre, eliminações, leucograma, PCR, lactato, amilase ou lipase, bilirrubinas, imagem com laudo, instabilidade e jejum" },
+  infectologia: { label: "Infectologia", items: "foco, tempo de febre, sinais de sepse, leucograma, PCR, procalcitonina, lactato, culturas com material, data, agente e antibiograma, imagem, antimicrobianos com início e dia de uso, imunossupressão e dispositivos" },
+  hematologia: { label: "Hematologia", items: "hemograma completo com série (Hb, VCM, leucócitos com diferencial, plaquetas), reticulócitos, coagulograma, fibrinogênio, marcadores de hemólise, esfregaço, sangramentos, transfusões e anticoagulantes" },
+  nefrologia: { label: "Nefrologia", items: "creatinina e ureia com datas e basal, diurese, potássio, sódio, gasometria (pH, HCO3), volemia, urina tipo 1, DRC prévia e drogas nefrotóxicas" },
+  ortopedia: { label: "Ortopedia", items: "mecanismo do trauma, deformidade, exame neurovascular distal, radiografias e TC com laudo, fratura, luxação, exposição óssea e imobilização feita" },
+};
+
+export function mediscussSpecialtyFocus(specialty?: string): string {
+  const focus = specialty ? MEDISCUSS_SPECIALTY_FOCUS[specialty] : undefined;
+  if (!focus) return "";
+  return `\n\nESPECIALIDADE DO PARECER: ${focus.label}. O especialista precisa destes dados, quando enviados: ${focus.items}. Cada um que estiver nos dados entra no texto, com valor e data, seguido da leitura nos termos dessa especialidade (regra 10). Os que não vieram não são citados nem inventados.`;
+}

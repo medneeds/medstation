@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { selectAgentModel } from "../../../supabase/functions/agent-chat/model-routing";
-import { MEDISCUSS_FIDELITY_RULES } from "../../../supabase/functions/agent-chat/mediscuss";
+import { MEDISCUSS_FIDELITY_RULES, mediscussSpecialtyFocus } from "../../../supabase/functions/agent-chat/mediscuss";
 
 describe("IA de cada assistente", () => {
   it("Mediscuss usa a IA clínica", () => {
@@ -22,5 +22,16 @@ describe("IA de cada assistente", () => {
   it("KDIGO do Mediscuss segue a razão da creatinina (2,0 a 2,9 vezes = estágio 2)", () => {
     expect(MEDISCUSS_FIDELITY_RULES).toContain("2,0 a 2,9 vezes = estágio 2");
     expect(MEDISCUSS_FIDELITY_RULES).toContain("sem basal informada, não estadie");
+  });
+  it("Mediscuss não pode enxugar exames enviados e confere nas duas direções", () => {
+    expect(MEDISCUSS_FIDELITY_RULES).toContain("Omitir o que foi enviado também é erro");
+    expect(MEDISCUSS_FIDELITY_RULES).toContain("Todo exame complementar enviado");
+    expect(MEDISCUSS_FIDELITY_RULES).toContain("cada dado enviado contra o texto");
+  });
+  it("especialidade do Mediscuss entra no fim com a lista de dados; automático não acrescenta nada", () => {
+    expect(mediscussSpecialtyFocus("nefrologia")).toContain("ESPECIALIDADE DO PARECER: Nefrologia");
+    expect(mediscussSpecialtyFocus("nefrologia")).toContain("creatinina e ureia com datas e basal");
+    expect(mediscussSpecialtyFocus("auto")).toBe("");
+    expect(mediscussSpecialtyFocus(undefined)).toBe("");
   });
 });
