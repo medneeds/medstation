@@ -67,6 +67,32 @@ export default function StudioAssistantEditor() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
+  // Salva sozinho. O médico saía pelo menu lateral ou pelo cabeçalho sem passar pelo "Salvar"
+  // (o aviso só existia para fechar a aba) e o assistente criado sumia do chat e do menu.
+  const latest = useRef({ name, model, instructions, savedId, dirty, ready, deleted: false });
+  latest.current = { ...latest.current, name, model, instructions, savedId, dirty, ready };
+  const persistQuietly = () => {
+    const c = latest.current;
+    if (!c.ready || c.deleted || !c.dirty || !c.instructions.trim()) return undefined;
+    const saved = saveAssistant({ id: c.savedId, name: c.name.trim() || "Novo assistente", instructions: c.instructions.trim(), model: c.model });
+    latest.current = { ...c, savedId: saved.id, dirty: false };
+    return saved;
+  };
+  useEffect(() => {
+    if (!ready || !dirty || !instructions.trim()) return;
+    const t = window.setTimeout(() => {
+      const saved = persistQuietly();
+      if (!saved) return;
+      setName(saved.name);
+      setSnapshot({ name: saved.name, model: saved.model, instructions: saved.instructions });
+      if (!savedId) { setSavedId(saved.id); navigate(`/studio/assistente/${saved.id}`, { replace: true }); }
+    }, 1500);
+    return () => window.clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, dirty, name, instructions, model, savedId]);
+  // Ao sair da tela por qualquer caminho, grava o que ainda não foi salvo.
+  useEffect(() => () => { persistQuietly(); }, []);
+
   if (!ready) {
     return <div className="flex items-center justify-center gap-2 py-20 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Abrindo assistente...</div>;
   }
@@ -84,7 +110,7 @@ export default function StudioAssistantEditor() {
   };
   const saveOnly = () => { if (save()) toast.success("Assistente salvo."); };
   const saveAndUse = () => { const s = save(); if (s) navigate(`/studio/${createThread(s).id}`); };
-  const leave = () => { if (dirty && !window.confirm("Sair sem salvar as mudanças?")) return; navigate(-1); };
+  const leave = () => navigate(-1); // o que não foi salvo é gravado ao sair (persistQuietly)
   const openTest = () => { if (isMobile) setMobileTab("testar"); else { setSide("testar"); if (wide) toggleWide(); } };
   const toggleWide = () => {
     const p = sidePanel.current;
@@ -171,7 +197,7 @@ export default function StudioAssistantEditor() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Mais opções"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem className="gap-2" onSelect={() => { if (dirty && !window.confirm("Publicar a versão salva? As mudanças não salvas ficam de fora.")) return; navigate(`/prompteca?publicar=${savedId}`); }}>
+                <DropdownMenuItem className="gap-2" onSelect={() => { persistQuietly(); navigate(`/prompteca?publicar=${savedId}`); }}>
                   <Library className="h-4 w-4" /> Publicar na Prompteca
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -185,7 +211,7 @@ export default function StudioAssistantEditor() {
           {savedId && (
             <ConfirmDelete open={askDelete} onOpenChange={setAskDelete} title="Excluir este assistente?"
               description="Ele sai dos seus assistentes. As conversas feitas com ele continuam no histórico. Não dá para desfazer."
-              onConfirm={async () => { await deleteAssistant(savedId); navigate("/studio", { replace: true }); }} />
+              onConfirm={async () => { latest.current.deleted = true; await deleteAssistant(savedId); navigate("/studio", { replace: true }); }} />
           )}
         </div>
       </div>
