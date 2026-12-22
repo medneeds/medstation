@@ -851,6 +851,8 @@ export function ConsultationMode({ caseId, onExit }: ConsultationModeProps) {
                 ? 'Nota em quatro partes: subjetivo, objetivo, avaliação e plano'
                 : clinicalContext === 'enfermaria'
                   ? 'Admissão de enfermaria, no mesmo modelo da Admissão 2.0'
+                : clinicalContext === 'emergencia_evolucao'
+                  ? 'Evolução diária do paciente crítico na emergência (Intensivus)'
                 : clinicalContext === 'emergencia_rapida'
               ? 'Registro curto de pronto-socorro, com sinais de alarme e destino'
               : 'Admissão de emergência completa, com indicação de internação'}

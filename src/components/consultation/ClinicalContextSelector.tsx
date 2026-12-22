@@ -7,6 +7,7 @@ export const CLINICAL_CONTEXT_TITLES: Record<ClinicalContext, string> = {
   emergencia_rapida: "Emergência · Avaliação rápida",
   emergencia_admissao: "Emergência · Admissão completa",
   emergencia_admissao_v2: "Admissão Emergência 2.0",
+  emergencia_evolucao: "Emergência · Evolução diária (Intensivus)",
   enfermaria: "Admissão · Enfermaria",
   psf: "PSF · Medicina de Família e Comunidade",
   soap: "Nota SOAP",
@@ -20,7 +21,7 @@ interface Props {
 
 /** Consultório, PSF, SOAP, Enfermaria ou Emergência; na Emergência, avaliação rápida ou admissão completa. */
 export function ClinicalContextSelector({ value, onChange, className }: Props) {
-  const isEmergency = value === "emergencia_rapida" || value === "emergencia_admissao" || value === "emergencia_admissao_v2";
+  const isEmergency = value === "emergencia_rapida" || value === "emergencia_admissao" || value === "emergencia_admissao_v2" || value === "emergencia_evolucao";
   const pill = (active: boolean) =>
     cn(
       "inline-flex items-center justify-center gap-1.5 h-7 px-2.5 rounded-lg text-[11px] font-medium transition-all whitespace-nowrap",
@@ -66,6 +67,9 @@ export function ClinicalContextSelector({ value, onChange, className }: Props) {
           </button>
           <button type="button" aria-pressed={value === "emergencia_admissao_v2"} onClick={() => onChange("emergencia_admissao_v2")} className={pill(value === "emergencia_admissao_v2")} title="Admissão Emergência 2.0">
             Admissão 2.0
+          </button>
+          <button type="button" aria-pressed={value === "emergencia_evolucao"} onClick={() => onChange("emergencia_evolucao")} className={pill(value === "emergencia_evolucao")} title="Evolução diária na emergência (Intensivus)">
+            Evolução
           </button>
         </div>
       )}

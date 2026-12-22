@@ -24,12 +24,12 @@ export type SpeakerType = 'doctor' | 'patient' | 'companion';
 /** backup = sem texto ao vivo; a consulta segue gravada e o texto vem ao encerrar. */
 export type ListeningHealth = 'idle' | 'live' | 'reconnecting' | 'down' | 'backup';
 
-export type ClinicalContext = 'consultorio' | 'emergencia_rapida' | 'emergencia_admissao' | 'emergencia_admissao_v2' | 'enfermaria' | 'psf' | 'soap';
+export type ClinicalContext = 'consultorio' | 'emergencia_rapida' | 'emergencia_admissao' | 'emergencia_admissao_v2' | 'emergencia_evolucao' | 'enfermaria' | 'psf' | 'soap';
 const CONTEXT_KEY = 'consultorio-clinical-context';
 function readContext(): ClinicalContext {
   try {
     const v = localStorage.getItem(CONTEXT_KEY);
-    if (v === 'emergencia_rapida' || v === 'emergencia_admissao' || v === 'emergencia_admissao_v2' || v === 'enfermaria' || v === 'psf' || v === 'soap') return v;
+    if (v === 'emergencia_rapida' || v === 'emergencia_admissao' || v === 'emergencia_admissao_v2' || v === 'emergencia_evolucao' || v === 'enfermaria' || v === 'psf' || v === 'soap') return v;
   } catch { /* ignore */ }
   return 'consultorio';
 }

@@ -13,6 +13,8 @@ const CONTEXT_HINTS: Record<string, string> = {
     "CONTEXTO: ADMISSÃO NA EMERGÊNCIA. Escreva a proposta como PRESCRIÇÃO HOSPITALAR inicial (dieta, hidratação, medicações com via e intervalo, sintomáticos se necessário), sem receita de alta.",
   emergencia_admissao_v2:
     "CONTEXTO: ADMISSÃO NA EMERGÊNCIA. Escreva a proposta como PRESCRIÇÃO HOSPITALAR inicial (dieta, hidratação, medicações com via e intervalo, sintomáticos se necessário), sem receita de alta.",
+  emergencia_evolucao:
+    "CONTEXTO: EVOLUÇÃO DIÁRIA DE PACIENTE INTERNADO NA EMERGÊNCIA. Escreva a proposta como PRESCRIÇÃO HOSPITALAR do dia, mantendo o que o médico disse que segue e mudando só o que foi dito, sem receita de alta.",
   enfermaria:
     "CONTEXTO: ADMISSÃO NA ENFERMARIA. Escreva a proposta como PRESCRIÇÃO HOSPITALAR inicial (dieta, hidratação, medicações com via e intervalo, profilaxias e sintomáticos se necessário), sem receita de alta.",
   psf:
