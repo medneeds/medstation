@@ -1,0 +1,28 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { isClinicalPilotStatus } from "@/lib/clinicalPilotAccess";
+
+/** Só visibilidade: a studio-chat confere de novo login, piloto e liberação a cada chamada.
+ * Uma consulta compartilhada entre a tela e o menu; nunca reaproveitada entre contas. */
+export function useClinicalPilotAccess(userId: string | null) {
+  const query = useQuery({
+    queryKey: ["studio-clinical-lab", "access", userId],
+    enabled: !!userId,
+    retry: false,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data: before } = await supabase.auth.getSession();
+      if (!userId || before.session?.user.id !== userId) return false;
+      try {
+        const { data, error } = await supabase.functions.invoke("studio-chat", { body: { pilot: "status" } });
+        const { data: after } = await supabase.auth.getSession();
+        return !error && after.session?.user.id === userId && isClinicalPilotStatus(data);
+      } catch { return false; }
+    },
+  });
+  return {
+    checking: !userId || query.isFetching,
+    allowed: !!userId && query.isSuccess && !query.isFetching && query.data === true,
+  };
+}

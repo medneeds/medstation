@@ -49,11 +49,13 @@ if grep -q '^LOVABLE_' "$SECRETS"; then
 fi
 grep -q '^OPENROUTER_API_KEY=.\+' "$SECRETS" && echo "OK: OPENROUTER_API_KEY presente." || echo "ATENÇÃO: OPENROUTER_API_KEY ausente!"
 
-# 6. Reinicia o serviço de funções.
-docker restart "$FX" >/dev/null
+# 6. Recria o serviço de funções. "docker restart" NÃO relê o app-secrets.env (env_file
+#    só entra quando o container é criado), então a troca de chaves acima não valeria.
+COMPOSE_DIR=/etc/dokploy/compose/medstation-supabase-xbmw7h/code
+(cd "$COMPOSE_DIR" && docker compose -p medstation-supabase-xbmw7h --env-file .env up -d --no-deps --force-recreate functions) >/dev/null
 sleep 8
 docker ps --filter "name=$FX" --format 'OK: {{.Names}} {{.Status}}'
 
 rm -rf "$TMP"
 echo
-echo "PRONTO. Para desfazer: rm -rf $FN && cp -a $BK $FN && cp -a $BK.app-secrets.env $SECRETS && docker restart $FX"
+echo "PRONTO. Para desfazer: rm -rf $FN && cp -a $BK $FN && cp -a $BK.app-secrets.env $SECRETS && (cd $COMPOSE_DIR && docker compose -p medstation-supabase-xbmw7h --env-file .env up -d --no-deps --force-recreate functions)"

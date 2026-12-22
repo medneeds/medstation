@@ -4,6 +4,7 @@ import { Bot, FlaskConical, Library, MessageSquare, Pencil, Plus, Trash2 } from 
 import { SideGroup, SideOrb, sideRow } from "@/components/shell/SideParts";
 import { toast } from "sonner";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { useClinicalPilotAccess } from "@/hooks/useClinicalPilotAccess";
 import { createThread, deleteThread, timelineGroup, useStudioStore, type StudioAssistant, type StudioThread } from "@/lib/studio";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +13,8 @@ const rowAction = "grid h-9 w-9 shrink-0 place-items-center rounded-full opacity
 
 /** Menu do Studio: nova conversa, assistentes do médico e conversas por data. */
 export function StudioSidebarSection() {
-  const { threads, assistants } = useStudioStore();
+  const { threads, assistants, userId } = useStudioStore();
+  const { allowed: labAllowed } = useClinicalPilotAccess(userId);
   const navigate = useNavigate();
   const [doomed, setDoomed] = useState<StudioThread | null>(null);
   const location = useLocation();
@@ -33,9 +35,11 @@ export function StudioSidebarSection() {
         <NavLink to="/prompteca" className={({ isActive }) => cn(sideRow(false), isActive && "side-current")}>
           <SideOrb icon={Library} tone="agua" /> Prompteca
         </NavLink>
-        <NavLink to="/studio?lab=1" className={cn(sideRow(false), labActive && "side-current")} aria-current={labActive ? "page" : undefined}>
-          <SideOrb icon={FlaskConical} tone="agua" /> Clinical Lab
-        </NavLink>
+        {labAllowed && (
+          <NavLink to="/studio?lab=1" className={cn(sideRow(false), labActive && "side-current")} aria-current={labActive ? "page" : undefined}>
+            <SideOrb icon={FlaskConical} tone="agua" /> Clinical Lab
+          </NavLink>
+        )}
       </div>
 
       <SideGroup title="Meus assistentes" action={assistants.length > 0 && (

@@ -11,6 +11,7 @@ import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioFile } from "@/lib/
 import { toast } from "sonner";
 import { Robot } from "@/components/Robot";
 import { ClinicalPilot } from "@/components/studio/ClinicalPilot";
+import { useClinicalPilotAccess } from "@/hooks/useClinicalPilotAccess";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,7 +24,8 @@ import {
 export default function Studio() {
   const { threadId } = useParams();
   const navigate = useNavigate();
-  const { assistants, loaded, saveStatus } = useStudioStore();
+  const { assistants, loaded, saveStatus, userId } = useStudioStore();
+  const lab = useClinicalPilotAccess(userId);
   const [thread, setThread] = useState<StudioThread | undefined>(() => (threadId ? getThread(threadId) : undefined));
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -65,7 +67,10 @@ export default function Studio() {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [thread?.messages.length, busy]);
 
-  if (pilotOpen) return <ClinicalPilot onClose={() => setPilotOpen(false)} />;
+  // Clinical Lab só para quem o servidor liberou; link antigo de quem não está liberado cai no Studio normal.
+  useEffect(() => { if (pilotOpen && !lab.checking && !lab.allowed) setPilotOpen(false); }, [pilotOpen, lab.checking, lab.allowed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (pilotOpen && lab.allowed) return <ClinicalPilot onClose={() => setPilotOpen(false)} />;
   if (!thread) {
     return (
       <div className="flex animate-fade-in items-center justify-center gap-2 py-20 text-sm text-muted-foreground" style={{ animationDelay: "400ms", animationFillMode: "both" }}>
@@ -149,7 +154,7 @@ export default function Studio() {
             </span>
           )}
         </div>
-        <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Clinical Lab</Button>
+        {lab.allowed && <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Clinical Lab</Button>}
         <Select value={thread.model} onValueChange={(v) => update({ ...thread, model: v as StudioModelId })}>
           <SelectTrigger className="h-9 w-[200px]" aria-label="Modelo de IA"><SelectValue /></SelectTrigger>
           <SelectContent>

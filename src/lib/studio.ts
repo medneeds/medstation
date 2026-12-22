@@ -220,6 +220,7 @@ export function useStudioStore() {
   start();
   const snapshot = () => ({
     loaded: state.loaded,
+    userId: state.userId,
     threads: timelineThreads(state.threads),
     assistants: state.assistants,
     saveStatus: state.status,
