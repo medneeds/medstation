@@ -31,3 +31,17 @@ export function scorePilot(c: PilotScenario, raw: string) {
 export function servedModelMatches(requested: string, served: unknown): served is string {
   return typeof served === "string" && (served === requested || served.startsWith(`${requested}-`) || served.startsWith(`${requested}:`));
 }
+
+/**
+ * Endereço do MedGemma: https público, ou http só para um serviço interno da rede Docker
+ * (nome sem ponto, como "medgemma"), que nunca sai da VPS. Sem credenciais, query ou âncora na URL.
+ */
+export function validMedGemmaEndpoint(endpoint: string | undefined): URL | null {
+  try {
+    if (!endpoint) return null;
+    const url = new URL(endpoint);
+    if (url.username || url.password || url.search || url.hash) return null;
+    if (url.protocol === "https:") return url;
+    return url.protocol === "http:" && /^[a-z][a-z0-9-]*$/.test(url.hostname) ? url : null;
+  } catch { return null; }
+}

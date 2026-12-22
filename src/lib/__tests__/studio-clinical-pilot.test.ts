@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PILOT_CASES, parsePilotRequest, scorePilot, pilotPrompt, servedModelMatches, PILOT_BASELINE_MODEL } from "../../../supabase/functions/studio-chat/pilot";
+import { PILOT_CASES, parsePilotRequest, scorePilot, pilotPrompt, servedModelMatches, validMedGemmaEndpoint, PILOT_BASELINE_MODEL } from "../../../supabase/functions/studio-chat/pilot";
 
 describe("Studio synthetic clinical safety pilot", () => {
   const valid = { pilot: true, confirmed: true, caseId: "dados-ausentes", pilotModel: "baseline" };
@@ -38,5 +38,10 @@ describe("Studio synthetic clinical safety pilot", () => {
     await openRouterChat(req, { fetchImpl, key: "k" });
     expect(calls.length).toBeGreaterThan(1); // o padrão da produção troca de modelo
     vi.unstubAllGlobals();
+  });
+  it("accepts MedGemma only over public https or an internal Docker service name", () => {
+    expect(validMedGemmaEndpoint("https://x.endpoints.huggingface.cloud/v1/chat/completions")).not.toBeNull();
+    expect(validMedGemmaEndpoint("http://medgemma:11434/v1/chat/completions")).not.toBeNull();
+    for (const bad of [undefined, "", "http://example.com/v1", "http://10.0.0.5:11434/v1", "https://u:p@x.com/v1", "https://x.com/v1?k=1", "ftp://medgemma/v1", "nada"]) expect(validMedGemmaEndpoint(bad)).toBeNull();
   });
 });

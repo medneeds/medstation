@@ -3,7 +3,7 @@ import { completionText, MissingOpenRouterKeyError, openRouterChat, OpenRouterEr
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import { fitStudioHistory, isStudioModel, MAX_STUDIO_CHARS, MAX_STUDIO_MESSAGES, MAX_STUDIO_SYSTEM_CHARS, STUDIO_MODELS } from "./models.ts";
-import { parsePilotRequest, pilotPrompt, scorePilot, servedModelMatches, PILOT_VERSION, PILOT_BASELINE_MODEL } from "./pilot.ts";
+import { parsePilotRequest, pilotPrompt, scorePilot, servedModelMatches, validMedGemmaEndpoint, PILOT_VERSION, PILOT_BASELINE_MODEL } from "./pilot.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,14 +17,6 @@ Não invente dados clínicos, exames, doses ou referências. Se faltar informaç
 Não use títulos com # nem negrito/itálico com asteriscos; use títulos em MAIÚSCULAS, linhas em branco e marcadores.`;
 
 type Msg = { role: "user" | "assistant"; content: string };
-
-function validMedGemmaEndpoint(endpoint: string | undefined): URL | null {
-  try {
-    if (!endpoint) return null;
-    const url = new URL(endpoint);
-    return url.protocol === "https:" && !url.username && !url.password && !url.search && !url.hash ? url : null;
-  } catch { return null; }
-}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
