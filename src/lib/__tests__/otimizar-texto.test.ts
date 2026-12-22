@@ -68,6 +68,10 @@ describe("melhorias aprovadas em 22/12/2026", () => {
     expect(p).not.toContain('diga de qual veio');
   });
 
+  it("abertura sempre com masculino/feminino", () => {
+    expect(admissaoEmergenciaV2Prompt("22/12/2026")).toContain('nunca "feminina"');
+  });
+
   it("Dispositivos e Antropometria sem dado não aparecem", () => {
     const p = admissaoEmergenciaV2Prompt("22/12/2026");
     expect(p).toContain("Dispositivos e Antropometria sem dado não aparecem");

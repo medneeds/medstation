@@ -17,6 +17,7 @@ function check(c, doc) {
   if (!lines[0]?.startsWith(HEADER[c.setting])) falhas.push(`cabeçalho: "${lines[0]?.slice(0, 40)}"`);
   for (const t of TITLES) if (!doc.includes(t)) falhas.push(`sem título "${t}"`);
   if (/Paciente do sexo/i.test(doc)) falhas.push('"Paciente do sexo"');
+  if (/^[^\n]*\b(feminina|masculina)\b/m.test(lines[3] ?? "")) falhas.push('"feminina/masculina" na abertura');
   if (c.nome && doc.includes(c.nome)) falhas.push("nome completo");
   if (c.nome && !doc.includes(c.iniciais)) falhas.push(`sem iniciais ${c.iniciais}`);
   const ef = lines.map((l) => l.split(":")[0]).filter((k) => EF_ORDER.includes(k));
