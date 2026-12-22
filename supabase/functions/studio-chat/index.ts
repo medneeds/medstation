@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { attachImagesToLastUser, CHAT_IMAGE_RULES, parseChatImages } from "../_shared/chat-images.ts";
 import { completionText, MissingOpenRouterKeyError, openRouterChat, OpenRouterError, openRouterText } from "../_shared/openrouter.ts";
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
@@ -90,6 +91,8 @@ serve(async (req) => {
     const messages = fitStudioHistory(recent);
     if (!messages.length || messages[messages.length - 1].role !== "user") return json({ error: "Mensagem vazia" }, 400);
     if (messages[messages.length - 1].content.length > MAX_STUDIO_CHARS) return json({ error: "Mensagem muito longa" }, 400);
+    const images = parseChatImages(body?.images);
+    if (images === null) return json({ error: "Imagem inválida. Envie até 6 fotos JPEG, PNG ou WebP." }, 400);
     const custom = typeof body?.instructions === "string" ? body.instructions.slice(0, MAX_STUDIO_SYSTEM_CHARS).trim() : "";
     const system = custom ? `${BASE}\n\nINSTRUÇÕES DO ASSISTENTE PERSONALIZADO DO MÉDICO:\n${custom}` : BASE;
 
@@ -98,7 +101,8 @@ serve(async (req) => {
     // falhar por saldo/limite, o cliente tenta uma vez o modelo rápido.
     const started = Date.now();
     const { text, model: answered, usage } = await openRouterText(
-      { model, messages: [{ role: "system", content: system }, ...messages], max_tokens: 16000 },
+      // Fotos vão direto para o modelo (todos os do Studio são multimodais), na última mensagem.
+      { model, messages: [{ role: "system", content: images.length ? `${system}\n\n${CHAT_IMAGE_RULES}` : system }, ...attachImagesToLastUser(messages, images)], max_tokens: 16000 },
       { label: "studio-chat" },
     );
     const u = usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; cost?: number } | undefined;

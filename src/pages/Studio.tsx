@@ -7,7 +7,8 @@ import {
 import { STUDIO_PREFILL_KEY } from "@/lib/prompteca";
 import { AgentVoiceInput, type VoiceDeliveryOptions } from "@/components/AgentVoiceInput";
 import { applySpoken } from "@/lib/voiceAccess";
-import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioFile } from "@/lib/studioFiles";
+import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioAttachment, type StudioAttachment } from "@/lib/studioFiles";
+import { MAX_CHAT_IMAGES } from "@/lib/chatImages";
 import { toast } from "sonner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Robot } from "@/components/Robot";
@@ -36,7 +37,7 @@ export default function Studio() {
   const [searchParams, setSearchParams] = useSearchParams();
   const pilotOpen = searchParams.get("lab") === "1";
   const setPilotOpen = (open: boolean) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (open) next.set("lab", "1"); else next.delete("lab"); return next; });
-  const [attachments, setAttachments] = useState<{ id: string; name: string; text: string }[]>([]);
+  const [attachments, setAttachments] = useState<StudioAttachment[]>([]);
   const [reading, setReading] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -107,8 +108,12 @@ export default function Studio() {
     for (const f of files) {
       setReading((n) => n + 1);
       try {
-        const text = await readStudioFile(f);
-        setAttachments((prev) => [...prev, { id: `${Date.now()}-${f.name}`, name: f.name, text }]);
+        if (f.type.startsWith("image/") && attachments.filter((a) => a.image).length >= MAX_CHAT_IMAGES) {
+          toast.error(`Até ${MAX_CHAT_IMAGES} imagens por mensagem.`);
+          continue;
+        }
+        const att = await readStudioAttachment(f);
+        setAttachments((prev) => [...prev, att]);
       } catch (e) {
         toast.error(e instanceof Error ? e.message : `Não consegui ler ${f.name}`);
       } finally {
@@ -122,6 +127,7 @@ export default function Studio() {
     if (busy || reading > 0 || (!input.trim() && attachments.length === 0)) return;
     const typed = input;
     const sentAttachments = attachments;
+    const sentImages = attachments.flatMap((a) => (a.image ? [a.image] : []));
     const text = composeStudioMessage(input, attachments, MAX_STUDIO_CHARS);
     const messages = [...thread.messages, { role: "user" as const, content: text }];
     const title = thread.messages.length === 0 && !assistant ? (typed.trim() || sentAttachments[0]?.name || "Nova conversa").slice(0, 60) : thread.title;
@@ -132,7 +138,7 @@ export default function Studio() {
     setBusy(true);
     try {
       const { data, error } = await supabase.functions.invoke("studio-chat", {
-        body: { model: current.model, instructions: assistant?.instructions, messages },
+        body: { model: current.model, instructions: assistant?.instructions, messages, ...(sentImages.length && { images: sentImages }) },
       });
       if (error || !data?.text) throw new Error(data?.error || "Não foi possível responder agora. Tente de novo.");
       current = { ...current, messages: [...messages, { role: "assistant", content: data.text, model: current.model }], updatedAt: Date.now() };
@@ -215,7 +221,7 @@ export default function Studio() {
           <div className="mb-2 flex flex-wrap gap-2">
             {attachments.map((a) => (
               <span key={a.id} className="inline-flex min-h-10 max-w-full items-center md:min-h-0 md:max-w-[240px] gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs">
-                <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
+                {a.image ? <img src={a.image} alt="" className="h-6 w-6 shrink-0 rounded object-cover" /> : <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />}
                 <span className="truncate">{a.name}</span>
                 <button type="button" aria-label={`Remover ${a.name}`} className="-mr-2 grid h-9 w-9 shrink-0 place-items-center md:mr-0 md:block md:h-auto md:w-auto" onClick={() => setAttachments((p) => p.filter((x) => x.id !== a.id))}>
                   <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />

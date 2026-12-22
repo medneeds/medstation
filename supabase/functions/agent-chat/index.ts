@@ -8,6 +8,7 @@ import { UTI_CONDUTAS_BLOCK, UTI_PARAMETROS_BLOCK, isUtiEvolucaoTemplate, utiAnt
 import { isReceitaRequest, RECEITA_FINAL_RULES } from "./receita.ts";
 import { AI_PRESCRIPTION_NOTICE } from "../_shared/ai-prescription-notice.ts";
 import { selectAgentModel } from "./model-routing.ts";
+import { attachImagesToLastUser, CHAT_IMAGE_RULES, parseChatImages } from "../_shared/chat-images.ts";
 import { ADMISSAO_EMERGENCIA_V2_TEMPLATE, ADMISSAO_ENFERMARIA_TEMPLATE, admissaoEmergenciaV2Prompt, admissaoEnfermariaPrompt } from "../_shared/admissao-emergencia-v2.ts";
 import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE } from "../_shared/exam-lines.ts";
 import { INTENSIVUS_EVOLUCAO_TEMPLATE, intensivusEvolucaoPrompt } from "../_shared/intensivus-evolucao.ts";
@@ -251,7 +252,7 @@ serve(async (req) => {
 
     console.log(`Rate limit check passed for user ${user.id}`);
 
-    const { messages, agentType, caseId, usePipeSeparator, includeTime, directAHEMode, aheTemplate, bulaInteligenteMode, receitaMode, casoTerapeuticoMode, directLIMode, onlyAltered, clinicalImpression, examSuggestMode, quickCIDMode, afastamentoMode, compactMode, mediscussMode, mediscussSpecialty, reportMode, reportType, reportPurpose, reportSpecialty, legalisMode, legalisScenario, legalisTopic, caseSuggestMode, professorMode, professorStyle, operadorAction } = await req.json();
+    const { messages, agentType, caseId, usePipeSeparator, includeTime, directAHEMode, aheTemplate, bulaInteligenteMode, receitaMode, casoTerapeuticoMode, directLIMode, onlyAltered, clinicalImpression, examSuggestMode, quickCIDMode, afastamentoMode, compactMode, mediscussMode, mediscussSpecialty, reportMode, reportType, reportPurpose, reportSpecialty, legalisMode, legalisScenario, legalisTopic, caseSuggestMode, professorMode, professorStyle, operadorAction, images: rawImages } = await req.json();
     const latestUserText = [...(Array.isArray(messages) ? messages : [])].reverse().find((m: { role?: string }) => m?.role === "user")?.content;
     const receitaActive = agentType === "prescriptus" && isReceitaRequest(receitaMode, typeof latestUserText === "string" ? latestUserText : "");
 
@@ -280,6 +281,14 @@ serve(async (req) => {
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return new Response(
         JSON.stringify({ error: "Mensagens inválidas" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const images = parseChatImages(rawImages);
+    if (images === null) {
+      return new Response(
+        JSON.stringify({ error: "Imagem inválida. Envie até 6 fotos JPEG, PNG ou WebP." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -3086,9 +3095,10 @@ Regras:
     }
 
     // Prepare messages for AI
+    // Imagens anexadas vão direto para o modelo multimodal, na última mensagem do médico.
     const messagesForAI = [
-      { role: "system", content: systemPrompt },
-      ...messages,
+      { role: "system", content: images.length ? `${systemPrompt}\n\n${CHAT_IMAGE_RULES}` : systemPrompt },
+      ...attachImagesToLastUser(messages, images),
     ];
 
     // IA via OpenRouter (cliente único em _shared/openrouter.ts): teto de resposta e,

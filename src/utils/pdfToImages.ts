@@ -17,9 +17,9 @@ export interface PageImage {
  */
 export async function pdfToImages(
   file: File,
-  opts: { scale?: number; quality?: number; maxPages?: number } = {}
+  opts: { scale?: number; quality?: number; maxPages?: number; only?: number[] } = {}
 ): Promise<PageImage[]> {
-  const { scale = 2, quality = 0.85, maxPages = 30 } = opts;
+  const { scale = 2, quality = 0.85, maxPages = 30, only } = opts;
   const arrayBuffer = await file.arrayBuffer();
   const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
   const pdf = await loadingTask.promise;
@@ -28,6 +28,7 @@ export async function pdfToImages(
   const pages: PageImage[] = [];
 
   for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+    if (only && !only.includes(pageNum)) continue;
     const page = await pdf.getPage(pageNum);
     const viewport = page.getViewport({ scale });
     const canvas = document.createElement("canvas");
@@ -72,4 +73,33 @@ export async function pdfToImageFiles(
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     return new File([bytes], `${baseName}-p${page.pageNumber}.jpg`, { type: "image/jpeg" });
   });
+}
+
+/** Uma página só tem texto digital "de verdade" se a camada de texto trouxer conteúdo suficiente. */
+export const MIN_PDF_TEXT_CHARS = 80;
+
+/**
+ * Lê a camada de texto do PDF (laudo/exame gerado no computador): instantâneo e sem IA.
+ * Páginas escaneadas voltam vazias ou curtas e seguem para o OCR.
+ */
+export async function pdfTextPages(file: File, maxPages = 30): Promise<{ total: number; pages: string[] }> {
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const total = Math.min(pdf.numPages, maxPages);
+  const pages: string[] = [];
+  for (let n = 1; n <= total; n++) {
+    const content = await (await pdf.getPage(n)).getTextContent();
+    let out = "";
+    let lastY: number | null = null;
+    for (const item of content.items as Array<{ str?: string; transform?: number[]; hasEOL?: boolean }>) {
+      if (typeof item.str !== "string") continue;
+      const y = item.transform?.[5] ?? null;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !out.endsWith("\n")) out += "\n";
+      out += item.str;
+      if (item.hasEOL) out += "\n";
+      else if (item.str && !item.str.endsWith(" ")) out += " ";
+      lastY = y;
+    }
+    pages.push(out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim());
+  }
+  return { total, pages };
 }

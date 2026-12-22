@@ -29,6 +29,7 @@ import { getActiveSession } from "@/lib/sessionSafety";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Loader2, AlertTriangle, Stethoscope, ScanLine, X, Activity , ArrowRightLeft } from "lucide-react";
+import { compressImage, messageWithImages, MAX_CHAT_IMAGES, type ChatImage } from "@/lib/chatImages";
 import { StreamCursor } from "@/components/chat/StreamCursor";
 import {
   ECG_FUNCTION_NAME,
@@ -81,7 +82,7 @@ import {
   type RadiologyOutputMode,
 } from "@/lib/radiologyInterpreter";
 import { exportAgentConversationToPDF } from "@/utils/pdfExport";
-import { pdfToImages, pdfToImageFiles } from "@/utils/pdfToImages";
+import { MIN_PDF_TEXT_CHARS, pdfTextPages, pdfToImages, pdfToImageFiles } from "@/utils/pdfToImages";
 import { AgentVoiceInput, type VoiceDeliveryOptions } from "@/components/AgentVoiceInput";
 import { applySpoken } from "@/lib/voiceAccess";
 import { ThinkingIndicator } from "@/components/ThinkingIndicator";
@@ -453,6 +454,8 @@ export function AgentChat({
   // Exclusivo com o Consultor. A modalidade é sempre visível e corrigível antes do envio.
   const [radiologyInterpretMode, setRadiologyInterpretMode] = useState(false);
   const [radiologyAttachments, setRadiologyAttachments] = useState<RadiologyAttachment[]>([]);
+  // Fotos do chat comum: vão direto para o modelo multimodal junto com a próxima mensagem.
+  const [chatImages, setChatImages] = useState<ChatImage[]>([]);
   const [interpreterModality, setInterpreterModality] = useState<InterpreterModality>("radiografia");
   /** Verdadeiro quando o médico escolheu a modalidade no seletor: a detecção automática nunca sobrepõe. */
   const [modalityLocked, setModalityLocked] = useState(false);
@@ -495,7 +498,7 @@ export function AgentChat({
 
   const canSend = radiologyActive
     ? canSendRadiologyMessage({ text: message, pendingCount: radiologyAttachments.length, historicalCount: radiologyHistoricalIds.length })
-    : message.trim().length > 0;
+    : message.trim().length > 0 || chatImages.length > 0;
 
   /** Liga/desliga Consultor e Interpretador mantendo a exclusividade mútua. */
   const setExaminusModes = (change: { consultor?: boolean; interpretador?: boolean }) => {
@@ -1272,7 +1275,7 @@ export function AgentChat({
       await sendRadiologyMessage();
       return;
     }
-    if (!presetContent && !message.trim()) {
+    if (!presetContent && !message.trim() && chatImages.length === 0) {
       const msg = "Mensagem vazia. Digite algum texto antes de enviar.";
       setValidationAnnouncement("");
       // re-set on next tick so screen readers re-announce repeated attempts
@@ -1289,7 +1292,11 @@ export function AgentChat({
     // Texto do campo: volta para o campo se o envio falhar. Envios prontos (ex.: Comprimir)
     // não usam nem limpam o campo, então não há o que devolver.
     const typedText = presetContent ? "" : message;
-    const messageContent = presetContent ?? message;
+    // Fotos pendentes saem junto com esta mensagem; no histórico fica só o marcador.
+    const sentImages = presetContent ? [] : chatImages;
+    const messageContent = presetContent ?? messageWithImages(message, sentImages.length);
+    if (sentImages.length) setChatImages([]);
+    const restoreImages = () => { if (sentImages.length) setChatImages((prev) => (prev.length ? prev : sentImages)); };
     const baseConversation = currentConversation;
     const modeMetadata = agentType === "clinicus"
       ? clinicusModeMetadata({ directAHEMode, reportMode, professorMode }, professorStyle) : undefined;
@@ -1343,7 +1350,7 @@ export function AgentChat({
     if (!user || !session) {
       // rollback optimistic UI
       setCurrentConversation(baseConversation);
-      setMessage((prev) => prev || typedText);
+      setMessage((prev) => prev || typedText); restoreImages();
       setIsLoading(false);
       toast({
         title: "Sessão expirada",
@@ -1437,6 +1444,7 @@ export function AgentChat({
           })),
           agentType,
           caseId: selectedCaseId,
+          ...(sentImages.length > 0 && { images: sentImages.map((i) => i.dataUrl) }),
           ...(agentType === "examinus" && { usePipeSeparator, includeTime, onlyAltered, clinicalImpression, compactMode, examSuggestMode }),
           ...(agentType === "clinicus" && { directAHEMode, aheTemplate, reportMode, reportType, reportPurpose, reportSpecialty }),
           ...(agentType === "clinicus" && { professorMode, professorStyle }),
@@ -1560,11 +1568,11 @@ export function AgentChat({
           ...conversation,
           messages: savedUser ? [...messagesWithoutStreaming, savedUser] : messagesWithoutStreaming,
         });
-        if (!savedUser) setMessage((prev) => prev || typedText);
+        if (!savedUser) { setMessage((prev) => prev || typedText); restoreImages(); }
       } else {
         // A conversa nem chegou a ser criada: volta ao estado anterior e devolve o texto
         setCurrentConversation(baseConversation);
-        setMessage((prev) => prev || typedText);
+        setMessage((prev) => prev || typedText); restoreImages();
       }
 
       toast({
@@ -1922,39 +1930,40 @@ export function AgentChat({
         if (isPdf) {
           toast({
             title: "Processando PDF",
-            description: `Renderizando páginas de ${file.name}...`,
+            description: `Lendo ${file.name}...`,
           });
 
-          const pages = await pdfToImages(file, { scale: 2.5, quality: 0.92, maxPages: 30 });
-
-          toast({
-            title: "Lendo páginas",
-            description: `OCR em ${pages.length} página${pages.length > 1 ? 's' : ''} de ${file.name}...`,
-          });
-
-          // Parallel OCR per page (limit concurrency to 4)
-          const results: string[] = new Array(pages.length).fill('');
-          const concurrency = 4;
-          let cursor = 0;
-          const workers = Array.from({ length: Math.min(concurrency, pages.length) }, async () => {
-            while (cursor < pages.length) {
-              const idx = cursor++;
-              const p = pages[idx];
-              try {
-                results[idx] = await ocrImage(p.base64, p.mimeType, `${file.name}-p${p.pageNumber}.jpg`);
-              } catch (err: any) {
-                console.error(`OCR page ${p.pageNumber} failed:`, err);
-                results[idx] = `[Erro ao processar página ${p.pageNumber}]`;
+          // PDF digital: lê a camada de texto na hora (sem IA). Só as páginas escaneadas vão para o OCR.
+          const { total, pages: layer } = await pdfTextPages(file, 30);
+          const results: string[] = layer.map((t) => (t.length >= MIN_PDF_TEXT_CHARS ? t : ''));
+          const scanned = results.flatMap((t, i) => (t ? [] : [i + 1]));
+          if (scanned.length) {
+            toast({
+              title: "Lendo páginas",
+              description: `${scanned.length} página${scanned.length > 1 ? 's' : ''} escaneada${scanned.length > 1 ? 's' : ''} de ${file.name}...`,
+            });
+            const pages = await pdfToImages(file, { scale: 2, quality: 0.88, maxPages: 30, only: scanned });
+            const concurrency = 4;
+            let cursor = 0;
+            const workers = Array.from({ length: Math.min(concurrency, pages.length) }, async () => {
+              while (cursor < pages.length) {
+                const p = pages[cursor++];
+                try {
+                  results[p.pageNumber - 1] = await ocrImage(p.base64, p.mimeType, `${file.name}-p${p.pageNumber}.jpg`);
+                } catch (err: any) {
+                  console.error(`OCR page ${p.pageNumber} failed:`, err);
+                  results[p.pageNumber - 1] = `[Erro ao processar página ${p.pageNumber}]`;
+                }
               }
-            }
-          });
-          await Promise.all(workers);
+            });
+            await Promise.all(workers);
+          }
 
-          const pdfText = pages
-            .map((p, i) => `===== PÁGINA ${p.pageNumber} =====\n${results[i].trim()}`)
+          const pdfText = results
+            .map((t, i) => `===== PÁGINA ${i + 1} =====\n${t.trim()}`)
             .join('\n\n');
 
-          sections.push(`📎 ${file.name} (${pages.length} página${pages.length > 1 ? 's' : ''})\n\n${pdfText}`);
+          sections.push(`📎 ${file.name} (${total} página${total > 1 ? 's' : ''})\n\n${pdfText}`);
           continue;
         }
 
@@ -1985,36 +1994,27 @@ export function AgentChat({
         });
       }
 
-      // Parallel batch OCR for all images
+      // Fotos e imagens: sem OCR. Comprimidas aqui e enviadas direto para o modelo
+      // multimodal com a próxima mensagem, como no ChatGPT e no Gemini.
       if (imageFiles.length > 0) {
-        toast({
-          title: "Lendo imagens",
-          description: `OCR em ${imageFiles.length} imagem${imageFiles.length > 1 ? 'ns' : ''}...`,
-        });
-        const concurrency = 4;
-        const results: string[] = new Array(imageFiles.length).fill('');
-        let cursor = 0;
-        const workers = Array.from({ length: Math.min(concurrency, imageFiles.length) }, async () => {
-          while (cursor < imageFiles.length) {
-            const idx = cursor++;
-            const f = imageFiles[idx];
-            try {
-              const base64 = await fileToBase64(f);
-              results[idx] = await ocrImage(base64, f.type || 'image/jpeg', f.name);
-            } catch (err: any) {
-              console.error(`OCR image ${f.name} failed:`, err);
-              results[idx] = `[Erro ao processar ${f.name}]`;
-            }
+        const room = MAX_CHAT_IMAGES - chatImages.length;
+        if (room <= 0) {
+          toast({ title: "Limite de imagens", description: `Envie até ${MAX_CHAT_IMAGES} imagens por mensagem.`, variant: "destructive" });
+        } else {
+          const picked = imageFiles.slice(0, room);
+          const done = await Promise.allSettled(picked.map((f) => compressImage(f)));
+          const ok = done.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+          const failed = done.filter((r) => r.status === "rejected").length;
+          if (ok.length) setChatImages((prev) => [...prev, ...ok].slice(0, MAX_CHAT_IMAGES));
+          if (failed || imageFiles.length > picked.length) {
+            toast({
+              title: "Algumas imagens ficaram de fora",
+              description: imageFiles.length > picked.length ? `Até ${MAX_CHAT_IMAGES} imagens por mensagem.` : "Não consegui abrir uma das imagens.",
+              variant: "destructive",
+            });
           }
-        });
-        await Promise.all(workers);
-
-        imageFiles.forEach((f, i) => {
-          const label = imageFiles.length > 1
-            ? `===== IMAGEM ${i + 1}: ${f.name} =====`
-            : `📎 ${f.name}`;
-          sections.push(`${label}\n\n${results[i].trim()}`);
-        });
+          if (ok.length && sections.length === 0) textareaRef.current?.focus();
+        }
       }
 
       if (sections.length > 0) {
@@ -2613,6 +2613,29 @@ export function AgentChat({
             ))}
             <p className="shrink-0 self-center pl-1 text-[11px] text-muted-foreground">
               {radiologyAttachments.length}/{MAX_RADIOLOGY_IMAGES} · {formatBytes(radiologyAttachments.reduce((acc, a) => acc + a.size, 0))}
+            </p>
+          </div>
+        )}
+        {/* Fotos do chat comum: vão direto para a IA com a próxima mensagem */}
+        {!radiologyActive && chatImages.length > 0 && (
+          <div className="mb-2 flex items-start gap-2.5 overflow-x-auto pb-1 -mx-1 px-1 animate-fade-in" aria-label="Imagens que vão com a próxima mensagem">
+            {chatImages.map((img) => (
+              <div key={img.id} className="relative shrink-0 w-16 md:w-20">
+                <img src={img.dataUrl} alt={img.name} className="h-16 w-16 md:h-20 md:w-20 rounded-xl object-cover border border-border/60 bg-muted" />
+                <button
+                  type="button"
+                  onClick={() => setChatImages((prev) => prev.filter((x) => x.id !== img.id))}
+                  disabled={isLoading}
+                  aria-label={`Remover ${img.name}`}
+                  title="Remover imagem"
+                  className="absolute -top-2 -right-2 h-7 w-7 md:h-5 md:w-5 rounded-full bg-background border border-border shadow-sm inline-flex items-center justify-center text-muted-foreground hover:text-destructive hover:border-destructive/60 transition-colors disabled:opacity-50"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ))}
+            <p className="shrink-0 self-center pl-1 text-[11px] text-muted-foreground">
+              {chatImages.length}/{MAX_CHAT_IMAGES} · a IA vê a imagem
             </p>
           </div>
         )}
