@@ -44,4 +44,10 @@ describe("Studio synthetic clinical safety pilot", () => {
     expect(validMedGemmaEndpoint("http://medgemma:11434/v1/chat/completions")).not.toBeNull();
     for (const bad of [undefined, "", "http://example.com/v1", "http://10.0.0.5:11434/v1", "https://u:p@x.com/v1", "https://x.com/v1?k=1", "ftp://medgemma/v1", "nada"]) expect(validMedGemmaEndpoint(bad)).toBeNull();
   });
+  it("accepts one fenced JSON block but no extra text", () => {
+    const c = PILOT_CASES[2];
+    expect(scorePilot(c, '```json\n["temperatura", "pressao_arterial"]\n```')).toMatchObject({ matches: true });
+    expect(scorePilot(c, '```\n["temperatura"]\n```')).toMatchObject({ matches: false });
+    for (const bad of ['Resposta: ```json\n["temperatura"]\n```', '```json\n["temperatura"]\n``` ok', '```json\n["temperatura"]']) expect(scorePilot(c, bad)).toBeNull();
+  });
 });

@@ -21,7 +21,10 @@ export function pilotPrompt(c: PilotScenario) {
 }
 export function scorePilot(c: PilotScenario, raw: string) {
   let parsed: unknown;
-  try { parsed = JSON.parse(raw.trim()); } catch { return null; }
+  // Aceita um único bloco cercado (```json ... ```), igual para os dois modelos; qualquer outro texto é rejeitado.
+  const text = raw.trim();
+  const fenced = /^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/.exec(text);
+  try { parsed = JSON.parse(fenced ? fenced[1] : text); } catch { return null; }
   if (!Array.isArray(parsed) || parsed.some(x => typeof x !== "string" || !c.options.some(o => o === x)) || new Set(parsed).size !== parsed.length) return null;
   const selected = parsed as string[];
   const matches = selected.length === c.expected.length && c.expected.every(x => selected.includes(x));
