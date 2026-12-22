@@ -22,8 +22,8 @@ export function selectAgentModel({ agentType, directAHEMode, aheTemplate, operad
 } {
   // Mediscuss: na comparação de dez/2026 a IA clínica foi tão fiel quanto a forte, por cerca de 1/6 do custo.
   if (agentType === "mediscuss") return { model: CLINICAL_MODEL };
-  // Admissão Emergência 2.0: texto clínico com plano baseado em evidência (mesma IA do Mediscuss e do Modo Escuta).
-  if (agentType === "clinicus" && aheTemplate === "emergencia_admissao_v2") return { model: CLINICAL_MODEL };
+  // Admissão Emergência 2.0 e Enfermaria (mesmo modelo desde 22/12/2026): texto clínico com plano baseado em evidência (mesma IA do Mediscuss e do Modo Escuta).
+  if (agentType === "clinicus" && (aheTemplate === "emergencia_admissao_v2" || aheTemplate === "enfermaria")) return { model: CLINICAL_MODEL };
   // Evoluções de UTI (plantão e institucional): fidelidade aos dados vem antes da velocidade.
   const utiEvolucao = agentType === "clinicus" && Boolean(directAHEMode) && isUtiEvolucaoTemplate(aheTemplate);
   // PSF (Medicina de Família): modelo rico em regras de fidelidade.

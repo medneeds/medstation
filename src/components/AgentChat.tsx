@@ -1,4 +1,6 @@
 import { splitDataAlert } from "@/lib/admissaoEmergenciaV2";
+import { OptimizePanel, OptimizeLossWarning, BroomIcon } from "@/components/chat/OptimizePanel";
+import { abbreviateTitles, buildOptimizePrompt, cleanSpecialChars, isLocalOnly, type OptimizeOptionId } from "@/lib/otimizarTexto";
 import { cn } from "@/lib/utils";
 import { getAgentGreeting, getAgentSuggestions } from "@/lib/agentIntro";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
@@ -560,8 +562,13 @@ export function AgentChat({
     if (initialOperadorAction) setOperadorAction(initialOperadorAction);
   }, [initialOperadorAction]);
   // No Modo Operador, as linhas de indicação viram botões e ficam fora do texto copiado.
+  // Clínicus: setas, travessões e símbolos viram texto simples (o texto vai para sistemas hospitalares).
   const visibleContent = (content: string) =>
-    agentType === "operador" ? splitOperadorReferrals(content).body : splitDataAlert(content).document;
+    agentType === "operador"
+      ? splitOperadorReferrals(content).body
+      : agentType === "clinicus"
+        ? cleanSpecialChars(splitDataAlert(content).document)
+        : splitDataAlert(content).document;
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -821,26 +828,34 @@ export function AgentChat({
   };
 
   /**
-   * Comprimir (Clínicus): gera uma nova mensagem no chat com a última resposta
-   * compactada para ~75%, ~50% ou ~25% do volume de caracteres original.
+   * Otimizar para caber (Clínicus, 22/12/2026): o médico escolhe o que abreviar, nenhuma opção
+   * retira fato. Só títulos: feito no aparelho, sem IA. Com outras opções, a IA reescreve e
+   * OptimizeLossWarning confere se todo número do original continua no texto.
    */
-  const runCompression = (level: 75 | 50 | 25) => {
-    if (isLoading || !lastAssistantAnswer) return;
+  const runOptimize = async (ids: OptimizeOptionId[]) => {
+    if (isLoading || !lastAssistantAnswer || ids.length === 0 || !currentConversation) return;
     setCompressOpen(false);
-    const original = lastAssistantAnswer.content.trim();
-    const target = Math.max(200, Math.round((original.length * level) / 100));
-    const prompt = [
-      `COMPRIMIR A ÚLTIMA RESPOSTA PARA APROXIMADAMENTE ${level}% DO VOLUME DE CARACTERES (alvo: ~${target} caracteres).`,
-      "",
-      "REGRAS OBRIGATÓRIAS",
-      "- Base exclusiva: a última resposta que você gerou nesta conversa. Não acrescente dados, hipóteses, condutas ou exames que não estejam nela.",
-      "- Foco em resumo do caso: preserve identificação, quadro atual, achados relevantes, hipóteses e conduta. Corte redundância, frases de ligação e detalhes descritivos secundários.",
-      "- Use abreviações amplamente aceitas na prática médica (HAS, DM2, DPOC, IAM, ICC, HDA, HPP, EF, HD, CD, PA, FC, FR, SatO2, MV, RCR, IOT, ATB, VO, EV, SN).",
-      "- Nunca abrevie de forma ambígua nem invente siglas.",
-      "- Mantenha os títulos em CAIXA ALTA, sem asteriscos e sem markdown; corpo em texto corrido ou tópicos curtos.",
-      "- Não escreva comentários sobre a compressão, apenas o texto final.",
-    ].join("\n");
-    void sendMessage(prompt);
+    const original = visibleContent(lastAssistantAnswer.content);
+    if (isLocalOnly(ids)) {
+      const abbreviated = abbreviateTitles(original);
+      if (abbreviated === original) {
+        toast({ title: "Os títulos já estão abreviados." });
+        return;
+      }
+      const { data, error } = await supabase
+        .from("messages")
+        .insert({ conversation_id: currentConversation.id, role: "assistant", content: abbreviated })
+        .select()
+        .single();
+      if (error || !data) {
+        toast({ title: "Não consegui salvar a versão abreviada.", description: "Tente de novo.", variant: "destructive" });
+        return;
+      }
+      const msg: Message = { ...data, role: "assistant" };
+      setCurrentConversation((prev) => (prev ? { ...prev, messages: [...prev.messages, msg] } : prev));
+      return;
+    }
+    void sendMessage(buildOptimizePrompt(ids, original.length));
   };
 
 
@@ -2363,6 +2378,9 @@ export function AgentChat({
                         size={focusMode ? "focus" : "chat"}
                         trailing={isStreaming ? <StreamCursor /> : undefined}
                       />
+                      {agentType === "clinicus" && !isStreaming && (
+                        <OptimizeLossWarning messages={currentConversation.messages} messageId={msg.id} visible={visibleContent} />
+                      )}
                       {!isStreaming && splitDataAlert(msg.content).alert && (
                         <div role="note" className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-foreground whitespace-pre-line">
                           {splitDataAlert(msg.content).alert}
@@ -3266,27 +3284,15 @@ export function AgentChat({
                     size="icon"
                     disabled={isLoading}
                     className="shrink-0 h-9 w-9 rounded-full hover:bg-primary/10"
-                    title="Comprimir a última resposta"
-                    aria-label="Comprimir a última resposta"
+                    title="Otimizar para caber"
+                    aria-label="Otimizar para caber"
                   >
-                    <Shrink className="h-4 w-4 text-primary" />
+                    <BroomIcon className="h-4 w-4 text-red-600" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent side="top" align="end" className="w-56 p-2">
-                  <p className="px-2 pb-1.5 text-[11px] text-muted-foreground">
-                    Resumo do caso com abreviações médicas
-                  </p>
-                  {([75, 50, 25] as const).map((lvl) => (
-                    <button
-                      key={lvl}
-                      type="button"
-                      onClick={() => runCompression(lvl)}
-                      className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted transition-colors"
-                    >
-                      {lvl}% do tamanho original
-                    </button>
-                  ))}
-                </PopoverContent>
+                <PopoverContent side="top" align="end" className="w-80 p-2">
+                    <OptimizePanel currentLength={lastAssistantAnswer ? visibleContent(lastAssistantAnswer.content).length : 0} onApply={runOptimize} titlesPreview={lastAssistantAnswer ? abbreviateTitles(visibleContent(lastAssistantAnswer.content)).length : 0} />
+                  </PopoverContent>
               </Popover>
             )}
             <Button
@@ -3395,26 +3401,14 @@ export function AgentChat({
                       variant="outline"
                       disabled={isLoading}
                       className="h-11 px-4 rounded-full text-sm font-medium hover:bg-primary/10 hover:border-primary/50"
-                      title="Comprimir a última resposta em resumo do caso com abreviações médicas"
+                      title="Otimizar para caber: abreviar sem retirar dados do caso"
                     >
-                      <Shrink className="h-4 w-4 mr-1.5 text-primary" />
-                      Comprimir
+                      <BroomIcon className="h-4 w-4 mr-1.5 text-red-600" />
+                      Otimizar
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent side="top" align="end" className="w-60 p-2">
-                    <p className="px-2 pb-1.5 text-[11px] text-muted-foreground">
-                      Resumo do caso com abreviações médicas
-                    </p>
-                    {([75, 50, 25] as const).map((lvl) => (
-                      <button
-                        key={lvl}
-                        type="button"
-                        onClick={() => runCompression(lvl)}
-                        className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-muted transition-colors"
-                      >
-                        {lvl}% do tamanho original
-                      </button>
-                    ))}
+                  <PopoverContent side="top" align="end" className="w-80 p-2">
+                    <OptimizePanel currentLength={lastAssistantAnswer ? visibleContent(lastAssistantAnswer.content).length : 0} onApply={runOptimize} titlesPreview={lastAssistantAnswer ? abbreviateTitles(visibleContent(lastAssistantAnswer.content)).length : 0} />
                   </PopoverContent>
                 </Popover>
               )}

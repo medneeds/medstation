@@ -105,7 +105,9 @@ describe("só exames registrados e sangue separado da gasometria (pedido do Artu
     const p = admissaoEmergenciaV2Prompt("21/12/2026");
     expect(p.trimEnd().endsWith(EXAM_LINES_RULES)).toBe(true);
     expect(p).not.toMatch(/127\s*→\s*123|agravad/);
-    expect(p).toContain("Na 127 sérico; 123 na gasometria");
+    // 22/12/2026: o exemplo cita só o eletrólito sérico fora da linha da gasometria.
+    expect(p).toContain("Eletrólitos séricos normais (Na 134, K 4,2)");
+    expect(p.split("\n").filter((l) => /Na 129/.test(l)).every((l) => l.startsWith("GASO"))).toBe(true);
     const lines = p.split("\n");
     for (const l of lines.filter((x) => /^LAB \(/.test(x))) expect(l).not.toMatch(/\b(pH|pCO2|HCO3|Lactato)\b/);
     for (const l of lines.filter((x) => /^(LAB|GASO)/.test(x))) expect(examPlaceholders(l), l).toEqual([]);
