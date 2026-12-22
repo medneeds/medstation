@@ -145,7 +145,7 @@ export default function StudioAssistantEditor() {
       <Textarea ref={editorRef} value={instructions} maxLength={MAX_ASSISTANT_INSTRUCTIONS} onPaste={onPaste}
         onChange={(e) => setInstructions(e.target.value)} spellCheck
         placeholder={"Cole aqui o seu prompt (pode ser um feito no ChatGPT) ou escreva como o assistente deve responder:\n\nPAPEL E OBJETIVO\nO QUE VOU ENVIAR\nFORMATO DA RESPOSTA\nO QUE NUNCA FAZER"}
-        className="flex-1 resize-none rounded-none border-0 bg-transparent px-4 py-3 text-sm leading-relaxed shadow-none focus-visible:ring-0" />
+        className="flex-1 resize-none rounded-none border-0 bg-transparent px-4 py-3 text-sm leading-relaxed shadow-none focus-visible:ring-0 max-md:text-base" />
     </div>
   );
 
@@ -179,23 +179,23 @@ export default function StudioAssistantEditor() {
   return (
     <div className="flex h-[calc(100dvh-7rem)] flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={leave} aria-label="Voltar"><ArrowLeft className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0 md:h-9 md:w-9" onClick={leave} aria-label="Voltar"><ArrowLeft className="h-4 w-4" /></Button>
         <Input ref={nameRef} value={name} maxLength={MAX_ASSISTANT_NAME} onChange={(e) => setName(e.target.value)}
           placeholder="Nome do assistente (ex.: Parecer de risco cirúrgico)" aria-label="Nome do assistente"
           className="h-10 min-w-0 flex-1 basis-56 border-transparent bg-transparent px-2 text-base font-semibold shadow-none hover:border-border focus-visible:border-border" />
         <div className="flex w-full items-center gap-2 md:w-auto">
           <Select value={model} onValueChange={(v) => setModel(v as StudioModelId)}>
-            <SelectTrigger className="h-9 flex-1 md:w-[190px] md:flex-none" aria-label="IA do assistente"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-10 flex-1 md:h-9 md:w-[190px] md:flex-none" aria-label="IA do assistente"><SelectValue /></SelectTrigger>
             <SelectContent>{STUDIO_MODELS.map((m) => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}</SelectContent>
           </Select>
           <span className={cn("hidden text-2xs lg:inline", dirty ? "text-muted-foreground" : "text-primary")} aria-live="polite">
             {dirty ? "Alterações não salvas" : savedId ? <span className="inline-flex items-center gap-1"><Check className="h-3 w-3" /> Salvo</span> : ""}
           </span>
-          <Button variant="outline" className="h-9" onClick={saveOnly} disabled={savedId ? !dirty : false}>Salvar</Button>
-          <Button className="h-9 gap-1.5" onClick={saveAndUse}><MessageSquarePlus className="h-4 w-4" /> <span className="hidden sm:inline">Salvar e usar</span><span className="sm:hidden">Usar</span></Button>
+          <Button variant="outline" className="h-10 md:h-9" onClick={saveOnly} disabled={savedId ? !dirty : false}>Salvar</Button>
+          <Button className="h-10 gap-1.5 md:h-9" onClick={saveAndUse}><MessageSquarePlus className="h-4 w-4" /> <span className="hidden sm:inline">Salvar e usar</span><span className="sm:hidden">Usar</span></Button>
           {savedId && (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Mais opções"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-10 w-10 md:h-9 md:w-9" aria-label="Mais opções"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem className="gap-2" onSelect={() => { persistQuietly(); navigate(`/prompteca?publicar=${savedId}`); }}>
                   <Library className="h-4 w-4" /> Publicar na Prompteca
@@ -221,7 +221,7 @@ export default function StudioAssistantEditor() {
           <div className="grid grid-cols-3 gap-1 border-b border-border p-1.5">
             {([["prompt", "Prompt"], ["aprimorar", "Aprimorar"], ["testar", "Testar"]] as const).map(([k, label]) => (
               <button key={k} type="button" onClick={() => setMobileTab(k)}
-                className={cn("rounded-md py-1.5 text-xs font-medium", mobileTab === k ? "bg-primary/10 text-primary" : "text-muted-foreground")}>{label}</button>
+                className={cn("min-h-10 rounded-md py-2 text-xs font-medium", mobileTab === k ? "bg-primary/10 text-primary" : "text-muted-foreground")}>{label}</button>
             ))}
           </div>
           <div className={cn("min-h-0 flex-1", mobileTab !== "prompt" && "hidden")}>{editor}</div>

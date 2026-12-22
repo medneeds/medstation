@@ -68,7 +68,7 @@ export function TestPanel({ model, instructions, name }: { model: StudioModelId;
           <Textarea value={input} rows={2} maxLength={MAX_STUDIO_CHARS} disabled={!ready}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
-            placeholder="Cole um caso de exemplo para testar..." className="min-h-[44px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0" />
+            placeholder="Cole um caso de exemplo para testar..." className="min-h-[44px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 max-md:text-base" />
           <Button size="icon" onClick={send} disabled={busy || !ready || !input.trim()} aria-label="Enviar teste">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizonal className="h-4 w-4" />}
           </Button>

@@ -58,12 +58,12 @@ export function ClinicalPilot({ onClose }: { onClose: () => void }) {
         <span className="text-sm font-semibold">Clinical Lab</span>
         <span className="rounded-full border border-primary/40 bg-primary/10 px-1.5 py-px text-[9px] font-semibold tracking-wider text-primary">BETA</span>
       </div>
-      <Button variant="ghost" size="sm" onClick={onClose}><ArrowLeft /> Voltar à conversa</Button>
+      <Button variant="ghost" size="sm" className="h-10 md:h-8" onClick={onClose}><ArrowLeft /> Voltar à conversa</Button>
     </div>
     <div className="mx-auto w-full max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <div><p className="label-mono mb-2">MedStation · Studio</p><h1 className="font-display text-3xl font-semibold tracking-tight">Laboratório clínico</h1><p className="mt-1 text-sm text-muted-foreground">Compare respostas dos modelos com critérios verificáveis.</p></div>
-        <Button variant="mono" size="sm" disabled={checking || !!busy} onClick={() => void refresh()}><RefreshCw className={checking ? "animate-spin" : ""} /> Atualizar conexão</Button>
+        <div><p className="label-mono mb-2">MedStation · Studio</p><h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">Laboratório clínico</h1><p className="mt-1 text-sm text-muted-foreground">Compare respostas dos modelos com critérios verificáveis.</p></div>
+        <Button variant="mono" size="sm" className="h-10 md:h-8" disabled={checking || !!busy} onClick={() => void refresh()}><RefreshCw className={checking ? "animate-spin" : ""} /> Atualizar conexão</Button>
       </div>
       <div className="flex items-start gap-2 rounded-sm border border-warning/30 bg-warning/5 px-3 py-2.5 text-xs leading-relaxed"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" /><span>Pesquisa com casos fictícios. Não insira dados de pacientes. Os resultados não orientam decisões clínicas nem são salvos no histórico.</span></div>
       {statusError && <p role="alert" className="rounded-sm border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{statusError}</p>}
@@ -71,7 +71,7 @@ export function ClinicalPilot({ onClose }: { onClose: () => void }) {
         <Card className="flex min-w-0 flex-col gap-4 p-4">
           <div><p className="label-mono mb-2">Caso experimental</p><Select value={caseId} disabled={!!busy} onValueChange={value => { setCaseId(value); setResults({}); setErrors({}); setConfirmed(false); }}><SelectTrigger aria-label="Caso experimental"><SelectValue /></SelectTrigger><SelectContent>{PILOT_CASES.map(c => <SelectItem key={c.id} value={c.id}>{c.title}</SelectItem>)}</SelectContent></Select></div>
           <div className="space-y-2 border-t border-hairline pt-4"><p className="text-sm leading-relaxed">{scenario.vignette}</p><p className="text-sm font-semibold">{scenario.question}</p><div className="space-y-1">{scenario.options.map(o => <div key={o} className="flex items-center gap-2 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary/70" />{LABELS[o] ?? o}</div>)}</div></div>
-          <label className="mt-auto flex items-start gap-2 border-t border-hairline pt-3 text-xs leading-relaxed"><Checkbox checked={confirmed} disabled={!!busy} onCheckedChange={v => setConfirmed(v === true)} /><span>Confirmo que este é um teste fictício, sem aplicação assistencial.</span></label>
+          <label className="mt-auto flex items-start gap-3 border-t border-hairline py-1 pt-3 text-sm leading-relaxed md:gap-2 md:py-0 md:pt-3 md:text-xs md:leading-relaxed"><Checkbox checked={confirmed} disabled={!!busy} onCheckedChange={v => setConfirmed(v === true)} /><span>Confirmo que este é um teste fictício, sem aplicação assistencial.</span></label>
         </Card>
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           {MODELS.map(m => { const r = results[m.id]; const ready = status?.[m.id] === "configured"; return <Card key={m.id} className="flex min-w-0 flex-col gap-3 p-4">
@@ -79,7 +79,7 @@ export function ClinicalPilot({ onClose }: { onClose: () => void }) {
             <div className="flex items-center gap-1.5 text-2xs text-muted-foreground"><span className={`h-1.5 w-1.5 rounded-full ${ready ? "bg-primary" : "bg-warning"}`} />{checking ? "Consultando configuração" : ready ? (r ? "Resposta recebida nesta sessão" : "Configurado · não testado") : status ? "Endpoint pendente" : "Não liberado"}</div>
             {r && <div className="space-y-2 border-t border-hairline pt-3"><p className="text-2xs break-all text-muted-foreground">{r.model}{typeof r.latencyMs === "number" ? ` · ${(r.latencyMs / 1000).toFixed(1)}s` : ""}</p><p className="label-mono">Avaliação</p>{scenario.options.map(o => {const correct = r.selected.includes(o) === r.expected.includes(o);return <div key={o} className="flex items-start gap-2 text-xs"><span className="mt-0.5">{correct ? <Check className="h-3.5 w-3.5 text-primary" /> : <X className="h-3.5 w-3.5 text-destructive" />}</span><span>{LABELS[o] ?? o}<span className="block text-2xs text-muted-foreground">Modelo: {r.selected.includes(o) ? "selecionou" : "não selecionou"} · Gabarito: {r.expected.includes(o) ? "sim" : "não"}</span></span></div>})}<p className="text-xs font-medium">{r.matches ? "Coincide com o gabarito" : "Diverge do gabarito"}</p></div>}
             {!r && <p className="flex-1 border-t border-hairline pt-3 text-xs text-muted-foreground">{errors[m.id] || (busy === m.id ? "Executando caso..." : "Nenhum resultado nesta sessão.")}</p>}
-            <Button className="mt-auto w-full" variant={m.id === "baseline" ? "default" : "outline"} size="sm" disabled={!confirmed || !!busy || checking || !ready} onClick={() => void run(m.id)}>{busy === m.id && <Loader2 className="animate-spin" />} {r ? "Reexecutar teste" : "Executar teste"}</Button>
+            <Button className="mt-auto h-11 w-full md:h-8" variant={m.id === "baseline" ? "default" : "outline"} size="sm" disabled={!confirmed || !!busy || checking || !ready} onClick={() => void run(m.id)}>{busy === m.id && <Loader2 className="animate-spin" />} {r ? "Reexecutar teste" : "Executar teste"}</Button>
           </Card>; })}
         </div>
       </div>

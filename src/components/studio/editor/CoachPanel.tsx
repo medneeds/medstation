@@ -89,7 +89,7 @@ function ReviewCard({ turn, busy, onAnswer, onReady, onTest }: {
                 })}
               </div>
               <Input value={other[i] ?? ""} disabled={done} maxLength={300} placeholder="Ou escreva sua resposta..."
-                onChange={(e) => setOther((p) => ({ ...p, [i]: e.target.value }))} className="h-8 text-xs" />
+                onChange={(e) => setOther((p) => ({ ...p, [i]: e.target.value }))} className="h-10 text-xs max-md:text-base md:h-8" />
             </div>
           ))}
           {!done && (
@@ -321,7 +321,7 @@ export function CoachPanel({ name, model, instructions, onApply, onFocusEditor, 
                     <span className="block text-2xs text-muted-foreground">Para que serve, o que você vai enviar e como quer a resposta.</span>
                   </span>
                 </div>
-                <Textarea rows={3} value={describe} maxLength={MAX_BUILDER_REQUEST} className="mt-3 bg-background text-sm"
+                <Textarea rows={3} value={describe} maxLength={MAX_BUILDER_REQUEST} className="mt-3 bg-background text-sm max-md:text-base"
                   onChange={(e) => setDescribe(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void create(); } }}
                   placeholder="Ex.: parecer de risco cirúrgico a partir dos exames, com ASA, RCRI e conduta." />
@@ -382,7 +382,7 @@ export function CoachPanel({ name, model, instructions, onApply, onFocusEditor, 
               onChange={(e) => setComposer(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendComposer(); } }}
               placeholder="Peça uma mudança. Ex.: deixe a resposta mais curta e inclua uma seção de pendências."
-              className="min-h-[44px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0" />
+              className="min-h-[44px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 max-md:text-base" />
             <Button size="icon" onClick={sendComposer} disabled={!!busy || !composer.trim() || !hasText} aria-label="Pedir mudança">
               <SendHorizonal className="h-4 w-4" />
             </Button>

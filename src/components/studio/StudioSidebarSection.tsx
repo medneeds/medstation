@@ -9,7 +9,7 @@ import { createThread, deleteThread, timelineGroup, useStudioStore, type StudioA
 import { cn } from "@/lib/utils";
 
 /** Botão de apoio na linha: no toque fica sempre visível; com mouse, aparece ao passar ou focar. */
-const rowAction = "grid h-9 w-9 shrink-0 place-items-center rounded-full opacity-80 transition-opacity md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100";
+const rowAction = "grid h-10 w-10 md:h-9 md:w-9 shrink-0 place-items-center rounded-full opacity-80 transition-opacity md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100";
 
 /** Menu do Studio: nova conversa, assistentes do médico e conversas por data. */
 export function StudioSidebarSection() {
@@ -43,7 +43,7 @@ export function StudioSidebarSection() {
       </div>
 
       <SideGroup title="Meus assistentes" action={assistants.length > 0 && (
-        <button type="button" aria-label="Criar assistente" title="Criar assistente" className="side-row grid h-9 w-9 place-items-center rounded-full" onClick={() => startEditing()}>
+        <button type="button" aria-label="Criar assistente" title="Criar assistente" className="side-row grid h-10 w-10 place-items-center rounded-full md:h-9 md:w-9" onClick={() => startEditing()}>
           <Plus className="h-4 w-4" aria-hidden="true" />
         </button>
       )}>

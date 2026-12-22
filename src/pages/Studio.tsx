@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Copy, Loader2, SendHorizonal, Bot, Paperclip, X, FileText, Check, ChevronDown, Plus, Sparkles, Library } from "lucide-react";
+import { Copy, Loader2, SendHorizonal, Bot, Paperclip, X, FileText, Check, ChevronDown, Plus, Sparkles, Library, FlaskConical } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -9,6 +9,7 @@ import { AgentVoiceInput, type VoiceDeliveryOptions } from "@/components/AgentVo
 import { applySpoken } from "@/lib/voiceAccess";
 import { STUDIO_FILE_ACCEPT, composeStudioMessage, readStudioFile } from "@/lib/studioFiles";
 import { toast } from "sonner";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Robot } from "@/components/Robot";
 import { ClinicalPilot } from "@/components/studio/ClinicalPilot";
 import { useClinicalPilotAccess } from "@/hooks/useClinicalPilotAccess";
@@ -20,6 +21,9 @@ import {
   STUDIO_MODELS, MAX_STUDIO_CHARS, createThread, getThread, saveThread, useStudioStore,
   type StudioAssistant, type StudioModelId, type StudioThread,
 } from "@/lib/studio";
+
+/** Mouse ou trackpad: só aí o campo pode ganhar foco sozinho sem abrir o teclado do celular. */
+const hasFinePointer = () => typeof window === "undefined" || !window.matchMedia || window.matchMedia("(pointer: fine)").matches;
 
 export default function Studio() {
   const { threadId } = useParams();
@@ -37,6 +41,7 @@ export default function Studio() {
   const fileRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (pilotOpen) return;
@@ -61,7 +66,8 @@ export default function Studio() {
     setThread(t);
     if (thread && !prefill) setInput("");
     setAttachments([]);
-    inputRef.current?.focus();
+    // No celular, focar abriria o teclado por cima da conversa recém-aberta.
+    if (hasFinePointer()) inputRef.current?.focus();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [threadId, navigate, loaded, pilotOpen]);
 
@@ -143,8 +149,8 @@ export default function Studio() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-7rem)] flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border pb-3">
+    <div className="flex h-[calc(100dvh-6rem)] flex-col md:h-[calc(100dvh-7rem)]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3 md:gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Bot className="h-4 w-4 shrink-0 text-primary" />
           <span className="truncate text-sm font-semibold">{assistant ? assistant.name : "IA livre"}</span>
@@ -154,9 +160,14 @@ export default function Studio() {
             </span>
           )}
         </div>
-        {lab.allowed && <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}>Clinical Lab</Button>}
+        {lab.allowed && (
+        <Button size="sm" variant="outline" disabled={busy || reading > 0} onClick={() => setPilotOpen(true)}
+          aria-label="Clinical Lab" title="Clinical Lab" className="h-10 w-10 shrink-0 px-0 md:h-8 md:w-auto md:px-3">
+          <FlaskConical className="md:hidden" aria-hidden="true" /><span className="hidden md:inline">Clinical Lab</span>
+        </Button>
+        )}
         <Select value={thread.model} onValueChange={(v) => update({ ...thread, model: v as StudioModelId })}>
-          <SelectTrigger className="h-9 w-[200px]" aria-label="Modelo de IA"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-10 w-[168px] shrink-0 md:h-9 md:w-[200px]" aria-label="Modelo de IA"><SelectValue /></SelectTrigger>
           <SelectContent>
             {STUDIO_MODELS.map((m) => <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>)}
           </SelectContent>
@@ -177,13 +188,13 @@ export default function Studio() {
             </div>
           )}
           {thread.messages.map((m, i) => m.role === "user" ? (
-            <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap glass-cta rounded-[1.4rem] px-4 py-3 text-sm">{m.content}</div>
+            <div key={i} className="ml-auto max-w-[85%] whitespace-pre-wrap glass-cta rounded-[1.4rem] px-4 py-3 text-sm max-md:[overflow-wrap:anywhere]">{m.content}</div>
           ) : (
             <div key={i} className="work-read group space-y-2 rounded-[1.4rem] px-4 py-4 md:px-6">
-              <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{m.content}</div>
+              <div className="whitespace-pre-wrap text-sm leading-relaxed text-foreground max-md:[overflow-wrap:anywhere]">{m.content}</div>
               <div className="flex items-center gap-2 text-2xs text-muted-foreground">
                 <span>{STUDIO_MODELS.find((x) => x.id === m.model)?.label}</span>
-                <button type="button" className="inline-flex items-center gap-1 hover:text-foreground"
+                <button type="button" className="-my-2 inline-flex min-h-10 items-center gap-1 px-1 hover:text-foreground md:my-0 md:min-h-0 md:px-0"
                   onClick={() => { navigator.clipboard.writeText(m.content); toast.success("Copiado"); }}>
                   <Copy className="h-3 w-3" /> Copiar
                 </button>
@@ -196,17 +207,17 @@ export default function Studio() {
       </div>
 
       <div
-        className="mx-auto w-full max-w-3xl"
+        className="mx-auto w-full max-w-3xl pb-[env(safe-area-inset-bottom)] md:pb-0"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files.length) addFiles(Array.from(e.dataTransfer.files)); }}
       >
         {(attachments.length > 0 || reading > 0) && (
           <div className="mb-2 flex flex-wrap gap-2">
             {attachments.map((a) => (
-              <span key={a.id} className="inline-flex max-w-[240px] items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs">
+              <span key={a.id} className="inline-flex min-h-10 max-w-full items-center md:min-h-0 md:max-w-[240px] gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-xs">
                 <FileText className="h-3.5 w-3.5 shrink-0 text-primary" />
                 <span className="truncate">{a.name}</span>
-                <button type="button" aria-label={`Remover ${a.name}`} onClick={() => setAttachments((p) => p.filter((x) => x.id !== a.id))}>
+                <button type="button" aria-label={`Remover ${a.name}`} className="-mr-2 grid h-9 w-9 shrink-0 place-items-center md:mr-0 md:block md:h-auto md:w-auto" onClick={() => setAttachments((p) => p.filter((x) => x.id !== a.id))}>
                   <X className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
                 </button>
               </span>
@@ -218,7 +229,7 @@ export default function Studio() {
             )}
           </div>
         )}
-        <div className="glass flex items-end gap-1.5 rounded-[1.75rem] p-2">
+        <div className="glass flex items-end gap-1 rounded-[1.75rem] p-1.5 md:gap-1.5 md:p-2">
           <input ref={fileRef} type="file" multiple accept={STUDIO_FILE_ACCEPT} className="hidden"
             onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) addFiles(f); }} />
           <Button type="button" variant="ghost" size="icon" className="shrink-0 rounded-full" disabled={busy}
@@ -228,13 +239,13 @@ export default function Studio() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" disabled={busy} aria-label="Escolher assistente" title="Escolher assistente"
-                className={`h-10 shrink-0 gap-1 rounded-full px-2.5 ${assistant ? "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary" : ""}`}>
+                className={`h-10 min-w-10 shrink-0 gap-1 rounded-full px-2 md:min-w-0 md:px-2.5 ${assistant ? "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary" : ""}`}>
                 <Bot className="h-4 w-4 shrink-0" />
-                <span className={`max-w-[120px] truncate text-xs ${assistant ? "" : "hidden sm:inline"}`}>{assistant ? assistant.name : "Assistente"}</span>
-                <ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
+                <span className={`max-w-[72px] truncate text-xs md:max-w-[120px] ${assistant ? "" : "hidden sm:inline"}`}>{assistant ? assistant.name : "Assistente"}</span>
+                <ChevronDown className="h-3 w-3 shrink-0 opacity-60 max-md:hidden" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" side="top" className="w-64">
+            <DropdownMenuContent align="start" side="top" className="w-64 max-w-[calc(100vw-1.5rem)]">
               <DropdownMenuLabel className="text-2xs font-normal text-muted-foreground">Responder como</DropdownMenuLabel>
               <DropdownMenuItem onSelect={() => chooseAssistant(undefined)} className="gap-2">
                 <Sparkles className="h-4 w-4 text-muted-foreground" />
@@ -258,17 +269,19 @@ export default function Studio() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Textarea ref={inputRef} autoFocus value={input} maxLength={MAX_STUDIO_CHARS} rows={2}
+          <Textarea ref={inputRef} autoFocus={hasFinePointer()} value={input} maxLength={MAX_STUDIO_CHARS} rows={2}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             onPaste={(e) => { const f = Array.from(e.clipboardData.files); if (f.length) { e.preventDefault(); addFiles(f); } }}
-            placeholder="Escreva, fale ou anexe uma foto ou arquivo..." className="min-h-[52px] max-h-[40vh] resize-none border-0 bg-transparent shadow-none [field-sizing:content] focus-visible:ring-0" />
-          <AgentVoiceInput
-            onTranscription={(t: string, o?: VoiceDeliveryOptions) => setInput((prev) => applySpoken(prev, t, o?.replace))}
-            disabled={busy}
-            context="studio"
-            compact
-          />
+            placeholder={isMobile ? "Escreva ou fale..." : "Escreva, fale ou anexe uma foto ou arquivo..."} className="min-h-[44px] md:min-h-[52px] max-h-[30dvh] resize-none border-0 px-1.5 text-base md:max-h-[40vh] md:px-3 md:text-sm bg-transparent shadow-none [field-sizing:content] focus-visible:ring-0" />
+          <div className="flex shrink-0 items-center gap-1 max-md:[&>button:first-child]:h-10 max-md:[&>button:first-child]:w-10 md:contents">
+            <AgentVoiceInput
+              onTranscription={(t: string, o?: VoiceDeliveryOptions) => setInput((prev) => applySpoken(prev, t, o?.replace))}
+              disabled={busy}
+              context="studio"
+              compact
+            />
+          </div>
           <Button size="icon" className="h-11 w-11 shrink-0 rounded-full" onClick={send} disabled={busy || reading > 0 || (!input.trim() && attachments.length === 0)} aria-label="Enviar">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <SendHorizonal className="h-4 w-4" />}
           </Button>
