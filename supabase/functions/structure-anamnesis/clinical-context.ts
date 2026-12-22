@@ -1,10 +1,11 @@
 // Contextos do Modo Escuta: consultório, emergência rápida, admissão completa, PSF e SOAP.
 // O documento final segue os títulos e as regras de fidelidade do Clínicus.
 import { primaryCareModel } from "../_shared/primary-care-notes.ts";
-import { admissaoEmergenciaV2Prompt } from "../_shared/admissao-emergencia-v2.ts";
+import { admissaoEmergenciaV2Prompt, admissaoEnfermariaPrompt } from "../_shared/admissao-emergencia-v2.ts";
+import { cleanSpecialChars } from "../_shared/clean-text.ts";
 import { EXAM_LINES_RULES } from "../_shared/exam-lines.ts";
 
-export const CLINICAL_CONTEXTS = ["consultorio", "emergencia_rapida", "emergencia_admissao", "emergencia_admissao_v2", "psf", "soap"] as const;
+export const CLINICAL_CONTEXTS = ["consultorio", "emergencia_rapida", "emergencia_admissao", "emergencia_admissao_v2", "enfermaria", "psf", "soap"] as const;
 export type ClinicalContext = typeof CLINICAL_CONTEXTS[number];
 
 export function parseClinicalContext(value: unknown): ClinicalContext {
@@ -188,6 +189,7 @@ DATA: use a data de hoje informada abaixo.`;
 
 export function documentPromptFor(context: ClinicalContext, today = ""): string {
   if (context === "emergencia_admissao_v2") return admissaoEmergenciaV2Prompt(today || "não informada");
+  if (context === "enfermaria") return admissaoEnfermariaPrompt(today || "não informada");
   if (context === "psf" || context === "soap") return primaryCarePrompt(context);
   // Regras das linhas de exames por último: prevalecem sobre "Dado ausente: Não informado".
   if (context === "emergencia_rapida") return `${EMERGENCIA_RAPIDA}\n\n${EXAM_LINES_RULES}`;
@@ -199,6 +201,7 @@ export function documentPromptFor(context: ClinicalContext, today = ""): string 
 export function liveContextHint(context: ClinicalContext): string {
   if (context === "consultorio") return "";
   if (context === "psf") return `\n\nCONTEXTO: consulta de Medicina de Família e Comunidade (Estratégia Saúde da Família). Priorize o que o paciente sente e espera, adesão e metas das condições crônicas, contexto familiar e comunitário, prevenção e retorno.`;
+  if (context === "enfermaria") return `\n\nCONTEXTO: admissão de ENFERMARIA (clínica médica). Priorize motivo da internação, o que foi feito antes da enfermaria, sinais vitais, exame físico por aparelho, exames com data, pareceres e plano.`;
   if (context === "soap") return `\n\nCONTEXTO: registro no formato SOAP. Relato do paciente fica em anamnese; medidas e exame físico só se verbalizados.`;
   return `\n\nCONTEXTO: atendimento de PRONTO-SOCORRO (${context === "emergencia_rapida" ? "avaliação rápida" : "admissão completa"}). Priorize tempo de início, sinais de alarme presentes e negados, sinais vitais, exame dirigido, condutas feitas no pronto-socorro e destino. Revisão de sistemas e história familiar só se ditas.`;
 }
@@ -217,5 +220,6 @@ export function readResponsesText(data: any): string {
 
 /** Remove markdown que escape das regras de formatação. */
 export function cleanDocument(text: string): string {
-  return text.replace(/\*\*/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*```.*$/gm, "").trim();
+  // 22/12/2026: sem caracteres especiais (setas, travessões, °), que os sistemas hospitalares estragam.
+  return cleanSpecialChars(text.replace(/\*\*/g, "").replace(/^#{1,6}\s*/gm, "").replace(/^\s*```.*$/gm, "")).trim();
 }

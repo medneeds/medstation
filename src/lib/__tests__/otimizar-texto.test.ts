@@ -48,3 +48,34 @@ describe("Otimizar para caber", () => {
     expect(cleanSpecialChars("• item\nSepse — PAC grave")).toBe("item\nSepse, PAC grave");
   });
 });
+
+import * as backClean from "../../../supabase/functions/_shared/clean-text";
+import { admissaoEnfermariaPrompt, admissaoEmergenciaV2Prompt, ADMISSAO_SERUM_VS_GAS_RULE } from "../../../supabase/functions/_shared/admissao-emergencia-v2";
+import { documentPromptFor, parseClinicalContext, cleanDocument } from "../../../supabase/functions/structure-anamnesis/clinical-context";
+import { prescriptionPromptFor } from "../../../supabase/functions/structure-anamnesis/prescription";
+
+describe("melhorias aprovadas em 22/12/2026", () => {
+  it("limpeza de caracteres igual no app e no Modo Escuta", () => {
+    for (const t of ["Cr 0,89 → 1,44", "140–180 mg/dL; Tax 38 °C", "≥ 10%", "• item\nSepse — PAC", "30°"]) {
+      expect(backClean.cleanSpecialChars(t)).toBe(cleanSpecialChars(t));
+    }
+    expect(cleanDocument("**HDA:**\nCr 0,89 → 1,44")).toBe("HDA:\nCr 0,89 > 1,44");
+  });
+
+  it("gasometria: fora da linha da gaso só o sérico, sem regra antiga de citar os dois", () => {
+    const p = admissaoEmergenciaV2Prompt("22/12/2026");
+    expect(p).toContain(ADMISSAO_SERUM_VS_GAS_RULE);
+    expect(p).not.toContain('diga de qual veio');
+  });
+
+  it("Dispositivos e Antropometria sem dado não aparecem", () => {
+    const p = admissaoEmergenciaV2Prompt("22/12/2026");
+    expect(p).toContain("Dispositivos e Antropometria sem dado não aparecem");
+  });
+
+  it("Modo Escuta ganhou o contexto Enfermaria", () => {
+    expect(parseClinicalContext("enfermaria")).toBe("enfermaria");
+    expect(documentPromptFor("enfermaria", "22/12/2026")).toBe(admissaoEnfermariaPrompt("22/12/2026"));
+    expect(prescriptionPromptFor("enfermaria")).toContain("ADMISSÃO NA ENFERMARIA");
+  });
+});

@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, Siren, Users } from "lucide-react";
+import { BedDouble, Building2, ClipboardList, Siren, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ClinicalContext } from "@/hooks/useConsultation";
 
@@ -7,6 +7,7 @@ export const CLINICAL_CONTEXT_TITLES: Record<ClinicalContext, string> = {
   emergencia_rapida: "Emergência · Avaliação rápida",
   emergencia_admissao: "Emergência · Admissão completa",
   emergencia_admissao_v2: "Admissão Emergência 2.0",
+  enfermaria: "Admissão · Enfermaria",
   psf: "PSF · Medicina de Família e Comunidade",
   soap: "Nota SOAP",
 };
@@ -17,7 +18,7 @@ interface Props {
   className?: string;
 }
 
-/** Consultório, PSF, SOAP ou Emergência; na Emergência, avaliação rápida ou admissão completa. */
+/** Consultório, PSF, SOAP, Enfermaria ou Emergência; na Emergência, avaliação rápida ou admissão completa. */
 export function ClinicalContextSelector({ value, onChange, className }: Props) {
   const isEmergency = value === "emergencia_rapida" || value === "emergencia_admissao" || value === "emergencia_admissao_v2";
   const pill = (active: boolean) =>
@@ -40,6 +41,10 @@ export function ClinicalContextSelector({ value, onChange, className }: Props) {
         <button type="button" aria-pressed={value === "soap"} onClick={() => onChange("soap")} className={pill(value === "soap")} title="Subjetivo, Objetivo, Avaliação e Plano">
           <ClipboardList className="h-3.5 w-3.5" />
           SOAP
+        </button>
+        <button type="button" aria-pressed={value === "enfermaria"} onClick={() => onChange("enfermaria")} className={pill(value === "enfermaria")} title="Admissão de enfermaria (clínica médica)">
+          <BedDouble className="h-3.5 w-3.5" />
+          Enfermaria
         </button>
         <button
           type="button"

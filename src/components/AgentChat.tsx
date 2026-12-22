@@ -1,5 +1,5 @@
 import { splitDataAlert } from "@/lib/admissaoEmergenciaV2";
-import { OptimizePanel, OptimizeLossWarning, BroomIcon } from "@/components/chat/OptimizePanel";
+import { OptimizePanel, OptimizeLossWarning, BroomIcon, CharCounter } from "@/components/chat/OptimizePanel";
 import { abbreviateTitles, buildOptimizePrompt, cleanSpecialChars, isLocalOnly, type OptimizeOptionId } from "@/lib/otimizarTexto";
 import { cn } from "@/lib/utils";
 import { getAgentGreeting, getAgentSuggestions } from "@/lib/agentIntro";
@@ -2378,6 +2378,12 @@ export function AgentChat({
                         size={focusMode ? "focus" : "chat"}
                         trailing={isStreaming ? <StreamCursor /> : undefined}
                       />
+                      {agentType === "clinicus" && !isStreaming && visibleContent(msg.content).length > 600 && (
+                        <CharCounter
+                          length={visibleContent(msg.content).length}
+                          onOptimize={msg.id === lastAssistantAnswer?.id && !isLoading ? () => setCompressOpen(true) : undefined}
+                        />
+                      )}
                       {agentType === "clinicus" && !isStreaming && (
                         <OptimizeLossWarning messages={currentConversation.messages} messageId={msg.id} visible={visibleContent} />
                       )}

@@ -27,6 +27,31 @@ export function BroomIcon(props: SVGProps<SVGSVGElement>) {
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 
+/** Últimas opções usadas pelo médico neste navegador (22/12/2026). */
+const OPTIONS_KEY = "ms-otimizar-opcoes";
+const VALID_IDS = new Set(OPTIMIZE_OPTIONS.map((o) => o.id));
+
+function readSavedOptions(): OptimizeOptionId[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? "null");
+    if (Array.isArray(raw)) {
+      const ids = raw.filter((x): x is OptimizeOptionId => VALID_IDS.has(x));
+      if (ids.length) return ids;
+    }
+  } catch {
+    /* sem armazenamento: usa o padrão */
+  }
+  return DEFAULT_OPTIMIZE_OPTIONS;
+}
+
+function saveOptions(ids: OptimizeOptionId[]) {
+  try {
+    localStorage.setItem(OPTIONS_KEY, JSON.stringify(ids));
+  } catch {
+    /* ignora */
+  }
+}
+
 interface PanelProps {
   currentLength: number;
   /** Tamanho com os títulos abreviados (exato, feito no aparelho). */
@@ -35,7 +60,7 @@ interface PanelProps {
 }
 
 export function OptimizePanel({ currentLength, titlesPreview, onApply }: PanelProps) {
-  const [chosen, setChosen] = useState<OptimizeOptionId[]>(DEFAULT_OPTIMIZE_OPTIONS);
+  const [chosen, setChosen] = useState<OptimizeOptionId[]>(readSavedOptions);
   const toggle = (id: OptimizeOptionId) =>
     setChosen((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   const over = currentLength > OPTIMIZE_TARGET_CHARS;
@@ -76,7 +101,10 @@ export function OptimizePanel({ currentLength, titlesPreview, onApply }: PanelPr
           </div>
           {chosen.includes("titulos") && titlesPreview < currentLength && <div>Só com títulos abreviados: {fmt(titlesPreview)}</div>}
         </div>
-        <Button size="sm" className="rounded-full" disabled={chosen.length === 0} onClick={() => onApply(chosen)}>
+        <Button size="sm" className="rounded-full" disabled={chosen.length === 0} onClick={() => {
+            saveOptions(chosen);
+            onApply(chosen);
+          }}>
           Aplicar
         </Button>
       </div>
@@ -121,6 +149,24 @@ export function OptimizeLossWarning({
     <div role="alert" className="mt-3 rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm leading-relaxed">
       Atenção: esta versão perdeu valores da anterior ({lost.slice(0, 12).join(", ")}
       {lost.length > 12 ? "..." : ""}). Use a versão anterior ou otimize de novo com menos opções.
+    </div>
+  );
+}
+
+/** Contador "x / 4.000" debaixo de cada documento do Clínicus; vermelho quando passa da meta. */
+export function CharCounter({ length, onOptimize }: { length: number; onOptimize?: () => void }) {
+  const over = length > OPTIMIZE_TARGET_CHARS;
+  return (
+    <div className="mt-2 flex items-center gap-2 text-xs">
+      <span className={cn("tabular-nums", over ? "font-medium text-red-600" : "text-muted-foreground")}>
+        {fmt(length)} / {fmt(OPTIMIZE_TARGET_CHARS)} caracteres
+      </span>
+      {over && onOptimize && (
+        <button type="button" onClick={onOptimize} className="inline-flex items-center gap-1 rounded-full border border-red-500/40 px-2 py-0.5 text-red-600 hover:bg-red-500/10">
+          <BroomIcon className="h-3 w-3" />
+          Otimizar
+        </button>
+      )}
     </div>
   );
 }

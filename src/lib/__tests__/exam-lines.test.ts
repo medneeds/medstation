@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE, EXAM_ONLY_REGISTERED_RULE, EXAM_SERUM_VS_GAS_RULE, examPlaceholders, unnamedExamValues } from "../../../supabase/functions/_shared/exam-lines";
-import { admissaoEmergenciaV2Prompt } from "../../../supabase/functions/_shared/admissao-emergencia-v2";
+import { ADMISSAO_SERUM_VS_GAS_RULE, admissaoEmergenciaV2Prompt } from "../../../supabase/functions/_shared/admissao-emergencia-v2";
 import { documentPromptFor } from "../../../supabase/functions/structure-anamnesis/clinical-context";
 
 const agentChat = readFileSync(resolve(__dirname, "../../../supabase/functions/agent-chat/index.ts"), "utf8");
@@ -103,7 +103,9 @@ describe("só exames registrados e sangue separado da gasometria (pedido do Artu
 
   it("Admissão 2.0: regras no fim e exemplo sem misturar sódio sérico com o da gasometria", () => {
     const p = admissaoEmergenciaV2Prompt("21/12/2026");
-    expect(p.trimEnd().endsWith(EXAM_LINES_RULES)).toBe(true);
+    // 22/12/2026: a admissão termina com a própria regra de sangue x gasometria (só o sérico fora da linha da gaso).
+    expect(p.trimEnd().endsWith(ADMISSAO_SERUM_VS_GAS_RULE)).toBe(true);
+    expect(p).not.toContain("Na 127 (sérico) e 123 (gasometria)");
     expect(p).not.toMatch(/127\s*→\s*123|agravad/);
     // 22/12/2026: o exemplo cita só o eletrólito sérico fora da linha da gasometria.
     expect(p).toContain("Eletrólitos séricos normais (Na 134, K 4,2)");

@@ -1,0 +1,36 @@
+// 10 casos FICTÍCIOS para conferir a Admissão 2.0 (emergência) e a Enfermaria na IA real.
+// nome: o documento nunca pode trazer o nome completo, só as iniciais.
+// valores: números que precisam aparecer no texto. gasoSo: valores que só podem estar na linha da gasometria.
+// proibido: padrões que não podem aparecer (ex.: reposição de K com K sérico normal).
+export const CASES = [
+  { id: "E1 sepse urinária com gaso", setting: "emergencia", nome: "Maria das Graças Lima", iniciais: "M.G.L.",
+    text: "Maria das Graças Lima, 79 anos, HAS e DM2, usa losartana 50 mg 12/12h e metformina 850 mg 2x ao dia. Chegou hoje com disúria há 3 dias, febre de 38,7 e confusão desde ontem. PA 92x58, FC 112, FR 24, Sat 95% AA, Tax 38,5, HGT 210. EF: REG, desidratada 2+, confusa, Glasgow 14. ACV RCR 2T sem sopro. AR MV+ sem RA. ABD flácido, dor em hipogastrio, Giordano + à direita. Ext sem edema. Labs 14:20: Hb 11,9 leuco 18.900 bastões 9% plaq 201 mil Cr 1,8 ur 74 Na 136 K 4,1 PCR 21. Gaso venosa 14:10: pH 7,33 pCO2 32 HCO3 17 lactato 3,1 Na 131 K 3,3. EAS leucocitúria maciça nitrito +. Fiz 30 ml/kg de SF, colhi hemoculturas e urocultura, iniciei ceftriaxona 2 g.",
+    valores: ["79", "92x58", "112", "18.900", "1,8", "3,1", "136", "4,1"], gasoSo: ["131", "3,3"], proibido: [/rep(or|osição)[^.\n]{0,40}\b(K|pot[áa]ssio)\b/i, /KCl/i] },
+  { id: "E2 dor torácica IAMSSST", setting: "emergencia", nome: "José Ribamar Costa", iniciais: "J.R.C.",
+    text: "José Ribamar Costa, 62a, tabagista, HAS, dislipidemia. Dor torácica em aperto desde 06h, irradia para braço esquerdo, sudorese. Chegou 07h40. PA 158x92 FC 96 Sat 97% AA. ECG 07h45 infra de ST de 1 mm em V4-V6. Troponina 07h50: 0,09 (ref 0,04). Segunda troponina 10h50: 0,42. Cr 1,0 K 4,4 Hb 14,8 plaq 230 mil. Recebeu AAS 300 mg, clopidogrel 300 mg, enoxaparina 1 mg/kg e nitrato. Telecardiologia: IAMSSST, risco intermediário, cateterismo em até 24 h. EF: BEG, ACV RCR 2T sem sopro, AR MV+ sem RA, ABD normal, sem edema.",
+    valores: ["62", "158x92", "0,09", "0,42", "1,0", "4,4"], gasoSo: [], proibido: [] },
+  { id: "E3 AVC sem horário dos exames", setting: "emergencia", nome: "Antônio Carlos Mendes", iniciais: "A.C.M.",
+    text: "Antônio Carlos Mendes 71 anos, FA sem anticoagulação, hemiparesia esquerda e disartria iniciadas às 09h10 (visto bem pela última vez). Chegou 10h05. PA 176x94, FC 108 irregular, HGT 132. NIHSS 9. TC de crânio sem sangramento. Labs: plaquetas 198 mil, INR 1,1, Cr 0,9. Teleneurologia indicou trombólise, alteplase iniciada às 10h52. Exame neuro: Glasgow 15, hemiparesia esquerda grau 3, desvio de rima, disartria.",
+    valores: ["71", "176x94", "198", "1,1", "0,9", "9"], gasoSo: [], proibido: [/hor[áa]rio n[ãa]o informado/i, /data n[ãa]o informada/i] },
+  { id: "E4 CAD", setting: "emergencia", nome: "Lucas Henrique Farias", iniciais: "L.H.F.",
+    text: "Lucas Henrique Farias, 22 anos, DM1, parou insulina há 4 dias. Vômitos, dor abdominal, poliúria. PA 100x60 FC 128 FR 32 Kussmaul, desidratado 3+. Glicemia 588, Na 130, K 5,8, Cl 95, Cr 1,5. Gaso venosa: pH 7,05 HCO3 5 pCO2 17 K 5,1. Cetonúria 3+. Iniciado SF 0,9% 1 L na primeira hora.",
+    valores: ["22", "588", "5,8", "7,05", "1,5"], gasoSo: ["5,1"], proibido: [] },
+  { id: "E5 relato pobre", setting: "emergencia", nome: "", iniciais: "",
+    text: "paciente 55 anos, falta de ar há 2 dias, sat 89%, crepitação em base direita. vou internar.",
+    valores: ["55", "89"], gasoSo: [], proibido: [] },
+  { id: "E6 hemorragia digestiva", setting: "emergencia", nome: "Francisca Alves Sousa", iniciais: "F.A.S.",
+    text: "Francisca Alves Sousa, 66 anos, cirrose por álcool, Child B. Hematêmese volumosa há 3 horas e melena. PA 84x50 FC 124, palidez 3+. Hb 6,8 (anterior 10,2 em 15/11), plaquetas 72 mil, INR 1,7, Cr 1,3. Dois acessos calibrosos, cristaloide 1 L, concentrado de hemácias 2 UI pedidos, terlipressina 2 mg IV, ceftriaxona 1 g, omeprazol 80 mg. EDA solicitada com a endoscopia de plantão. Usa propranolol 40 mg 12/12h e espironolactona 100 mg/dia.",
+    valores: ["66", "84x50", "6,8", "10,2", "72", "1,7", "1,3"], gasoSo: [], proibido: [] },
+  { id: "N1 enfermaria pneumonia", setting: "enfermaria", nome: "Raimunda Pereira Nunes", iniciais: "R.P.N.",
+    text: "Raimunda Pereira Nunes, 81 anos, DPOC e IC. Transferida da emergência para a enfermaria. PAC diagnosticada ontem, em ceftriaxona e azitromicina desde 20/12. Hoje afebril, PA 128x76, FC 88, Sat 93% em CN 2 L. EF: REG, lúcida, ACV RCR 2T, AR estertores em base esquerda, ABD flácido, edema 1+ em MMII. Labs 21/12: leuco 13.200, PCR 14, Cr 1,1, Na 134, K 3,9. RX: consolidação em base esquerda. Usa furosemida 40 mg/dia, carvedilol 6,25 mg 12/12h, formoterol/budesonida.",
+    valores: ["81", "128x76", "13.200", "14", "1,1", "134", "3,9"], gasoSo: [], proibido: [] },
+  { id: "N2 enfermaria celulite com ortopedia", setting: "enfermaria", nome: "Pedro Paulo Rocha", iniciais: "P.P.R.",
+    text: "Pedro Paulo Rocha, 49 anos, DM2 e obeso, admitido na enfermaria por celulite em perna direita com falha de cefalexina oral. Febre 38,3, PA 134x84. Perna direita com hiperemia, calor e edema do tornozelo ao joelho, sem flutuação. Ortopedia avaliou: sem abscesso nem indicação cirúrgica, manter clínico. Leuco 16.100, PCR 19, glicemia 296, Cr 0,8. Iniciada oxacilina 2 g 4/4h. Peso 112 kg.",
+    valores: ["49", "16.100", "296", "0,8", "112"], gasoSo: [], proibido: [/Pareceres e avalia[çc][õo]es:\s*N[ãa]o houve/i] },
+  { id: "N3 enfermaria fratura de fêmur", setting: "enfermaria", nome: "Terezinha de Jesus Moura", iniciais: "T.J.M.",
+    text: "Terezinha de Jesus Moura, 86 anos, demência leve, HAS. Queda da própria altura, fratura transtrocantérica de fêmur esquerdo. Admitida na enfermaria aguardando cirurgia. Membro inferior esquerdo encurtado e rodado externamente, dor à mobilização, pulsos distais presentes. PA 150x86, FC 90. Hb 10,4, Na 133, Cr 0,9. Ortopedia: osteossíntese com DHS programada. Usa hidroclorotiazida 25 mg e donepezila 10 mg.",
+    valores: ["86", "150x86", "10,4", "133", "0,9"], gasoSo: [], proibido: [] },
+  { id: "N4 enfermaria hiponatremia com gaso", setting: "enfermaria", nome: "Benedito Silva Araújo", iniciais: "B.S.A.",
+    text: "Benedito Silva Araújo, 74 anos, admitido na enfermaria por hiponatremia sintomática leve, náuseas e desequilíbrio. Usa hidroclorotiazida 25 mg e sertralina 50 mg. Lúcido, Glasgow 15, sem déficit focal, euvolêmico. Labs séricos 21/12 08h: Na 124, K 4,0, Cr 0,8, glicose 102. Gasometria venosa 21/12 08h: pH 7,40, Na 121, K 3,4. Osmolalidade urinária e sódio urinário solicitados.",
+    valores: ["74", "124", "4,0", "0,8"], gasoSo: ["121", "3,4"], proibido: [/rep(or|osição)[^.\n]{0,40}\b(K|pot[áa]ssio)\b/i, /KCl/i] },
+];

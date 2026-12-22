@@ -8,7 +8,7 @@
 // especiais, sem linha "Leitura:", meta de 4.000 caracteres. A Enfermaria passou a usar o mesmo
 // modelo, com o título "Enfermaria | Admissão:".
 // Sem Deno: o frontend espelha o marcador do alerta em src/lib/admissaoEmergenciaV2.ts.
-import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE } from "./exam-lines.ts";
+import { EXAM_NAMED_VALUES_RULE, EXAM_ONLY_REGISTERED_RULE } from "./exam-lines.ts";
 
 /** Linha que separa o documento do alerta de dados pobres (vira uma segunda mensagem no app). */
 export const DATA_ALERT_MARKER = "[[ALERTA_DADOS]]";
@@ -161,7 +161,7 @@ DATA DE HOJE (Brasília): ${today}.
 
 FIDELIDADE À FONTE (INVIOLÁVEL)
 - Use somente os fatos do relato. Nunca invente sintomas, achados de exame físico, valores, horários, datas, doses já administradas, diagnósticos confirmados ou pareceres.
-- Campo sem dado: "Não informado" (exceto exames: exame não registrado não aparece, nem como "Não informado").
+- Campo sem dado: Alergias, AMP e MUC recebem "Não informado"; Dispositivos e Antropometria sem dado não aparecem (a linha é omitida, para economizar caracteres); exame não registrado não aparece.
 - Dado conflitante: registre e sinalize "(conflitante na fonte)".
 - Preserve valores informados. Não faça cálculos (ânion gap, relações, clearance, IMC).
 - Identificação: nunca escreva o nome completo, CPF ou registro. Se o relato trouxer o nome, use só as iniciais com ponto ("H.B.C.N."). Sem nome, escreva "Paciente".
@@ -179,8 +179,8 @@ História da doença atual (HDA):
 Antecedentes mórbidos pessoais (AMP):
 Alergias:
 Medicações de uso contínuo (MUC):
-Dispositivos:
-Antropometria:
+Dispositivos: (só se informado)
+Antropometria: (só se informado)
 Sinais vitais (SSVV):
 Exame físico (EF):
 Exames:
@@ -248,6 +248,19 @@ export function admissaoEnfermariaPrompt(today: string): string {
 }
 
 /**
+ * Regra de sangue x gasometria própria da admissão (22/12/2026): a regra geral de exam-lines.ts
+ * manda citar os dois valores na HDA ("Na 127 (sérico) e 123 (gasometria)"); o Artur pediu que
+ * fora da linha da gasometria só o eletrólito sérico apareça, sem comentar a diferença.
+ */
+export const ADMISSAO_SERUM_VS_GAS_RULE =
+  `Laboratório (sérico, plasma) e gasometria são fontes diferentes e nunca se misturam nem se substituem. Na, K, Cl, Ca iônico, glicose, lactato e Hb medidos na gasometria ficam só na linha da gasometria; os do laboratório, só na linha LAB. Na HDA, na impressão, nos diagnósticos e no plano, cite só o valor sérico; diferença entre gasometria e sérico não é comentada, não é chamada de discrepância e não gera conduta. Curva e tendência só juntam valores da mesma fonte. Valor cuja fonte o relato não diz fica onde o médico o escreveu.`;
+
+const ADMISSAO_EXAM_LINES_RULES = `REGRAS DOS EXAMES (PRIORIDADE SOBRE QUALQUER MODELO OU EXEMPLO ACIMA)
+1. ${EXAM_NAMED_VALUES_RULE}
+2. ${EXAM_ONLY_REGISTERED_RULE}
+3. ${ADMISSAO_SERUM_VS_GAS_RULE}`;
+
+/**
  * Travas dos exames complementares (mesmo rigor do Mediscuss, agent-chat/mediscuss.ts).
  * Vão no fim do prompt, depois do exemplo, e prevalecem sobre ele e sobre o limite de tamanho.
  */
@@ -258,4 +271,4 @@ export const ADMISSAO_EXAMES_TRAVAS = `TRAVAS DOS EXAMES COMPLEMENTARES (PRIORID
 4. Cada exame alterado repercute: aparece na HDA, na impressão ou nos diagnósticos, e tem ao menos uma ação no plano. Nunca invente exame, valor, data, laudo ou resultado de cultura; exame solicitado sem resultado fica "solicitado, aguarda".
 5. Antes de entregar, confira em silêncio nas duas direções: cada frase contra o relato e cada exame do relato contra o texto. Não mostre essa conferência.
 
-${EXAM_LINES_RULES}`;
+${ADMISSAO_EXAM_LINES_RULES}`;
