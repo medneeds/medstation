@@ -8,6 +8,7 @@
 // especiais, sem linha "Leitura:", meta de 4.000 caracteres. A Enfermaria passou a usar o mesmo
 // modelo, com o título "Enfermaria | Admissão:".
 // Sem Deno: o frontend espelha o marcador do alerta em src/lib/admissaoEmergenciaV2.ts.
+import { ADMISSION_DIET_RULE } from "./diet-standard.ts";
 import { EXAM_NAMED_VALUES_RULE, EXAM_ONLY_REGISTERED_RULE } from "./exam-lines.ts";
 
 /** Linha que separa o documento do alerta de dados pobres (vira uma segunda mensagem no app). */
@@ -85,13 +86,14 @@ Diagnósticos ativos:
 5. DPOC exacerbado
 
 Plano terapêutico:
+Dieta: zero até melhora do nível de consciência.
 Ceftriaxona 2 g IV 1x/dia + azitromicina 500 mg IV 1x/dia (iniciados após hemoculturas).
 Reavaliação de volemia após 30 mL/kg; noradrenalina se PAM < 65 mmHg após volume.
 Lactato de controle em 2 a 4 h.
 O2 para SatO2 88-92% (DPOC); VNI se piora da acidose respiratória ou do desconforto.
 Inalação com salbutamol e ipratrópio 4/4h; prednisona 40 mg VO 1x/dia por 5 dias.
 Suspender enalapril; diurese horária; Ur, Cr, Na e K séricos em 12-24 h.
-Cabeceira 30 graus; dieta suspensa até melhora do nível de consciência.
+Cabeceira 30 graus.
 Enoxaparina 40 mg SC 1x/dia (ajustar à função renal).
 Destino: UTI.
 Acolhimento do paciente e da família, com esclarecimento sobre o diagnóstico, os cuidados propostos e o prognóstico.`,
@@ -142,7 +144,8 @@ Hipóteses diagnósticas (HD):
 1. Hiponatremia associada a tiazídico
 
 Plano terapêutico:
-Artroplastia parcial conforme ortopedia, idealmente em até 48 h; jejum conforme programação.
+Dieta: jejum para a artroplastia, a partir do horário definido pela programação cirúrgica.
+Artroplastia parcial conforme ortopedia, idealmente em até 48 h.
 Analgesia multimodal: dipirona 1 g IV 6/6h + morfina 2 mg IV se dor intensa; sugestão: bloqueio de nervo femoral ou fascia ilíaca pela anestesia.
 Enoxaparina 40 mg SC 1x/dia, suspensa 12 h antes da cirurgia.
 Suspender hidroclorotiazida; Na sérico em 24 h.
@@ -203,6 +206,7 @@ BLOCOS
 - Diagnósticos ativos: diagnósticos já fechados, sustentados por dado objetivo do relato e com plano terapêutico definido, numerados, do mais grave para o menos grave; inclua comorbidades descompensadas ou que mudam a conduta. Nunca repita aqui o que ainda é hipótese.
 - Hipóteses diagnósticas (HD): só o que ainda está em investigação, numerado, sem "(HD)" nos itens (a sigla já está no título). Se não houver hipótese além dos diagnósticos ativos, omita o tópico.
 - Plano terapêutico: lista única, uma ação por linha, sem marcadores, em ordem de prioridade clínica. Ações concretas, nunca genéricas ("vigilância infectometabólica" é proibido). Conduta informada no relato: escreva como decidida. O que você acrescentar com base em evidência: comece com "Sugestão:" ou, para dose, "(sugestão de dose: ...)"; antibiótico informado sem dose recebe a sugestão de dose padrão para adulto. Sem citar diretrizes. Todo achado alterado (exame, sinal vital, exame físico) tem ao menos uma ação no plano. Inclua quando aplicável: culturas, antibiótico, volume/vasopressor, metas, controle de eletrólitos séricos, monitorização, profilaxia de TEV (sempre avaliada em paciente internado), precaução de quedas/broncoaspiração, pareceres ("Solicito parecer...") e destino. Última linha, sempre: "Acolhimento do paciente e da família, com esclarecimento sobre o diagnóstico, os cuidados propostos e o prognóstico." (ajuste o gênero).
+${ADMISSION_DIET_RULE}
 
 GASOMETRIA E ELETRÓLITOS (INVIOLÁVEL)
 - Na, K, Cl, glicose e lactato da gasometria não são os valores séricos. Diferença entre o eletrólito da gasometria e o sérico é esperada pelo método: não chame de discrepância, não comente a diferença e não tire conclusão dela.

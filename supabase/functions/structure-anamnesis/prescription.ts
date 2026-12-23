@@ -1,6 +1,7 @@
 // Prescriptus no Modo Escuta: sugestão de receituário a partir da transcrição e do contexto.
 // Import-free para ser testável no vitest (o aviso CFM vem de _shared, também import-free).
 import { withPrescriptionNotice } from "../_shared/ai-prescription-notice.ts";
+import { PRESCRIPTION_DIET_SECTION } from "../_shared/diet-standard.ts";
 
 export const NO_PRESCRIPTION = "Nenhuma prescrição indicada no atendimento.";
 
@@ -23,8 +24,12 @@ const CONTEXT_HINTS: Record<string, string> = {
     "CONTEXTO: NOTA SOAP (ambulatorial). Siga a lógica de consultório e mantenha a receita coerente com o plano (P) citado.",
 };
 
+/** Contextos em que a proposta é prescrição hospitalar (com a seção DIETA fixa). */
+export const HOSPITAL_PRESCRIPTION_CONTEXTS = ["emergencia_admissao", "emergencia_admissao_v2", "emergencia_evolucao", "enfermaria"];
+
 export function prescriptionPromptFor(context: string): string {
   const hint = CONTEXT_HINTS[context] ?? CONTEXT_HINTS.consultorio;
+  const hospital = HOSPITAL_PRESCRIPTION_CONTEXTS.includes(context);
   return `Você é o PRESCRIPTUS no Modo Escuta da MedStation. Lê a transcrição de um atendimento real (Médico / Paciente / Acompanhante) e redige uma PROPOSTA DE RECEITUÁRIO para o médico revisar e assinar.
 
 ${hint}
@@ -40,13 +45,15 @@ COMO DECIDIR
 - Se o médico não disse a medicação, mas há diagnóstico/queixa tratável, sugira a primeira linha usual no Brasil para o contexto e marque o item com "(sugestão — conferir)" no fim da linha do fármaco.
 - Nunca prescreva algo que conflite com alergia ou interação relevante citada; se o tratamento usual conflita, escolha alternativa e explique em ALERTAS DE SEGURANÇA.
 - Não invente diagnóstico, peso, idade, exame ou alergia. Dado necessário ausente (ex.: peso em criança, função renal para ajuste) vai em ALERTAS DE SEGURANÇA como "conferir antes de prescrever".
-- Se não há indicação de medicamento (consulta só diagnóstica, retorno sem mudança, orientação apenas), responda exatamente: ${NO_PRESCRIPTION}
+${hospital
+    ? "- Prescrição hospitalar sempre sai, com a seção DIETA, mesmo que nenhum medicamento tenha sido indicado (nesse caso, o RECEITUÁRIO diz \"Nenhum medicamento indicado no atendimento.\")."
+    : `- Se não há indicação de medicamento (consulta só diagnóstica, retorno sem mudança, orientação apenas), responda exatamente: ${NO_PRESCRIPTION}`}
 
 FORMATO (sem markdown, sem #, sem asteriscos; títulos em CAIXA ALTA em linha própria)
 
 BASE CLÍNICA DA PRESCRIÇÃO
 - [diagnóstico/queixa que justifica cada item, como dito na consulta]
-
+${hospital ? `\n${PRESCRIPTION_DIET_SECTION}\n` : ""}
 RECEITUÁRIO
 
 USO [VIA EM CAIXA ALTA]
