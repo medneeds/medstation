@@ -4,8 +4,8 @@ Vídeos curtos (cerca de 1 minuto, 1920×1080) que explicam um recurso por vez. 
 
 | # | Vídeo | Composição | Situação |
 |---|-------|------------|----------|
-| 01 | Modo Escuta | `modo-escuta` | pronto |
-| 02 | Assistentes clínicos | — | a fazer |
+| 01 | Modo Escuta | `modo-escuta`, `modo-escuta-stories` | pronto |
+| 02 | Assistentes clínicos | `assistentes`, `assistentes-stories` | pronto |
 | 03 | Modo Studio | — | a fazer |
 | 04 | Modo Rotineiro | — | a fazer |
 
@@ -39,3 +39,15 @@ As fontes ficam em `public/fonts`, porque o navegador do render não baixa diret
 > Depois, é só copiar para o prontuário, enviar ao Clínicus, ou salvar o caso.
 > Gravou a consulta antes? Use Enviar áudio.
 > Modo Escuta. Você atende. A MedStation escreve.
+
+## Roteiro 02 · Assistentes clínicos (55 s de voz)
+
+> Estes são os Assistentes clínicos da MedStation. Doze especialistas de bolso, cada um feito para uma tarefa do plantão.
+> Toque em Assistentes, no menu de cima. Eles estão separados por tarefa: documentar, decidir e discutir.
+> Escolha um. Ao lado, você vê o que ele faz e como usar.
+> No Clínicus, cole ou dite os dados soltos do atendimento. Toque em Enviar… e a anamnese volta organizada, pronta para o prontuário.
+> No Gasometrus, cole os valores da gasometria. Em segundos: o distúrbio, a compensação e a conduta.
+> O Examinus resume exames por texto, foto ou PDF, e destaca só o que está alterado.
+> E o Prescriptus sugere a prescrição, com dose, via e ajuste renal.
+> Para começar mais rápido, toque em uma sugestão. Copie a resposta com um clique, e sempre revise antes de usar.
+> Assistentes clínicos. Você decide. A MedStation agiliza.

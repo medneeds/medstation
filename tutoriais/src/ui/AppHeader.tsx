@@ -20,7 +20,7 @@ const Circle: React.FC<{ g: boolean; children: React.ReactNode }> = ({ g, childr
  * hub: telas de entrada sobre o fundo de luz (menu de vidro com rótulos).
  * work: telas de trabalho, fundo liso, menu só com ícones e o nome da tela.
  */
-export const AppHeader: React.FC<{ variant: "hub" | "work"; active: number; crumb?: string; highlight?: number }> = ({ variant, active, crumb, highlight = 0 }) => {
+export const AppHeader: React.FC<{ variant: "hub" | "work"; active: number; crumb?: string; highlight?: number; highlightIndex?: number }> = ({ variant, active, crumb, highlight = 0, highlightIndex = 2 }) => {
   const g = variant === "hub";
   const ic = { width: 18, height: 18 };
   return (
@@ -47,7 +47,7 @@ export const AppHeader: React.FC<{ variant: "hub" | "work"; active: number; crum
         <div style={{ position: "absolute", left: 497, top: 6, display: "flex", gap: 2, padding: 4, borderRadius: 999, ...glass }}>
           {AREAS.map((a, i) => {
             const on = i === active;
-            const hi = i === 2 ? highlight : 0;
+            const hi = i === highlightIndex ? highlight : 0;
             return (
               <div key={a.label} style={{ width: 118, height: 36, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 14, fontWeight: 600,
                 background: on ? C.ctaBg : hi ? `rgb(255 255 255 / ${0.12 * hi})` : "transparent", color: on ? C.ctaInk : C.glassInk }}>

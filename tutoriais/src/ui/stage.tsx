@@ -20,11 +20,11 @@ export const cameraAt = (frame: number, shots: Shot[]) => {
 };
 
 /** Janela do app (1600×900) flutuando no vídeo, enquadrada pela câmera. */
-export const Stage: React.FC<{ shots: Shot[]; children: React.ReactNode; cursor?: (zoom: number) => React.ReactNode; enter?: number }> = ({ shots, children, cursor, enter = 0 }) => {
+export const Stage: React.FC<{ shots: Shot[]; children: React.ReactNode; cursor?: (zoom: number) => React.ReactNode; enter?: number; size?: [number, number] }> = ({ shots, children, cursor, enter = 0, size = [1600, 900] }) => {
   const f = useCurrentFrame();
   const { width: VW, height: VH } = useVideoConfig();
   const cam = cameraAt(f, shots);
-  const WW = 1600, WH = 900;
+  const [WW, WH] = size;
   const pe = prog(f, enter, 18);
   const base = 0.94 + 0.06 * pe;
   const s = cam.s * base;
