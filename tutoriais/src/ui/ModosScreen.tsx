@@ -22,19 +22,19 @@ const TONE_BG: Record<string, string> = {
 };
 
 /** Tela "Modos de trabalho". focus 0..1 destaca o cartão do Modo Escuta; press 0..1 o botão Novo atendimento. */
-export const ModosScreen: React.FC<{ navHighlight: number; focus: number; press: number }> = ({ navHighlight, focus, press }) => (
+export const ModosScreen: React.FC<{ navHighlight: number; focus: number; press: number; card?: number }> = ({ navHighlight, focus, press, card = 0 }) => (
   <AbsoluteFill style={{ fontFamily: sans, color: C.glassInk }}>
     <Img src={staticFile("verde-dark.webp")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
     <AppHeader variant="hub" active={2} highlight={navHighlight} />
     <div style={{ position: "absolute", left: 72, top: 98, fontSize: 48, fontWeight: 650, letterSpacing: "-0.022em" }}>Modos de trabalho</div>
     {MODES.map((m, i) => {
       const x = 72 + i * 492;
-      const dim = i === 0 ? 1 : 1 - focus * 0.45;
+      const dim = i === card ? 1 : 1 - focus * 0.45;
       const n = m.links.length;
       return (
         <div key={m.title} style={{ position: "absolute", left: x, top: 184, width: 472, height: 676, borderRadius: 32, overflow: "hidden", opacity: dim,
-          boxShadow: i === 0 && focus ? `${C.glassEdge}, 0 0 0 ${2 * focus}px ${C.primaryA(0.8)}` : C.glassEdge,
-          transform: i === 0 ? `scale(${1 + focus * 0.012})` : undefined }}>
+          boxShadow: i === card && focus ? `${C.glassEdge}, 0 0 0 ${2 * focus}px ${C.primaryA(0.8)}` : C.glassEdge,
+          transform: i === card ? `scale(${1 + focus * 0.012})` : undefined }}>
           <Img src={staticFile(m.tone === "ambar" ? "verde-dark.webp" : TONE_BG[m.tone])}
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: m.tone === "ambar" ? "hue-rotate(-115deg) saturate(1.2)" : undefined }} />
           <Img src={staticFile(m.img)} style={{ position: "absolute", left: 126, top: 24, width: 220, height: 220, objectFit: "contain" }} />
@@ -45,7 +45,7 @@ export const ModosScreen: React.FC<{ navHighlight: number; focus: number; press:
           <div style={{ position: "absolute", left: 28, right: 28, bottom: 28, display: "flex", flexDirection: "column", gap: 8 }}>
             {m.links.map((l, j) => {
               const isCta = j === 0;
-              const pr = i === 0 && j === 0 ? press : 0;
+              const pr = i === card && j === 0 ? press : 0;
               return (
                 <div key={l.label} style={{ height: 48, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 16, fontWeight: 600,
                   transform: `scale(${1 - pr * 0.04})`,

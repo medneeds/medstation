@@ -7,7 +7,7 @@ Vídeos curtos (cerca de 1 minuto, 1920×1080) que explicam um recurso por vez. 
 | 01 | Modo Escuta | `modo-escuta`, `modo-escuta-stories` | pronto |
 | 02 | Assistentes clínicos | `assistentes`, `assistentes-stories` | pronto |
 | 03 | Modo Studio | — | a fazer |
-| 04 | Modo Rotineiro | — | a fazer |
+| 03 | Modo Rotineiro | `modo-rotineiro`, `modo-rotineiro-stories` | pronto |
 
 ## Como renderizar
 
@@ -51,3 +51,11 @@ As fontes ficam em `public/fonts`, porque o navegador do render não baixa diret
 > E o Prescriptus sugere a prescrição, com dose, via e ajuste renal.
 > Para começar mais rápido, toque em uma sugestão. Copie a resposta com um clique, e sempre revise antes de usar.
 > Assistentes clínicos. Você decide. A MedStation agiliza.
+
+## Roteiro 03 · Modo Rotineiro (49 s de voz)
+
+> Este é o Modo Rotineiro da MedStation. A visita da enfermaria ou da UTI, leito por leito, sem refazer tudo todo dia.
+> Abra Modos e toque em Mapa de leitos. Você vê seus leitos, quem está internado e o que falta evoluir. Toque no paciente.
+> No Carpe Diem, diga só o que mudou hoje: febre à noite, quinto dia de meropenem, desmame de noradrenalina. Ele atualiza a evolução de ontem com as novidades de hoje. Revise e toque em Concluir evolução.
+> No round multiprofissional, toque em Gravar round, e diga o leito ao passar para o próximo paciente. No final, cada paciente recebe os tópicos discutidos, prontos para usar na evolução.
+> Deu alta? O histórico fica no Arquivo de altas. Modo Rotineiro. A visita de hoje começa de onde a de ontem parou.
