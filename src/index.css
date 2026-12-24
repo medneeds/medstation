@@ -730,3 +730,20 @@
   @media (max-width: 47.99rem) { .quiz-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; } }
   @media (prefers-reduced-motion: reduce) { .quiz-in { animation: none; } }
 }
+
+/* Central de prompts (/admin/prompts): reage à própria largura, não à da tela, porque o menu do painel
+   (compartilhado, não mexemos nele) pode estar aberto no celular e deixar só ~130 px. Telas maiores não mudam. */
+.prompts-root { container: prompts / inline-size; }
+.prompts-root .prompts-narrow-hint { display: none; }
+.prompts-root .prompts-compact-only { display: none; }
+@container prompts (max-width: 44rem) {
+  .prompts-root .prompts-grid { grid-template-columns: minmax(0, 1fr); }
+  .prompts-root .prompts-wide-only { display: none; }
+  .prompts-root .prompts-compact-only { display: block; }
+}
+@container prompts (max-width: 17rem) {
+  .prompts-root .prompts-narrow-hint { display: block; }
+  .prompts-root .prompts-tabs { grid-template-columns: 1fr; }
+  .prompts-root .prompts-search { flex-wrap: wrap; }
+  .prompts-root .prompts-search > * { width: 100%; }
+}

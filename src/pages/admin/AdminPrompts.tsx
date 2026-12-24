@@ -135,10 +135,10 @@ export default function AdminPrompts() {
     `block w-full rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${active ? "bg-primary/10 text-foreground" : "hover:bg-muted"}`;
 
   return (
-    <div className="space-y-4 p-3 sm:p-6">
+    <div className="prompts-root space-y-4 p-3 sm:p-6">
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-lg font-semibold">Central de prompts</h1>
             <Badge variant="secondary">Somente leitura · só admin</Badge>
           </div>
@@ -147,7 +147,7 @@ export default function AdminPrompts() {
           </p>
         </div>
         <form
-          className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto"
+          className="prompts-search flex w-full items-center gap-2 sm:ml-auto sm:w-auto"
           onSubmit={(e) => { e.preventDefault(); void runSearch(); }}
           role="search"
         >
@@ -167,8 +167,9 @@ export default function AdminPrompts() {
         </form>
       </header>
 
-      <p className="rounded-lg border border-border bg-muted px-3 py-2 text-xs text-muted-foreground md:hidden">
-        No celular, recolha o menu do painel (botão no topo do menu, ao lado do nome) para ler os textos com mais espaço.
+      {/* Só aparece quando a Central fica estreita demais (menu do painel aberto no celular). */}
+      <p className="prompts-narrow-hint rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm font-medium text-foreground" role="note">
+        Área estreita. Toque no botão de recolher, no topo do menu à esquerda, para ler os textos.
       </p>
 
       {error && <Card className="border-destructive/40 p-3 text-sm text-destructive">{error}</Card>}
@@ -178,10 +179,10 @@ export default function AdminPrompts() {
       )}
 
       {list && (
-        <div className="grid gap-4 md:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="prompts-grid grid grid-cols-[300px_minmax(0,1fr)] gap-4">
           <aside className="space-y-3">
             {!hits && (
-              <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-card p-1" role="tablist" aria-label="Camadas da central">
+              <div className="prompts-tabs grid grid-cols-3 gap-1 rounded-xl border border-border bg-card p-1" role="tablist" aria-label="Camadas da central">
                 {TABS.map((t) => (
                   <button
                     key={t.id}
@@ -197,8 +198,8 @@ export default function AdminPrompts() {
               </div>
             )}
 
-            {/* Celular: um seletor compacto no lugar da árvore longa (o menu do painel já ocupa parte da largura). */}
-            <label className="block text-xs text-muted-foreground md:hidden">
+            {/* Central estreita (celular, tablet ou menu do painel aberto): seletor compacto no lugar da árvore longa. */}
+            <label className="prompts-compact-only text-xs text-muted-foreground">
               {hits ? `${hits.length} resultado${hits.length === 1 ? "" : "s"} para “${activeQuery}”` : "Item"}
               <select
                 aria-label="Escolher item da central"
@@ -228,7 +229,7 @@ export default function AdminPrompts() {
               {hits && <button onClick={clearSearch} className="mt-1 inline-flex items-center gap-0.5 hover:text-foreground"><X className="h-3 w-3" /> limpar busca</button>}
             </label>
 
-            <nav className="glass-flat hidden max-h-[70vh] overflow-auto rounded-xl border border-border bg-card p-2 md:block" aria-label="Itens da central">
+            <nav className="prompts-wide-only glass-flat max-h-[70vh] overflow-auto rounded-xl border border-border bg-card p-2" aria-label="Itens da central">
               {hits ? (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between px-1 pb-1 text-xs text-muted-foreground">
@@ -288,7 +289,7 @@ export default function AdminPrompts() {
                 ))
               )}
             </nav>
-            <p className="hidden px-1 text-xs text-muted-foreground md:block">
+            <p className="prompts-wide-only px-1 text-xs text-muted-foreground">
               {list.totals.assembled} textos montados · {list.totals.source} prompts no código · {list.totals.docs} orientações e comandos
             </p>
           </aside>
@@ -310,7 +311,7 @@ export default function AdminPrompts() {
                     </p>
                   </div>
                   {selected.tab === "montado" && selected.data.variants.length > 1 && (
-                    <label className="flex w-full flex-col gap-1 text-xs text-muted-foreground sm:w-80">
+                    <label className="flex w-full max-w-full flex-col gap-1 text-xs text-muted-foreground sm:w-80">
                       Variação ({selected.data.variants.length})
                       <select
                         className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"
