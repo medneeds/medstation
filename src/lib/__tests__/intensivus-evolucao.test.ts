@@ -52,7 +52,8 @@ describe("Intensivus — evolução diária na emergência (texto do Artur, 21/1
   });
 
   it("está ligado no agent-chat (sem o bloco genérico de hipóteses) e no seletor do Clínicus", () => {
-    const ac = read("supabase/functions/agent-chat/index.ts");
+    // Prompts do chat ficam em system-prompt.ts desde 24/12/2026 (mesmo texto).
+    const ac = read("supabase/functions/agent-chat/system-prompt.ts");
     expect(ac).toContain("aheTemplate === INTENSIVUS_EVOLUCAO_TEMPLATE");
     expect(ac).toContain("systemPrompt = intensivusEvolucaoPrompt(today, contextData)");
     expect(ac).toMatch(/aheTemplate !== INTENSIVUS_EVOLUCAO_TEMPLATE && !isPrimaryCareTemplate\(aheTemplate\)\) systemPrompt \+= `\n\nREGRA OBRIGATÓRIA — HIPÓTESES/);

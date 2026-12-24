@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Users, CreditCard, MessageSquare, Activity,
   Star, Shield, ToggleLeft, Megaphone, ArrowLeft, LogOut, Gift, Users2,
-  PanelLeftClose, PanelLeftOpen, Sun, Moon, Monitor, BarChart3, Mail,
+  PanelLeftClose, PanelLeftOpen, Sun, Moon, Monitor, BarChart3, Mail, ScrollText,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useAdminRole } from "@/hooks/useAdminRole";
@@ -33,6 +33,7 @@ const NAV = [
   { to: "/admin/auditoria", label: "Auditoria", icon: Shield },
   { to: "/admin/flags", label: "Feature Flags", icon: ToggleLeft, adminOnly: true },
   { to: "/admin/broadcast", label: "Broadcast", icon: Megaphone, adminOnly: true },
+  { to: "/admin/prompts", label: "Central de prompts", icon: ScrollText, adminOnly: true },
 ];
 
 const STORAGE_KEY = "admin-sidebar-collapsed";

@@ -93,6 +93,7 @@ const AdminAudience = lazy(() => import("./pages/admin/AdminAudience"));
 const AdminEmails = lazy(() => import("./pages/admin/AdminEmails"));
 const AdminInternos = lazy(() => import("./pages/admin/AdminInternos"));
 const AdminWhatsappRecovery = lazy(() => import("./pages/admin/AdminWhatsappRecovery"));
+const AdminPrompts = lazy(() => import("./pages/admin/AdminPrompts"));
 const Internos = lazy(() => import("./pages/Internos"));
 const Black = lazy(() => import("./pages/Black"));
 const Boarding = lazy(() => import("./pages/Boarding"));
@@ -504,6 +505,7 @@ const App = () => (
               <Route path="auditoria" element={<AdminAudit />} />
               <Route path="flags" element={<AdminRoute requireAdmin><AdminFlags /></AdminRoute>} />
               <Route path="broadcast" element={<AdminRoute requireAdmin><AdminBroadcast /></AdminRoute>} />
+              <Route path="prompts" element={<AdminRoute requireAdmin><AdminPrompts /></AdminRoute>} />
             </Route>
             <Route
               path="/indicar"

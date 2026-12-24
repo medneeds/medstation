@@ -5,7 +5,8 @@ import { EXAM_LINES_RULES, EXAM_NAMED_VALUES_RULE, EXAM_ONLY_REGISTERED_RULE, EX
 import { ADMISSAO_SERUM_VS_GAS_RULE, admissaoEmergenciaV2Prompt } from "../../../supabase/functions/_shared/admissao-emergencia-v2";
 import { documentPromptFor } from "../../../supabase/functions/structure-anamnesis/clinical-context";
 
-const agentChat = readFileSync(resolve(__dirname, "../../../supabase/functions/agent-chat/index.ts"), "utf8");
+// Prompts do chat ficam em system-prompt.ts desde 24/12/2026 (mesmo texto que estava em index.ts).
+const agentChat = readFileSync(resolve(__dirname, "../../../supabase/functions/agent-chat/system-prompt.ts"), "utf8");
 const section = (start: string, end: string) => agentChat.slice(agentChat.indexOf(start), agentChat.indexOf(end, agentChat.indexOf(start)));
 
 describe("linhas de exames: cada valor com a sigla (relato de médicos, dez/2026)", () => {
