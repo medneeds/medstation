@@ -14,7 +14,8 @@ Vídeos curtos (cerca de 1 minuto, 1920×1080) que explicam um recurso por vez. 
 ```bash
 npm install --registry=https://registry.npmjs.org
 python3 scripts/sfx.py public/sfx        # efeitos sonoros (sintetizados, sem música)
-node scripts/render.mjs modo-escuta --out out/01-modo-escuta.mp4
+node scripts/render.mjs modo-escuta --out out/raw.mp4
+scripts/master.sh out/raw.mp4 out/01-modo-escuta.mp4   # áudio a -14 LUFS, padrão de redes sociais
 node scripts/render.mjs modo-escuta --stills 300,900   # quadros de conferência
 ```
 
