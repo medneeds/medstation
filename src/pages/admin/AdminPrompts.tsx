@@ -51,7 +51,7 @@ const DOC_KIND_LABEL: Record<string, string> = { orientacoes: "Orientações", c
 function PromptText({ text, query }: { text: string; query: string }) {
   const pieces = useMemo(() => splitPromptText(text, query), [text, query]);
   return (
-    <pre className="work-read whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-4 font-mono text-[13px] leading-relaxed">
+    <pre className="work-read whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-3 font-mono text-[12px] leading-relaxed sm:p-4 sm:text-[13px]">
       {pieces.map((p, i) =>
         p.kind === "plain" ? <span key={i}>{p.text}</span>
           : p.kind === "hit" ? <mark key={i} className="rounded bg-amber-200 px-0.5 text-foreground dark:bg-amber-500/40">{p.text}</mark>
@@ -135,7 +135,7 @@ export default function AdminPrompts() {
     `block w-full rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${active ? "bg-primary/10 text-foreground" : "hover:bg-muted"}`;
 
   return (
-    <div className="space-y-4 p-4 sm:p-6">
+    <div className="space-y-4 p-3 sm:p-6">
       <header className="flex flex-wrap items-center gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -167,6 +167,10 @@ export default function AdminPrompts() {
         </form>
       </header>
 
+      <p className="rounded-lg border border-border bg-muted px-3 py-2 text-xs text-muted-foreground md:hidden">
+        No celular, recolha o menu do painel (botão no topo do menu, ao lado do nome) para ler os textos com mais espaço.
+      </p>
+
       {error && <Card className="border-destructive/40 p-3 text-sm text-destructive">{error}</Card>}
 
       {!list && !error && (
@@ -193,7 +197,38 @@ export default function AdminPrompts() {
               </div>
             )}
 
-            <nav className="glass-flat max-h-[70vh] overflow-auto rounded-xl border border-border bg-card p-2" aria-label="Itens da central">
+            {/* Celular: um seletor compacto no lugar da árvore longa (o menu do painel já ocupa parte da largura). */}
+            <label className="block text-xs text-muted-foreground md:hidden">
+              {hits ? `${hits.length} resultado${hits.length === 1 ? "" : "s"} para “${activeQuery}”` : "Item"}
+              <select
+                aria-label="Escolher item da central"
+                className="mt-1 h-10 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                value={selected ? `${selected.tab}|${selected.data.id}|${selected.tab === "montado" ? selected.data.variant : ""}` : ""}
+                onChange={(e) => { const [t, id, v] = e.target.value.split("|"); void open(t as Tab, id, v || undefined); }}
+              >
+                {selected && <option value={`${selected.tab}|${selected.data.id}|${selected.tab === "montado" ? selected.data.variant : ""}`} hidden>
+                  {selected.tab === "montado" ? selected.data.title : selected.tab === "codigo" ? selected.data.name : selected.data.path}
+                </option>}
+                {hits ? hits.map((h) => (
+                  <option key={`${h.kind}:${h.id}:${h.variant ?? ""}`} value={`${h.kind}|${h.id}|${h.variant ?? ""}`}>{h.title}</option>
+                )) : tab === "montado" ? list.groups.map((g) => (
+                  <optgroup key={g.id} label={g.label}>
+                    {g.entries.map((e) => <option key={e.id} value={`montado|${e.id}|`}>{e.title}{e.variants > 1 ? ` (${e.variants})` : ""}</option>)}
+                  </optgroup>
+                )) : tab === "codigo" ? list.source.map((g) => (
+                  <optgroup key={g.fn} label={g.fn}>
+                    {g.items.map((i) => <option key={i.id} value={`codigo|${i.id}|`}>{i.name}</option>)}
+                  </optgroup>
+                )) : (["orientacoes", "comandos", "documentos"] as const).map((k) => (
+                  <optgroup key={k} label={DOC_KIND_LABEL[k]}>
+                    {list.docs.filter((d) => d.kind === k).map((d) => <option key={d.id} value={`dev|${d.id}|`}>{d.path}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+              {hits && <button onClick={clearSearch} className="mt-1 inline-flex items-center gap-0.5 hover:text-foreground"><X className="h-3 w-3" /> limpar busca</button>}
+            </label>
+
+            <nav className="glass-flat hidden max-h-[70vh] overflow-auto rounded-xl border border-border bg-card p-2 md:block" aria-label="Itens da central">
               {hits ? (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between px-1 pb-1 text-xs text-muted-foreground">
@@ -253,7 +288,7 @@ export default function AdminPrompts() {
                 ))
               )}
             </nav>
-            <p className="px-1 text-xs text-muted-foreground">
+            <p className="hidden px-1 text-xs text-muted-foreground md:block">
               {list.totals.assembled} textos montados · {list.totals.source} prompts no código · {list.totals.docs} orientações e comandos
             </p>
           </aside>

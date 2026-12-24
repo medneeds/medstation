@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -11,6 +11,7 @@ import { MEDISCUSS_SPECIALTY_FOCUS } from "../../../supabase/functions/agent-cha
 import { CLINICAL_CONTEXTS } from "../../../supabase/functions/structure-anamnesis/clinical-context";
 import { DEV_DOCS, SOURCE_PROMPTS } from "../../../supabase/functions/admin-prompts/generated";
 import { answer, parsePromptsRequest, search } from "../../../supabase/functions/admin-prompts/api";
+import { makePromptsHandler, type PromptsDeps } from "../../../supabase/functions/admin-prompts/handler";
 import { OUT, renderGenerated } from "../../../ops/prompt-catalog.mjs";
 
 const ROOT = join(__dirname, "../../..");
@@ -41,6 +42,46 @@ describe("prompts dos assistentes do chat: mesmo texto de antes da Central", () 
       }
     }
     expect(n).toBe(Object.keys(golden).length);
+  });
+
+  // Sem data injetada (como no chat): relógio simulado em duas datas e na virada do dia em Brasília.
+  // As impressões vieram do código ORIGINAL rodando nesses mesmos instantes.
+  describe("data do dia no chat (nada congelado)", () => {
+    const goldenDatas: Record<string, string> = JSON.parse(read("src/lib/__tests__/__fixtures__/agent-prompts-datas.sha256.json"));
+    const INSTANTES = ["2026-12-24T15:00:00Z", "2027-03-10T12:30:00Z", "2026-12-25T02:59:59Z", "2026-12-25T03:00:00Z"];
+    afterEach(() => vi.useRealTimers());
+    const semData = (agentType: string, v: { id: string; label: string }) => {
+      // Mesma entrada usada ao gerar as impressões do código original: sem data e com este marcador de caso.
+      const { today: _t, utiRefDate: _u, ...input } = agentInputFor(agentType, v);
+      return { ...input, contextData: "⟦contexto⟧" };
+    };
+    const assistentes = () => PROMPT_ENTRIES.filter((x) => x.group === "assistentes").flatMap((e) => e.variants.map((v) => ({ agentType: e.id.split(":")[1], v })));
+
+    it("cada variação, sem data passada, dá o texto do código original em 4 instantes", () => {
+      let n = 0;
+      for (const t of INSTANTES) {
+        vi.useFakeTimers(); vi.setSystemTime(new Date(t));
+        for (const { agentType, v } of assistentes()) {
+          const key = `${t}|${agentType}/${v.id}`;
+          expect(sha(buildAgentSystemPrompt(semData(agentType, v))), key).toBe(goldenDatas[key]);
+          n++;
+        }
+        vi.useRealTimers();
+      }
+      expect(n).toBe(Object.keys(goldenDatas).length);
+    });
+
+    it("na meia-noite de Brasília a data muda de 24 para 25/12 nos textos que a usam", () => {
+      const at = (t: string) => { vi.useFakeTimers(); vi.setSystemTime(new Date(t)); const out = new Map(assistentes().map(({ agentType, v }) => [`${agentType}/${v.id}`, buildAgentSystemPrompt(semData(agentType, v))])); vi.useRealTimers(); return out; };
+      const antes = at("2026-12-25T02:59:59Z"), depois = at("2026-12-25T03:00:00Z");
+      const comData = [...antes.keys()].filter((k) => antes.get(k) !== depois.get(k));
+      expect(comData.length).toBeGreaterThan(0);
+      for (const k of comData) {
+        expect(antes.get(k), k).toContain("24/12/2026");
+        expect(depois.get(k), k).toContain("25/12/2026");
+        expect(depois.get(k), k).not.toContain("24/12/2026");
+      }
+    });
   });
 
   it("o chat monta o prompt pelo módulo e mantém a blindagem antes dele", () => {
@@ -104,10 +145,40 @@ describe("textos do código e orientações (arquivo gerado)", () => {
     }
   });
 
-  it("não leva segredo (chave, token, senha) para o painel", () => {
-    const all = [...SOURCE_PROMPTS.map((p) => p.text), ...DEV_DOCS.map((d) => d.text)].join("\n");
-    expect(all).not.toMatch(/sk-or-v1-[A-Za-z0-9]{10,}|sk-[A-Za-z0-9]{32,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|re_[A-Za-z0-9]{20,}/);
-    expect(all).not.toMatch(/^[A-Z_]*(KEY|TOKEN|SECRET|PASSWORD)=[^\s$"'{][^\s]{8,}$/m);
+  it("não leva segredo (chave, token, senha) para o painel: textos gerados, montados e respostas", () => {
+    const montados = PROMPT_ENTRIES.flatMap((e) => e.variants.map((v) => e.render(v.id)));
+    const respostas = [answer({ action: "list" }), ...DEV_DOCS.map((d) => answer({ action: "doc", id: d.id })), ...SOURCE_PROMPTS.map((p) => answer({ action: "source", id: p.id }))].map((r) => JSON.stringify(r));
+    const all = [...SOURCE_PROMPTS.map((p) => p.text), ...DEV_DOCS.map((d) => d.text), ...montados, ...respostas].join("\n");
+    // Só o nome do padrão aparece numa falha, nunca o valor.
+    const patterns: Record<string, RegExp> = {
+      openrouter: /sk-or-v1-[A-Za-z0-9]{10,}/, openai: /sk-(proj-)?[A-Za-z0-9_-]{32,}/, stripe: /(sk|rk)_(live|test)_[A-Za-z0-9]{10,}/,
+      stripeWebhook: /whsec_[A-Za-z0-9]{10,}/, jwt: /eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/, privateKey: /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+      resend: /\bre_[A-Za-z0-9]{20,}/, github: /\b(ghp|gho|ghs)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/, aws: /\bAKIA[0-9A-Z]{16}\b/,
+      slack: /\bxox[abps]-[A-Za-z0-9-]{10,}/, urlComSenha: /\b(postgres(ql)?|mysql|redis|https?):\/\/[^\s:@/]+:[^\s@/<]{6,}@/,
+      atribuicao: /^\s*(export\s+)?[A-Z_]*(KEY|TOKEN|SECRET|PASSWORD)\s*=\s*["']?[A-Za-z0-9_\-./+]{16,}/m,
+    };
+    const found = Object.entries(patterns).filter(([, re]) => re.test(all)).map(([n]) => n);
+    expect(found).toEqual([]);
+  });
+
+  it("o acréscimo de data e especialidade do Modo Escuta é o mesmo do servidor", () => {
+    const sa = read("supabase/functions/structure-anamnesis/index.ts");
+    expect(sa.match(/\\n\\nDATA DE HOJE \(Brasília\): \$\{today\}\./g)?.length).toBe(2);
+    expect(sa.match(/\\n\\nESPECIALIDADE DO ATENDIMENTO: \$\{specialtyRaw\}\./g)?.length).toBe(2);
+    expect(sa).toContain("documentPromptFor(clinicalContext, today)");
+    expect(sa).toContain("prescriptionPromptFor(clinicalContext)");
+  });
+
+  it("o chat passa ao montador todos os campos que o prompt usa", () => {
+    const sp = read("supabase/functions/agent-chat/system-prompt.ts");
+    // Campos que o montador realmente lê (desestruturação no começo de buildAgentSystemPrompt).
+    const destr = sp.match(/const \{ ([^}]+) \} = input;/)![1];
+    const fields = destr.split(",").map((f) => f.trim()).filter(Boolean);
+    const idx = read("supabase/functions/agent-chat/index.ts");
+    const call = idx.slice(idx.indexOf("buildAgentSystemPrompt({"), idx.indexOf("});", idx.indexOf("buildAgentSystemPrompt({")));
+    expect(fields.length).toBeGreaterThan(20);
+    expect(fields.filter((f) => !new RegExp(`\\b${f}\\b`).test(call))).toEqual([]);
+    expect(call).not.toMatch(/\btoday\b|\butiRefDate\b/); // em produção a data é sempre a do dia
   });
 });
 
@@ -133,12 +204,99 @@ describe("respostas da função admin-prompts", () => {
   });
 });
 
+describe("autorização no servidor (handler.ts usado pela função real)", () => {
+  type Role = "admin" | "support" | "user";
+  const tokens: Record<string, { id: string; roles: Role[] }> = {
+    "tok-admin": { id: "u-admin", roles: ["admin"] },
+    "tok-suporte": { id: "u-suporte", roles: ["support"] },
+    "tok-medico": { id: "u-medico", roles: ["user"] },
+    "tok-erro-papel": { id: "u-erro", roles: [] },
+  };
+  function setup(over: Partial<PromptsDeps> = {}) {
+    const audits: unknown[] = [];
+    const roleChecks: string[] = [];
+    const deps: PromptsDeps = {
+      getUserId: async (t) => tokens[t]?.id ?? null,
+      // Igual à has_role do banco: papel exato, nada de "suporte vale admin".
+      isAdmin: async (id) => {
+        roleChecks.push(id);
+        if (id === "u-erro") throw new Error("banco fora do ar");
+        return Object.values(tokens).some((u) => u.id === id && u.roles.includes("admin"));
+      },
+      audit: async (row) => { audits.push(row); },
+      ...over,
+    };
+    return { handler: makePromptsHandler(deps), audits, roleChecks };
+  }
+  const call = (h: (r: Request) => Promise<Response>, body: unknown, token?: string, method = "POST") =>
+    h(new Request("https://x/functions/v1/admin-prompts", {
+      method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: method === "POST" ? JSON.stringify(body) : undefined,
+    }));
+
+  it("nega sem login, com token inválido, para suporte, médico e quando o papel não pode ser lido", async () => {
+    const cases: Array<[string | undefined, number]> = [[undefined, 401], ["", 401], ["tok-falso", 401], ["tok-suporte", 403], ["tok-medico", 403], ["tok-erro-papel", 403]];
+    for (const [tok, status] of cases) {
+      const { handler, audits } = setup();
+      for (const body of [{ action: "list" }, { action: "entry", id: "agente:clinicus" }, { action: "doc", id: "AGENTS.md" }, { action: "search", q: "dieta" }]) {
+        const r = await call(handler, body, tok);
+        expect(r.status, `${tok}/${body.action}`).toBe(status);
+        const text = await r.text();
+        expect(text).not.toMatch(/Clínicus|PRESCRIPTUS|AGENTS|dieta/i); // nenhum conteúdo vaza na negação
+      }
+      expect(audits).toEqual([]);
+    }
+  });
+
+  it("papel só conta se o banco disser exatamente true", async () => {
+    for (const v of [1, "true", {}, null, undefined] as unknown[]) {
+      const { handler } = setup({ isAdmin: async () => v as boolean });
+      expect((await call(handler, { action: "list" }, "tok-admin")).status).toBe(403);
+    }
+  });
+
+  it("identidade vem só do token: campos do corpo não trocam o usuário nem o papel", async () => {
+    const { handler, audits, roleChecks } = setup();
+    const r = await call(handler, { action: "list", admin_id: "u-admin", user_id: "u-admin", role: "admin", isAdmin: true }, "tok-suporte");
+    expect(r.status).toBe(403);
+    expect(roleChecks).toEqual(["u-suporte"]);
+    expect(audits).toEqual([]);
+  });
+
+  it("admin abre, busca e fica registrado no audit_log com o próprio id", async () => {
+    const { handler, audits } = setup();
+    const list = await call(handler, { action: "list", admin_id: "outra-pessoa" }, "tok-admin");
+    expect(list.status).toBe(200);
+    expect(list.headers.get("Cache-Control")).toBe("no-store");
+    expect((await call(handler, { action: "search", q: "dieta" }, "tok-admin")).status).toBe(200);
+    const entry = await call(handler, { action: "entry", id: "agente:prescriptus" }, "tok-admin");
+    expect((await entry.json()).text).toContain("PRESCRIPTUS");
+    expect(audits).toEqual([
+      { admin_id: "u-admin", action: "prompts_view", target_user_id: null, metadata: {} },
+      { admin_id: "u-admin", action: "prompts_search", target_user_id: null, metadata: { q: "dieta" } },
+    ]);
+    expect((await call(handler, { action: "apagar" }, "tok-admin")).status).toBe(400);
+    expect((await call(handler, null, "tok-admin", "GET")).status).toBe(405);
+  });
+
+  it("a função publicada usa este handler, com getUser pelo token e has_role admin no servidor", () => {
+    const idx = read("supabase/functions/admin-prompts/index.ts");
+    expect(idx).toContain("serve(makePromptsHandler({");
+    expect(idx).toContain("admin.auth.getUser(token)");
+    expect(idx).toContain('admin.rpc("has_role", { _user_id: userId, _role: "admin" })');
+    expect(idx).toContain("return !error && data === true;");
+    expect(idx).toContain('Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")');
+    expect(idx).not.toMatch(/req\.json|support/);
+    expect(read("supabase/schema.sql")).toMatch(/FUNCTION public\.has_role[\s\S]{0,250}role = _role/);
+  });
+});
+
 describe("acesso: só admin, e o texto nunca vai no pacote do site", () => {
   it("rota e menu exigem admin; a função confere o papel admin no servidor", () => {
     const app = read("src/App.tsx");
     expect(app).toMatch(/path="prompts" element={<AdminRoute requireAdmin><AdminPrompts \/><\/AdminRoute>}/);
     expect(read("src/pages/admin/AdminLayout.tsx")).toMatch(/to: "\/admin\/prompts".*adminOnly: true/);
-    const fn = read("supabase/functions/admin-prompts/index.ts");
+    const fn = read("supabase/functions/admin-prompts/index.ts") + read("supabase/functions/admin-prompts/handler.ts");
     expect(fn).toContain('_role: "admin"');
     expect(fn).not.toContain('"support"');
   });

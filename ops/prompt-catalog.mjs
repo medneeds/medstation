@@ -93,6 +93,8 @@ const DOC_FILES = [
   ["orientacoes", "supabase/functions/structure-anamnesis/AGENTS.md", "Regras do Modo Escuta"],
   ["orientacoes", "remotion/CLAUDE.md", "Projeto de vídeos (Remotion)"],
   ["orientacoes", "README.md", "README do repositório"],
+  ["orientacoes", "supabase/vps-setup/README.md", "Montagem do Supabase na VPS (produção): ordem dos SQL, cron e onde ficam as chaves (sem valores)"],
+  ["orientacoes", "remotion/README.md", "README do projeto de vídeos"],
   ["comandos", "ops/sync-functions.sh", "Publica as funções na VPS (com cópia de segurança e conferência)"],
   ["comandos", "ops/deploy-zero-lovable.sh", "Migração sem Lovable: funções e chaves na VPS"],
   ["comandos", "ops/deploy-black-reaberta.sh", "Publicação da Black reaberta"],
