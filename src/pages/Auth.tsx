@@ -211,7 +211,7 @@ export default function Auth() {
           </TabsList>
 
           <TabsContent value="signin" className="mt-4 flex flex-col gap-4">
-            <GoogleAuthButton label="Continuar com Google" sharedComputer={sharedComputer} glass />
+            <GoogleAuthButton label="Continuar com Google" hint="Dispensa o código por e-mail" sharedComputer={sharedComputer} glass />
 
             <form onSubmit={handleSignIn} className="space-y-3.5" autoComplete="off">
               <div className="auth-fields space-y-3.5">

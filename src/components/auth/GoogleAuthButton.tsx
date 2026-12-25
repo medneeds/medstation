@@ -22,6 +22,8 @@ interface GoogleAuthButtonProps {
   autoStart?: boolean;
   /** Visual de vidro da tela de acesso. */
   glass?: boolean;
+  /** Linha curta logo abaixo do botão (ex.: o que o Google dispensa). */
+  hint?: string;
 }
 
 export function GoogleAuthButton({
@@ -33,6 +35,7 @@ export function GoogleAuthButton({
   sharedComputer = false,
   autoStart = false,
   glass = false,
+  hint,
 }: GoogleAuthButtonProps) {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -137,6 +140,7 @@ export function GoogleAuthButton({
         )}
         {loading ? "Conectando ao Google..." : label}
       </Button>
+      {hint && <p className="-mt-2 text-center text-[0.9rem] font-medium">{hint}</p>}
       {!hideDivider && glass && (
         <div className="flex items-center gap-3 text-[0.9rem] font-medium">
           <span className="h-px flex-1 bg-[color:var(--glass-line)]" />ou com e-mail<span className="h-px flex-1 bg-[color:var(--glass-line)]" />
