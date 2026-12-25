@@ -4,7 +4,7 @@
 // src/lib/__tests__/agent-system-prompt.test.ts confere que o texto continua o mesmo.
 // Sem Deno nem rede: só monta texto a partir das escolhas do pedido.
 import { buildProfessorPrompt, isProfessorStyle } from "./professor.ts";
-import { MEDISCUSS_FIDELITY_RULES, mediscussSpecialtyFocus } from "./mediscuss.ts";
+import { MEDISCUSS_AUTO_MODE, MEDISCUSS_FIDELITY_RULES, detectMediscussSpecialty, mediscussSpecialtyFocus } from "./mediscuss.ts";
 import { UTI_CONDUTAS_BLOCK, UTI_PARAMETROS_BLOCK, isUtiEvolucaoTemplate, utiAntibioticBlock, utiEvolucaoFidelityRules, utiReferenceDate } from "./uti-evolucao.ts";
 import { RECEITA_FINAL_RULES } from "./receita.ts";
 import { AI_PRESCRIPTION_NOTICE } from "../_shared/ai-prescription-notice.ts";
@@ -2687,7 +2687,12 @@ ${contextData}`;
         systemPrompt += `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\nINSTRUÇÕES ADICIONAIS DO MÉDICO SOLICITANTE:\n${extra.join("\n")}`;
       }
       systemPrompt += MEDISCUSS_FIDELITY_RULES;
-      if (mediscussSpecialty && mediscussSpecialty !== "auto") systemPrompt += mediscussSpecialtyFocus(mediscussSpecialty);
+      const autoMode = !mediscussMode || mediscussMode === "auto" || !modeInstructions[mediscussMode];
+      if (autoMode) systemPrompt += MEDISCUSS_AUTO_MODE;
+      // Especialidade: a do seletor; no automático, a que o médico citar na última mensagem (se for uma só).
+      const lastUserText = [...messages].reverse().find((m: { role: string }) => m.role === "user")?.content;
+      const specialty = mediscussSpecialty && mediscussSpecialty !== "auto" ? mediscussSpecialty : detectMediscussSpecialty(lastUserText);
+      if (specialty) systemPrompt += mediscussSpecialtyFocus(specialty);
     }
 
     // Indicador de confiança / força da recomendação (assistentes baseados em evidência)

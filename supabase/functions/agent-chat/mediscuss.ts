@@ -18,7 +18,7 @@ TRAVAS DE FIDELIDADE (PRIORIDADE SOBRE QUALQUER MODELO DE TEXTO ACIMA)
 8. Quando o médico informar piora em relação ao estado basal (por exemplo Glasgow abaixo do habitual), deixe essa piora explícita.
 9. Omitir o que foi enviado também é erro. "Omita a frase" vale só para dado que não veio; todo dado enviado entra no texto. Todo exame complementar enviado (laboratório, gasometria, culturas, imagem com laudo, ECG, eco, endoscopia e outros) aparece com valor, unidade quando informada e data ou horário quando informados. Não resuma exame alterado em "exames alterados", "sem alterações relevantes" ou "demais exames sem particularidades". Exames normais podem ser agrupados em uma frase curta, citando quais são.
 10. Organize os exames para a especialidade pedida: primeiro os que respondem à pergunta dessa especialidade, depois os demais. Logo após os primeiros, escreva a leitura do achado nos termos da especialidade (por exemplo, para a Cardiologia, supra de ST em parede inferior; para a Nefrologia, a razão da creatinina e o potássio), sempre ligada ao valor enviado e dentro dos critérios da regra 4. Leitura não é diagnóstico novo: o que for interpretação fica escrito como compatível com, sugere ou a correlacionar.
-11. Use o formato PARECER COMPLETO, com a seção EXAMES COMPLEMENTARES própria, quando os dados tiverem mais de três exames ou mais de um parágrafo, salvo se o médico pedir parecer curto. Mesmo no parecer curto, os exames que respondem à pergunta da especialidade entram com valor.
+11. Esta regra vale só quando o documento é parecer (solicitação de parecer ou interconsulta). Nesse caso, use o formato PARECER COMPLETO, com a seção EXAMES COMPLEMENTARES própria, quando os dados tiverem mais de três exames ou mais de um parágrafo, salvo se o médico pedir parecer curto. Mesmo no parecer curto, os exames que respondem à pergunta da especialidade entram com valor e data. Nunca transforme em parecer um pedido de internação, UTI, transferência, evolução ou discussão clínica: nesses formatos, os exames entram na parte de exames do próprio formato.
 12. Antes de entregar, confira em silêncio em duas direções: cada frase contra os dados enviados (apague o que não tiver origem neles) e cada dado enviado contra o texto (inclua o que ficou de fora, principalmente exames). Não mostre essa conferência.`;
 
 // Ênfase por especialidade escolhida no seletor. Entra junto das travas, no fim do prompt,
@@ -38,4 +38,43 @@ export function mediscussSpecialtyFocus(specialty?: string): string {
   const focus = specialty ? MEDISCUSS_SPECIALTY_FOCUS[specialty] : undefined;
   if (!focus) return "";
   return `\n\nESPECIALIDADE DO PARECER: ${focus.label}. O especialista precisa destes dados, quando enviados: ${focus.items}. Cada um que estiver nos dados entra no texto, com valor e data, seguido da leitura nos termos dessa especialidade (regra 10). Os que não vieram não são citados nem inventados.`;
+}
+
+// Modo automático (seletor em "auto"). Até 17/12/2026 o modelo forte deduzia sozinho, pelos
+// MODOS DE OPERAÇÃO, o formato e a especialidade; o modelo clínico atual segue melhor a decisão
+// escrita. Este bloco torna explícita essa dedução, com os mesmos gatilhos do prompt, e entra
+// depois das travas, no fim das instruções.
+export const MEDISCUSS_AUTO_MODE = `
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+MODO AUTOMÁTICO: ESCOLHA DO FORMATO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+O médico não escolheu o formato. Escolha um único formato pelo que ele pediu na última mensagem, na primeira linha que se aplicar:
+1. Vaga ou leito de UTI, terapia intensiva: SOLICITAÇÃO DE UTI.
+2. Transferência, regulação, vaga em outro hospital: TRANSFERÊNCIA HOSPITALAR / REGULAÇÃO.
+3. Internação, internar: SOLICITAÇÃO DE INTERNAÇÃO.
+4. Evolução, passagem de caso, passagem de plantão: EVOLUÇÃO PARA DISCUSSÃO.
+5. Discutir ou rediscutir o caso com especialista, sem pedir parecer: DISCUSSÃO CLÍNICA COM ESPECIALISTA.
+6. Texto breve, curto, direto ou "para colar no sistema": PARECER CURTO.
+7. Qualquer outro pedido, inclusive parecer ou interconsulta, ou nenhum pedido explícito: SOLICITAÇÃO DE PARECER, aplicando a regra 11.
+Use a especialidade que o médico citar no cabeçalho e para ordenar os exames (regra 10), com as ênfases dessa especialidade listadas acima. Se ele não citar especialidade, não escreva uma no cabeçalho: use "SOLICITAÇÃO DE PARECER" sem especialidade, e organize os exames pelo motivo do pedido. Siga o formato escolhido do cabeçalho ao fechamento, sem misturar formatos e sem explicar a escolha.`;
+
+const SPECIALTY_MENTIONS: Array<[string, RegExp]> = [
+  ["cardiologia", /\b(tele)?cardiolog(ia|ista|istas)\b/],
+  ["neurocirurgia", /\bneuro\s*-?\s*cirurgi(a|ão|ao|ões|oes)\b/],
+  ["neurologia", /\b(tele)?neurolog(ia|ista|istas)\b/],
+  ["cirurgia", /\b(cirurgia geral|cirurgi(ão|ao) geral|cirurgi(ões|oes) gerais)\b/],
+  ["infectologia", /\binfectolog(ia|ista|istas)\b/],
+  ["hematologia", /\bhematolog(ia|ista|istas)\b/],
+  ["nefrologia", /\bnefrolog(ia|ista|istas)\b/],
+  ["ortopedia", /\bortoped(ia|ista|istas)\b/],
+];
+
+/** Especialidade citada pelo médico no texto, se for exatamente uma das oito do seletor. */
+export function detectMediscussSpecialty(text: unknown): string | undefined {
+  if (typeof text !== "string" || !text) return undefined;
+  const lower = text.toLowerCase();
+  const found = SPECIALTY_MENTIONS.filter(([, re]) => re.test(lower)).map(([id]) => id);
+  return found.length === 1 ? found[0] : undefined;
 }
