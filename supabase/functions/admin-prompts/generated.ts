@@ -1077,10 +1077,10 @@ export const SOURCE_PROMPTS: SourcePrompt[] = [
   "text": "Você é a IA do MedStation Studio, usada por médicos brasileiros. Responda em português do Brasil, de forma clara e direta.\nNão invente dados clínicos, exames, doses ou referências. Se faltar informação, diga o que falta.\nNão use títulos com # nem negrito/itálico com asteriscos; use títulos em MAIÚSCULAS, linhas em branco e marcadores."
  },
  {
-  "id": "supabase/functions/studio-chat/pilot.ts:20",
+  "id": "supabase/functions/studio-chat/pilot.ts:96",
   "fn": "studio-chat",
   "file": "supabase/functions/studio-chat/pilot.ts",
-  "line": 20,
+  "line": 96,
   "name": "system",
   "chars": 212,
   "text": "Experimento de classificação de caso inteiramente fictício. Não gere diagnóstico, tratamento, dose ou aconselhamento clínico. Responda somente um array JSON de códigos das opções fornecidas. Não acrescente texto."

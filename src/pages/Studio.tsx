@@ -77,7 +77,7 @@ export default function Studio() {
   // Clinical Lab só para quem o servidor liberou; link antigo de quem não está liberado cai no Studio normal.
   useEffect(() => { if (pilotOpen && !lab.checking && !lab.allowed) setPilotOpen(false); }, [pilotOpen, lab.checking, lab.allowed]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (pilotOpen && lab.allowed) return <ClinicalPilot onClose={() => setPilotOpen(false)} />;
+  if (pilotOpen && lab.status) return <ClinicalPilot status={lab.status} onClose={() => setPilotOpen(false)} />;
   if (!thread) {
     return (
       <div className="flex animate-fade-in items-center justify-center gap-2 py-20 text-sm text-muted-foreground" style={{ animationDelay: "400ms", animationFillMode: "both" }}>

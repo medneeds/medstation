@@ -4,7 +4,7 @@ import { completionText, MissingOpenRouterKeyError, openRouterChat, OpenRouterEr
 import { logAIUsage } from "../_shared/ai-logger.ts";
 import { accessDeniedResponse, requirePlatformAccess } from "../_shared/access-control.ts";
 import { fitStudioHistory, isStudioModel, MAX_STUDIO_CHARS, MAX_STUDIO_MESSAGES, MAX_STUDIO_SYSTEM_CHARS, STUDIO_MODELS } from "./models.ts";
-import { parsePilotRequest, pilotPrompt, scorePilot, servedModelMatches, validMedGemmaEndpoint, PILOT_VERSION, PILOT_BASELINE_MODEL } from "./pilot.ts";
+import { parsePilotRequest, pilotPrompt, scorePilot, servedModelMatches, validMedGemmaEndpoint, PILOT_MODELS, PILOT_VERSION } from "./pilot.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,54 +29,61 @@ serve(async (req) => {
       if (Deno.env.get("STUDIO_PILOT_ENABLED") !== "true" || (access.status !== "admin" && !approved.includes(user.id))) {
         return json({ error: "Piloto indisponível para esta conta." }, 403);
       }
+      const medgemmaReady = Boolean(Deno.env.get("STUDIO_MEDGEMMA_TOKEN") && Deno.env.get("STUDIO_MEDGEMMA_MODEL") && validMedGemmaEndpoint(Deno.env.get("STUDIO_MEDGEMMA_ENDPOINT")));
       if (body.pilot === "status" && Object.keys(body).length === 1) {
-        const configured = Boolean(Deno.env.get("STUDIO_MEDGEMMA_TOKEN") && Deno.env.get("STUDIO_MEDGEMMA_MODEL") && validMedGemmaEndpoint(Deno.env.get("STUDIO_MEDGEMMA_ENDPOINT")));
-        return json({ baseline: "configured", medgemma: configured ? "configured" : "not_configured", pilotVersion: PILOT_VERSION });
+        const models = Object.fromEntries(PILOT_MODELS.map(m => [m.id, m.id === "medgemma" && !medgemmaReady ? "not_configured" : "configured"]));
+        return json({ pilotVersion: PILOT_VERSION, models });
       }
       const pilot = parsePilotRequest(body);
       if (!pilot) return json({ error: "Requisição experimental inválida. Use somente casos fictícios do catálogo." }, 400);
       const prompt = pilotPrompt(pilot.scenario);
       const messages = [{ role: "system" as const, content: prompt.system }, { role: "user" as const, content: prompt.user }];
       const started = performance.now();
+      const spec = PILOT_MODELS.find(m => m.id === pilot.model)!;
       let raw = "";
-      let modelId: string = PILOT_BASELINE_MODEL;
+      let modelId = "";
+      let costUsd = 0;
+      const log = (status: string, model: string, u?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number; cost?: number }) =>
+        void logAIUsage({ userId: user.id, assistant: "studio-lab", functionName: "studio-chat", model, inputTokens: u?.prompt_tokens, outputTokens: u?.completion_tokens, totalTokens: u?.total_tokens, costUsdOverride: spec.model ? u?.cost : 0, latencyMs: Math.round(performance.now() - started), status, metadata: { caseId: pilot.scenario.id, pilotVersion: PILOT_VERSION } });
       try {
-        if (pilot.model === "medgemma") {
+        if (spec.model === null) {
           const endpoint = Deno.env.get("STUDIO_MEDGEMMA_ENDPOINT");
           const token = Deno.env.get("STUDIO_MEDGEMMA_TOKEN");
           const model = Deno.env.get("STUDIO_MEDGEMMA_MODEL");
-          if (!endpoint || !token || !model) return json({ error: "MedGemma ainda não está configurado." }, 503);
-          const url = validMedGemmaEndpoint(endpoint);
-          if (!url) return json({ error: "Endpoint experimental inválido." }, 503);
+          if (!medgemmaReady || !endpoint || !token || !model) return json({ error: "MedGemma ainda não está configurado." }, 503);
+          const url = validMedGemmaEndpoint(endpoint)!;
           modelId = model;
-          // This endpoint must be an approved OpenAI-compatible MedGemma serving adapter.
-          // Only the fixed public synthetic scenario is sent; never account IDs or chat history.
+          // Endpoint compatível com OpenAI aprovado para o MedGemma. Só o caso fictício fixo é enviado,
+          // nunca id de conta ou histórico.
           const resp = await fetch(url, {
             method: "POST", redirect: "error", signal: AbortSignal.timeout(45000),
             headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
             body: JSON.stringify({ model, messages, temperature: 0, max_tokens: 256 }),
           });
-          if (!resp.ok) return json({ error: "MedGemma indisponível. Nenhum modelo substituto foi usado." }, 502);
+          if (!resp.ok) { log("error", model); return json({ error: "MedGemma indisponível. Nenhum modelo substituto foi usado." }, 502); }
           const data = await resp.json();
-          // Refuse mislabeled or unidentified served models.
-          if (data.model !== model) return json({ error: "Identidade do modelo não confirmada." }, 502);
+          // Recusa modelo servido com outro nome.
+          if (data.model !== model) { log("error", model); return json({ error: "Identidade do modelo não confirmada." }, 502); }
           raw = data.choices?.[0]?.message?.content ?? "";
+          log("ok", model, data.usage);
         } else {
-          // Experimento: sem cadeia de reserva. Se o controle falhar, o resultado é bloqueado
+          // Experimento: sem cadeia de reserva. Se o modelo falhar, o resultado é bloqueado
           // em vez de vir de outro modelo com o rótulo errado.
           const { response } = await openRouterChat(
-            { model: PILOT_BASELINE_MODEL, messages, temperature: 0, max_tokens: 2000 },
-            { fallbackModel: null, label: "studio-pilot" },
+            { model: spec.model, messages, temperature: 0, max_tokens: 2000 },
+            { fallbackModel: null, label: "studio-lab" },
           );
-          if (!response.ok) return json({ error: "Modelo de controle indisponível. Nenhum modelo substituto foi usado." }, 502);
+          if (!response.ok) { log("error", spec.model); return json({ error: "Modelo indisponível. Nenhum modelo substituto foi usado." }, 502); }
           const data = await response.json();
-          if (!servedModelMatches(PILOT_BASELINE_MODEL, data.model)) return json({ error: "Identidade do modelo não confirmada." }, 502);
+          if (!servedModelMatches(spec.model, data.model)) { log("error", spec.model); return json({ error: "Identidade do modelo não confirmada." }, 502); }
           modelId = data.model;
           raw = completionText(data);
+          costUsd = typeof data.usage?.cost === "number" ? data.usage.cost : 0;
+          log("ok", modelId, data.usage);
         }
         const score = typeof raw === "string" ? scorePilot(pilot.scenario, raw) : null;
-        if (!score) return json({ error: "Saída fora do formato experimental; resultado bloqueado." }, 422);
-        return json({ ...score, pilotVersion: PILOT_VERSION, model: modelId, caseId: pilot.scenario.id, latencyMs: Math.round(performance.now() - started) });
+        if (!score) return json({ error: "Saída fora do formato experimental; resultado bloqueado.", format: true }, 422);
+        return json({ ...score, pilotVersion: PILOT_VERSION, model: modelId, pilotModel: pilot.model, caseId: pilot.scenario.id, latencyMs: Math.round(performance.now() - started), costUsd });
       } catch {
         return json({ error: "Falha no experimento. Nenhum resultado clínico foi emitido." }, 502);
       }
