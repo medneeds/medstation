@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { OPTION_LABELS, PILOT_CASES, PILOT_CATEGORIES, PILOT_MODELS, PILOT_VERSION, type PilotCategory, type PilotModel } from "../../../supabase/functions/studio-chat/pilot";
 import type { ClinicalPilotStatus } from "@/lib/clinicalPilotAccess";
-import { byCategory, labQueue, loadLastRun, saveLastRun, summarizeLab, type LabResult, type LabRun } from "@/lib/clinicalLab";
+import { byCategory, labQueue, loadLastRun, runLabCall, saveLastRun, summarizeLab, type LabInvoke, type LabResult, type LabRun } from "@/lib/clinicalLab";
 
 const label = (o: string) => OPTION_LABELS[o] ?? o;
 const modelLabel = (id: PilotModel) => PILOT_MODELS.find(m => m.id === id)?.label ?? id;
@@ -16,24 +16,8 @@ const caseOf = (id: string) => PILOT_CASES.find(c => c.id === id);
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
 const num = (x: number, digits: number) => x.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
-/** Uma chamada da bateria. Nunca lança: falha vira resultado "falha" e não conta como erro do modelo. */
-async function runOne(caseId: string, pilotModel: PilotModel): Promise<LabResult> {
-  try {
-    const { data, error } = await supabase.functions.invoke("studio-chat", { body: { pilot: true, confirmed: true, caseId, pilotModel } });
-    if (error) {
-      let body: { error?: unknown; format?: unknown } | null = null;
-      try { body = await error.context?.json(); } catch { /* corpo ilegível */ }
-      if (body?.format === true) return { caseId, pilotModel, outcome: "formato", message: "Resposta fora do formato pedido." };
-      return { caseId, pilotModel, outcome: "falha", message: typeof body?.error === "string" ? body.error : "Modelo indisponível." };
-    }
-    if (!data || data.caseId !== caseId || data.pilotModel !== pilotModel || typeof data.matches !== "boolean" || !Array.isArray(data.selected)) {
-      return { caseId, pilotModel, outcome: "falha", message: "Resultado inválido." };
-    }
-    return { caseId, pilotModel, outcome: data.matches ? "acerto" : "erro", selected: data.selected, model: data.model, latencyMs: data.latencyMs, costUsd: data.costUsd };
-  } catch {
-    return { caseId, pilotModel, outcome: "falha", message: "Falha de conexão." };
-  }
-}
+const invokeLab: LabInvoke = body => supabase.functions.invoke("studio-chat", { body });
+const runOne = (caseId: string, pilotModel: PilotModel) => runLabCall(invokeLab, caseId, pilotModel);
 
 export function ClinicalPilot({ status, onClose }: { status: ClinicalPilotStatus; onClose: () => void }) {
   const ready = PILOT_MODELS.filter(m => status.models[m.id] === "configured").map(m => m.id);

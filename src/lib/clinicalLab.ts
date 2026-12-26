@@ -44,6 +44,30 @@ export function byCategory(results: LabResult[], models: PilotModel[]) {
   }).filter(row => models.some(m => row.cells[m].avaliadas > 0));
 }
 
+/** Mesma forma do supabase.functions.invoke: em erro HTTP, error.context é a Response. Injetável para testar sem rede. */
+export type LabInvoke = (body: Record<string, unknown>) => Promise<{ data: unknown; error: { context?: { json?: () => Promise<unknown> } } | null }>;
+
+/** Uma chamada da bateria. Nunca lança: falha vira resultado "falha" e não conta como erro do modelo. */
+export async function runLabCall(invoke: LabInvoke, caseId: string, pilotModel: PilotModel): Promise<LabResult> {
+  try {
+    const { data, error } = await invoke({ pilot: true, confirmed: true, caseId, pilotModel });
+    if (error) {
+      let body: { error?: unknown; format?: unknown } | null = null;
+      try { body = (await error.context?.json?.()) as typeof body; } catch { /* corpo ilegível */ }
+      if (body?.format === true) return { caseId, pilotModel, outcome: "formato", message: "Resposta fora do formato pedido." };
+      return { caseId, pilotModel, outcome: "falha", message: typeof body?.error === "string" ? body.error : "Modelo indisponível." };
+    }
+    const d = data as { caseId?: unknown; pilotModel?: unknown; matches?: unknown; selected?: unknown; model?: unknown; latencyMs?: unknown; costUsd?: unknown } | null;
+    if (!d || d.caseId !== caseId || d.pilotModel !== pilotModel || typeof d.matches !== "boolean" || !Array.isArray(d.selected)) {
+      return { caseId, pilotModel, outcome: "falha", message: "Resultado inválido." };
+    }
+    return { caseId, pilotModel, outcome: d.matches ? "acerto" : "erro", selected: d.selected as string[], model: typeof d.model === "string" ? d.model : undefined,
+      latencyMs: typeof d.latencyMs === "number" ? d.latencyMs : undefined, costUsd: typeof d.costUsd === "number" ? d.costUsd : undefined };
+  } catch {
+    return { caseId, pilotModel, outcome: "falha", message: "Falha de conexão." };
+  }
+}
+
 const KEY = "ms_clinical_lab_last";
 /** Última bateria, só neste navegador: casos fictícios, sem dado de paciente nem de conta. */
 export function saveLastRun(run: LabRun, storage: Pick<Storage, "setItem"> = localStorage) {
