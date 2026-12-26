@@ -25,23 +25,5 @@ INSERT INTO public.feature_flags (key, description, enabled_global)
 VALUES ('payment_recovery_auto', 'Recuperador de vendas: e-mails de renovação em aberto e stand-by após o aviso', false)
 ON CONFLICT (key) DO NOTHING;
 
-DO $$
-BEGIN
-  CREATE EXTENSION IF NOT EXISTS pg_cron;
-  CREATE EXTENSION IF NOT EXISTS pg_net;
-  PERFORM cron.schedule(
-    'payment-recovery-run',
-    '37 * * * *',
-    $cmd$
-    SELECT net.http_post(
-      url := 'https://rwiovxyftfbkvzbepfqi.supabase.co/functions/v1/payment-recovery-run',
-      headers := '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3aW92eHlmdGZia3Z6YmVwZnFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNTQxMTgsImV4cCI6MjA3NjgzMDExOH0.J0f_RQxS2jKbCN_ZMh-5jyBHGPT7snOfaflHScWVkYg"}'::jsonb,
-      body := '{}'::jsonb,
-      timeout_milliseconds := 120000
-    );
-    $cmd$
-  );
-EXCEPTION WHEN OTHERS THEN
-  RAISE NOTICE 'payment-recovery-run: agenda não registrada (%)', SQLERRM;
-END
-$$;
+-- O agendamento NÃO fica aqui: ele depende do servidor. A produção é a VPS, e registrar a URL
+-- do projeto antigo acionaria o ambiente errado. Passo a passo em docs/time-de-agentes.md.

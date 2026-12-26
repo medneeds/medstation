@@ -30,9 +30,20 @@ antes de cada envio a assinatura é conferida no Stripe; a flag desligada para o
 
 ### Para ligar
 
-1. Revisar e publicar a branch (migração `0019_payment_recovery`, funções e site). Se a produção já estiver na VPS, trocar a URL do job na migração.
-2. Conferir os 4 e-mails na prévia de modelos (`payment-recovery-*`).
-3. Ligar: `update public.feature_flags set enabled_global = true where key = 'payment_recovery_auto';`
+A produção roda na VPS (`api.medstation-ai.com.br`), com o código do PR #27. O envio de e-mail da `main` ainda usa a Lovable;
+o do #27 usa o Resend. Por isso esta branch só deve ser publicada junto com o #27 ou depois dele.
+
+1. Aplicar a migração `0019_payment_recovery` no banco da VPS e publicar funções e site.
+2. Enviar os 4 modelos `payment-recovery-*` para um e-mail interno de teste e conferir links e datas.
+3. Agendar no banco da VPS, no mesmo formato dos outros jobs (`supabase/vps-setup/cron.sql.template`, no #27):
+
+```sql
+select cron.schedule('payment-recovery-run', '37 * * * *', ' select net.http_post(url:=''http://api-gw:8000/functions/v1/payment-recovery-run'',headers:=''{"Content-Type":"application/json","Authorization":"Bearer <SERVICE_ROLE_KEY>"}''::jsonb,body:=''{}''::jsonb,timeout_milliseconds:=120000); ');
+```
+
+4. Com a flag desligada, a resposta esperada é `{"skipped":"auto_disabled"}`.
+5. Só com o OK do Artur, ligar: `update public.feature_flags set enabled_global = true where key = 'payment_recovery_auto';`
+   Quem já estiver com mais de 6 dias de atraso recebe o aviso na primeira rodada e entra em stand-by 24 h depois.
 
 ### Resultado
 
