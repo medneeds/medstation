@@ -6,6 +6,7 @@ export type AccessStatus =
   | "admin"
   | "paid_active"
   | "past_due"
+  | "standby"
   | "courtesy_active"
   | "trial_active"
   | "trial_expired"

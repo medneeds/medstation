@@ -2,11 +2,13 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient, User } from "npm:@supabase/supabase-js@2.57.2";
 import { summarizeSubscriptions, type MinimalSubscription } from "./stripe-access.ts";
 import { collectCustomerIds } from "./payment-link.ts";
+import { isInStandby, PAYMENT_RECOVERY_FLAG } from "./payment-recovery.ts";
 
 export type AccessStatus =
   | "admin"
   | "paid_active"
   | "past_due"
+  | "standby"
   | "courtesy_active"
   | "trial_active"
   | "trial_expired"
@@ -221,6 +223,37 @@ async function hasLifetime(supabase: ReturnType<typeof serviceClient>, userId: s
   }
 }
 
+/**
+ * Renovação em aberto que já passou do prazo avisado por e-mail (regra em payment-recovery.ts).
+ * Qualquer dúvida (flag desligada, sem aviso enviado, erro de leitura) mantém o acesso.
+ */
+async function pastDueInStandby(supabase: ReturnType<typeof serviceClient>, userId: string): Promise<boolean> {
+  try {
+    const { data: flag } = await supabase.from("feature_flags")
+      .select("enabled_global").eq("key", PAYMENT_RECOVERY_FLAG).maybeSingle();
+    if (!flag?.enabled_global) return false;
+
+    const { data: subs, error } = await supabase.from("stripe_subscriptions")
+      .select("stripe_subscription_id, past_due_since")
+      .eq("user_id", userId).eq("status", "past_due");
+    if (error || !subs?.length) return false;
+
+    const { data: emails, error: emailsError } = await supabase.from("payment_recovery_emails")
+      .select("stripe_subscription_id, step, outcome, sent_at")
+      .in("stripe_subscription_id", subs.map((s) => s.stripe_subscription_id));
+    if (emailsError) return false;
+
+    return subs.every((s) => isInStandby(
+      s.past_due_since,
+      (emails ?? []).filter((e) => e.stripe_subscription_id === s.stripe_subscription_id)
+        .map((e) => ({ step: e.step, outcome: e.outcome, sentAt: e.sent_at })),
+      Date.now(),
+    ));
+  } catch {
+    return false;
+  }
+}
+
 async function applyCommercialPolicy(
   supabase: ReturnType<typeof serviceClient>,
   paid: AccessResolution,
@@ -296,10 +329,14 @@ export async function resolveUserAccess(user: Pick<User, "id" | "email" | "creat
   }
 
   let billingDegraded = false;
+  let standby: AccessResolution | null = null;
   {
     try {
       const paid = await stripeAccess(user.email ?? null, supabase, user.id);
-      if (paid) return applyCommercialPolicy(supabase, paid);
+      if (paid?.status === "past_due" && await pastDueInStandby(supabase, user.id)) {
+        standby = base("standby");
+        standby.subscriptionEnd = paid.subscriptionEnd;
+      } else if (paid) return applyCommercialPolicy(supabase, paid);
     } catch (err) {
       // Falha temporária da Stripe NÃO pode virar paywall automaticamente.
       // Seguimos para cortesia/trial persistido e só sinalizamos erro se não
@@ -331,6 +368,9 @@ export async function resolveUserAccess(user: Pick<User, "id" | "email" | "creat
     result.trialSource = courtesy?.source === "legacy_trial" ? "legacy" : null;
     return result;
   }
+
+  // Só depois da cortesia: quem tem outro acesso vigente não fica em stand-by.
+  if (standby) return standby;
 
   // A tabela user_access pode ainda não existir em produção (migration pendente).
   // Qualquer erro aqui é tolerado e caímos no fallback por created_at.
@@ -408,7 +448,9 @@ export async function requirePlatformAccess(req: Request) {
 export function accessDeniedResponse(access?: AccessResolution) {
   return new Response(
     JSON.stringify({
-      error: "Seu período de acesso terminou. Assine a MedStation para continuar.",
+      error: access?.status === "standby"
+        ? "Sua MedStation está em stand-by por uma renovação em aberto. Regularize o pagamento para reativar as ferramentas."
+        : "Seu período de acesso terminou. Assine a MedStation para continuar.",
       code: "ACCESS_REQUIRED",
       requiresSubscription: true,
       access_status: access?.status ?? "none",

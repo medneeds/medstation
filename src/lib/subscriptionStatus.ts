@@ -25,7 +25,7 @@ const ALL = "A plataforma inteira está liberada: assistentes, modos, Prompteca 
 
 /** Quem já tem acesso garantido (pago, vitalício, cortesia ou equipe) não vê tela de venda. */
 export const hasPlan = (s: Pick<SubscriptionFacts, "accessStatus" | "isLifetime" | "isTrial">): boolean =>
-  s.isLifetime || (!s.isTrial && ["admin", "paid_active", "past_due", "courtesy_active"].includes(s.accessStatus));
+  s.isLifetime || (!s.isTrial && ["admin", "paid_active", "past_due", "standby", "courtesy_active"].includes(s.accessStatus));
 
 export function describeSubscription(s: SubscriptionFacts): SubscriptionView {
   if (s.isLifetime) return { kind: "vitalicia", label: "Assinatura ativa", title: "MedStation Vitalícia", text: `${ALL} Sem cobranças e sem data para acabar.`, action: null };
@@ -39,6 +39,9 @@ export function describeSubscription(s: SubscriptionFacts): SubscriptionView {
   }
   if (s.accessStatus === "past_due") {
     return { kind: "pendente", label: "Pagamento pendente", title: s.isAnnual ? "MedStation Anual" : "MedStation Mensal", text: "Seu acesso continua liberado, mas a última cobrança não passou. Atualize o cartão para não perder o plano.", action: "portal" };
+  }
+  if (s.accessStatus === "standby") {
+    return { kind: "pendente", label: "Em stand-by", title: "Sua MedStation está em stand-by", text: "A última renovação não foi confirmada e as ferramentas estão pausadas. Seus registros continuam disponíveis para consulta. Regularize o pagamento para reativar.", action: "portal" };
   }
   if (s.accessStatus === "admin") return { kind: "ativa", label: "Acesso ativo", title: "Equipe MedStation", text: `${ALL} Sem cobranças.`, action: null };
   if (s.isTrial || s.accessStatus === "trial_active") {

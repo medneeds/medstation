@@ -16,6 +16,7 @@ import {
   utmFromMetadata,
   type MinimalCheckoutSession,
 } from "../_shared/one-time-purchase.ts";
+import { FIRST_NOTICE_STEP, isFirstPaymentAttempt } from "../_shared/payment-recovery.ts";
 import { sendPurchaseToMeta } from "../_shared/meta-capi.ts";
 
 const SITE_URL = "https://medstation-ai.com.br";
@@ -46,6 +47,26 @@ function invoiceSubscriptionId(invoice: Record<string, unknown>): string | null 
   const parent = invoice.parent as Record<string, unknown> | undefined;
   const details = parent?.subscription_details as Record<string, unknown> | undefined;
   return objectId(details?.subscription);
+}
+
+/**
+ * Reserva o aviso do dia 0 desta fatura (uma linha por fatura). false = já saiu, não repetir.
+ * Se a tabela não responder, deixa sair: só a primeira tentativa chega aqui.
+ */
+async function claimFirstNotice(
+  supabase: ReturnType<typeof serviceClient>,
+  row: { invoiceId: string; subscriptionId: string | null; userId: string | null; amountCents: number | null },
+): Promise<boolean> {
+  const { error } = await supabase.from("payment_recovery_emails").insert({
+    invoice_id: row.invoiceId,
+    stripe_subscription_id: row.subscriptionId,
+    user_id: row.userId,
+    step: FIRST_NOTICE_STEP,
+    amount_cents: row.amountCents,
+  });
+  if (error?.code === "23505") return false;
+  if (error) console.error("[stripe-webhook] first notice claim failed", error.code);
+  return true;
 }
 
 /** Compra confirmada para a API de Conversões da Meta (só com aceite; nunca lança). */
@@ -813,6 +834,8 @@ serve(async (req) => {
           }).eq("stripe_subscription_id", subscriptionId);
         }
 
+        // Um aviso por fatura: novas tentativas de cobrança não repetem este e-mail.
+        if (!isFirstPaymentAttempt(invoice.attempt_count)) break;
         const email = await getCustomerEmail(stripe, customerId);
         if (email) {
           let name: string | undefined;
@@ -820,10 +843,26 @@ serve(async (req) => {
             const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle();
             name = profile?.full_name ?? undefined;
           }
-          await sendTemplateEmailWithLog("payment-failed", email, {
-            templateData: { name, billingUrl: BILLING_RECOVERY_URL },
-            idempotencyKey: `stripe:invoice:${invoiceId}:payment-recovery`,
+          const claimed = await claimFirstNotice(supabase, {
+            invoiceId,
+            subscriptionId,
+            userId,
+            amountCents: typeof invoice.amount_remaining === "number" ? invoice.amount_remaining : null,
           });
+          if (!claimed) break;
+          const notice = () => supabase.from("payment_recovery_emails");
+          try {
+            const result = await sendTemplateEmailWithLog("payment-failed", email, {
+              templateData: { name, billingUrl: BILLING_RECOVERY_URL },
+              idempotencyKey: `stripe:invoice:${invoiceId}:payment-recovery`,
+            });
+            await notice().update({ outcome: result.sent ? "sent" : "suppressed", sent_at: new Date().toISOString() })
+              .eq("invoice_id", invoiceId).eq("step", FIRST_NOTICE_STEP);
+          } catch (sendError) {
+            // Não saiu: libera a reserva; o erro faz o Stripe reenviar este mesmo evento.
+            await notice().delete().eq("invoice_id", invoiceId).eq("step", FIRST_NOTICE_STEP);
+            throw sendError;
+          }
         }
         break;
       }

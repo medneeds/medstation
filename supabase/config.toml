@@ -74,6 +74,9 @@ project_id = "medstation"
     verify_jwt = true
 
 
+[functions.payment-recovery-run]
+verify_jwt = false
+
 [functions.boleto-reminders]
 verify_jwt = false
 

@@ -1,12 +1,15 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { CalendarClock, CheckCircle2, Crown, LockKeyhole, Settings2, Sparkles } from "lucide-react";
+import { CalendarClock, CheckCircle2, CreditCard, Crown, LockKeyhole, Settings2, Sparkles } from "lucide-react";
 import { useSubscription } from "@/contexts/SubscriptionContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackCtaClick, trackLifecycleEvent } from "@/lib/analytics";
 import { BLACK_OFFER, blackStatus } from "@/lib/pricingSchedule";
 import { brl } from "@/lib/subscription-tiers";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { isStandbyReadablePath } from "@/lib/standbyAccess";
 import { hasSeenWelcomeTour } from "@/pages/WelcomeTour";
 import {
   Dialog,
@@ -127,10 +130,57 @@ export function TrialWelcomeDialog() {
 
 const ALWAYS_ACCESSIBLE_PATHS = new Set(["/settings", "/assinatura", "/pricing", "/precos", "/planos"]);
 
+/** Renovação em aberto: as ferramentas pausam, os registros do médico continuam abertos. */
+function StandbyCard() {
+  const [opening, setOpening] = useState(false);
+
+  const openPortal = async () => {
+    setOpening(true);
+    trackCtaClick({ cta: "standby_reactivate", section: "paywall", destination: "stripe_portal" });
+    const { data, error } = await supabase.functions.invoke("customer-portal");
+    if (error || !data?.url) {
+      setOpening(false);
+      toast.error("Não conseguimos abrir a página de pagamento. Tente de novo em instantes.");
+      return;
+    }
+    window.location.href = data.url;
+  };
+
+  return (
+    <div className="mx-auto flex min-h-[60vh] max-w-2xl items-center justify-center py-8">
+      <Card className="w-full border-primary/20">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <CreditCard className="h-6 w-6" />
+          </div>
+          <CardTitle className="font-display text-2xl">Sua MedStation está em stand-by</CardTitle>
+          <CardDescription className="mx-auto max-w-lg leading-relaxed">
+            A última renovação não foi confirmada. Atualize o pagamento e as ferramentas voltam na sua conta.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="rounded-xl bg-muted/45 p-4 text-sm text-muted-foreground">
+            Nada foi apagado. Seus pacientes, prescrições e documentos continuam disponíveis para consulta.
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button size="lg" onClick={openPortal} disabled={opening}>
+              {opening ? "Abrindo..." : "Regularizar pagamento"}
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to="/patients">Ver meus pacientes</Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 export function AccessContentGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { accessActive, accessStatus, trialEndsAt, loading } = useSubscription();
-  const alwaysAccessible = ALWAYS_ACCESSIBLE_PATHS.has(pathname);
+  const alwaysAccessible = ALWAYS_ACCESSIBLE_PATHS.has(pathname)
+    || (accessStatus === "standby" && isStandbyReadablePath(pathname));
 
   useEffect(() => {
     if (loading || accessActive || alwaysAccessible) return;
@@ -161,6 +211,8 @@ export function AccessContentGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
+
+  if (accessStatus === "standby") return <StandbyCard />;
 
   const expired = accessStatus === "trial_expired";
 
