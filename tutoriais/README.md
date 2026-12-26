@@ -6,8 +6,11 @@ Vídeos curtos (cerca de 1 minuto, 1920×1080) que explicam um recurso por vez. 
 |---|-------|------------|----------|
 | 01 | Modo Escuta | `modo-escuta`, `modo-escuta-stories` | pronto |
 | 02 | Assistentes clínicos | `assistentes`, `assistentes-stories` | pronto |
-| 03 | Modo Studio | — | a fazer |
 | 03 | Modo Rotineiro | `modo-rotineiro`, `modo-rotineiro-stories` | pronto |
+| 04 | Clínicus | `clinicus`, `clinicus-stories` | pronto |
+| 05 | Examinus | `examinus`, `examinus-stories` | pronto |
+| 06 | Mediscuss | `mediscuss`, `mediscuss-stories` | pronto |
+| 07 | Modo Studio | — | a fazer |
 
 ## Como renderizar
 
@@ -59,3 +62,11 @@ As fontes ficam em `public/fonts`, porque o navegador do render não baixa diret
 > No Carpe Diem, diga só o que mudou hoje: febre à noite, quinto dia de meropenem, desmame de noradrenalina. Ele atualiza a evolução de ontem com as novidades de hoje. Revise e toque em Concluir evolução.
 > No round multiprofissional, toque em Gravar round, e diga o leito ao passar para o próximo paciente. No final, cada paciente recebe os tópicos discutidos, prontos para usar na evolução.
 > Deu alta? O histórico fica no Arquivo de altas. Modo Rotineiro. A visita de hoje começa de onde a de ontem parou.
+
+## Vídeos 04 a 06 · assistentes dedicados
+
+Os três usam `src/pro/` (chat completo com barra de ajustes, menus abertos, painel de sugestões, comprimir e Interpretador) e mostram as opções reais do app.
+
+- **04 Clínicus (66 s de voz):** Anamnese com os 11 contextos; Relatório com tipo, finalidade e destino da passagem de caso; Professor com os 5 estilos; Sugestões para o caso; comprimir para 75/50/25%. A narração veio sem tempos por palavra, então `src/clinicus/words.ts` foi estimado pelas pausas (ffmpeg silencedetect).
+- **05 Examinus (53,6 s de voz):** colar ou enviar PDF/foto; ajustes de saída (separar com |, horário, só alterados, impressão clínica, compacto); Consultor (exames obrigatórios x dispensáveis, painel, o que é/preparo/contraindicações); Interpretador de radiografia e ECG, até 4 imagens.
+- **06 Mediscuss (49,8 s de voz):** os 8 modos e as 9 especialidades; parecer completo para a nefrologia; solicitação de UTI; nada inventado além do caso.
