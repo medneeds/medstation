@@ -4,10 +4,11 @@
 // real da conta. Cada etapa é única por fatura, então rodadas sobrepostas não duplicam e-mail.
 // Nunca cobra, nunca altera a assinatura e nunca concede acesso. A resposta traz só contagens.
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { resolveUserAccess } from "../_shared/access-control.ts";
 import { sendTemplateEmailWithLog } from "../_shared/transactional-email-templates/send-and-log.ts";
 import {
+  FIRST_NOTICE_STEP,
   firstName,
   insideSendWindow,
   PAYMENT_RECOVERY_FLAG,
@@ -17,7 +18,7 @@ import {
   type SentStep,
 } from "../_shared/payment-recovery.ts";
 
-const ACCOUNT_URL = "https://medstation-ai.com.br/settings";
+const ACCOUNT_URL = "https://medstation-ai.com.br/assinatura";
 const REPLY_TO = "contato@medstation-ai.com.br";
 const TEMPLATE = {
   check_in: "payment-recovery-check-in",
@@ -60,7 +61,7 @@ Deno.serve(async () => {
 
   // 1. Resultado: faturas avisadas que foram pagas depois.
   const { data: openRows } = await supabase.from("payment_recovery_emails")
-    .select("invoice_id").is("recovered_at", null)
+    .select("invoice_id").is("recovered_at", null).neq("step", FIRST_NOTICE_STEP)
     .gte("sent_at", new Date(Date.now() - 45 * 86_400_000).toISOString()).limit(500);
   for (const invoiceId of new Set((openRows ?? []).map((r) => r.invoice_id as string))) {
     try {

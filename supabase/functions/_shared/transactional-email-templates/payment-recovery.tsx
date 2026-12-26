@@ -19,7 +19,7 @@ interface PaymentRecoveryProps {
   accountUrl?: string
 }
 
-const ACCOUNT_URL = 'https://medstation-ai.com.br/settings'
+const ACCOUNT_URL = 'https://medstation-ai.com.br/assinatura'
 const WHATSAPP_URL = 'https://wa.me/5598981659576'
 const SAGE = '#478A70'
 const INK = '#141414'
@@ -99,7 +99,7 @@ function makeEmail(step: Step) {
               <Button style={button} href={props.payUrl ?? accountUrl}>{c.button}</Button>
             </Section>
             <Text style={text}>
-              Prefere trocar o cartão? <Link href={accountUrl} style={link}>Abra sua conta</Link> e toque em “Gerenciar Assinatura”.
+              Prefere trocar o cartão? <Link href={accountUrl} style={link}>Abra sua assinatura</Link> e toque em “Regularizar pagamento”.
               Se algo deu errado, responda este e-mail ou me chame no{' '}
               <Link href={WHATSAPP_URL} style={link}>WhatsApp (98) 98165-9576</Link>.
             </Text>

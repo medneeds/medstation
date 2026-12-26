@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   firstName,
+  isFirstPaymentAttempt,
   insideSendWindow,
   isInStandby,
   paymentRecoveryStepDue,
@@ -23,14 +24,15 @@ const due = (now: number, history: SentStep[] = []) =>
   paymentRecoveryStepDue({ pastDueSince: SINCE, sent: history, now });
 
 describe("sequência de e-mails", () => {
-  it("segue dia 2, 6, 7 e 14", () => {
+  it("segue dia 2, 5, 7 e 14", () => {
     expect(due(at(1))).toBeNull();
     expect(due(at(2))).toBe("check_in");
     const h = [sent("check_in", at(2))];
     expect(due(at(3), h)).toBeNull();
-    expect(due(at(6), h)).toBe("warning");
-    h.push(sent("warning", at(6)));
-    expect(due(at(6, 5), h)).toBeNull();
+    expect(due(at(4, 23), h)).toBeNull();
+    expect(due(at(5), h)).toBe("warning");
+    h.push(sent("warning", at(5)));
+    expect(due(at(6), h)).toBeNull();
     expect(due(at(7), h)).toBe("standby");
     h.push(sent("standby", at(7)));
     expect(due(at(13), h)).toBeNull();
@@ -43,7 +45,7 @@ describe("sequência de e-mails", () => {
     expect(insideSendWindow(Date.parse("2026-12-05T10:59:00Z"))).toBe(false); // 7h59
     expect(insideSendWindow(Date.parse("2026-12-05T11:00:00Z"))).toBe(true); // 8h
     expect(insideSendWindow(Date.parse("2026-12-05T23:00:00Z"))).toBe(false); // 20h
-    expect(due(at(6, 14))).toBeNull();
+    expect(due(at(5, 14))).toBeNull();
   });
 
   it("não envia sem data de atraso", () => {
@@ -55,6 +57,30 @@ describe("sequência de e-mails", () => {
   });
 });
 
+describe("aviso do dia 0", () => {
+  const webhook = readFileSync(path.resolve(__dirname, "../../../supabase/functions/stripe-webhook/index.ts"), "utf8");
+
+  it("só sai na primeira tentativa de cobrança", () => {
+    expect(isFirstPaymentAttempt(1)).toBe(true);
+    expect(isFirstPaymentAttempt(undefined)).toBe(true);
+    for (const n of [2, 3, 5]) expect(isFirstPaymentAttempt(n)).toBe(false);
+  });
+
+  it("reserva a fatura antes de enviar e libera se o envio falhar", () => {
+    const block = webhook.slice(webhook.indexOf('case "invoice.payment_failed"'), webhook.indexOf('case "invoice.paid"'));
+    const order = ["isFirstPaymentAttempt(invoice.attempt_count)", "claimFirstNotice(supabase", "if (!claimed) break;", 'sendTemplateEmailWithLog("payment-failed"', ".delete()"]
+      .map((s) => block.indexOf(s));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("não conta como etapa da sequência nem como aviso de stand-by", () => {
+    const h = [sent("first_notice", at(0))];
+    expect(due(at(2), h)).toBe("check_in");
+    expect(isInStandby(SINCE, h, at(30))).toBe(false);
+  });
+});
+
 describe("stand-by", () => {
   it("nunca acontece sem aviso enviado", () => {
     expect(isInStandby(SINCE, [], at(30))).toBe(false);
@@ -63,16 +89,17 @@ describe("stand-by", () => {
     expect(isInStandby(SINCE, [sent("warning", at(-20))], at(30))).toBe(false);
   });
 
-  it("começa no dia 7 para quem foi avisado no dia 6", () => {
-    const h = [sent("warning", at(6))];
+  it("começa no dia 7 para quem foi avisado no dia 5, mesmo que o aviso tenha esperado a manhã", () => {
+    expect(promisedStandbyAt(SINCE, at(5, 13))).toBe(at(7));
+    const h = [sent("warning", at(5))];
     expect(isInStandby(SINCE, h, at(7) - 1)).toBe(false);
     expect(isInStandby(SINCE, h, at(7))).toBe(true);
   });
 
-  it("quem já estava atrasado ao ligar recebe o aviso e mais 24 h", () => {
+  it("quem já estava atrasado ao ligar recebe o aviso e mais 48 h", () => {
     expect(due(at(9))).toBe("warning");
-    expect(promisedStandbyAt(SINCE, at(9))).toBe(at(10));
-    expect(isInStandby(SINCE, [sent("warning", at(9))], at(9, 23))).toBe(false);
+    expect(promisedStandbyAt(SINCE, at(9))).toBe(at(11));
+    expect(isInStandby(SINCE, [sent("warning", at(9))], at(10, 23))).toBe(false);
   });
 
   it("mantém registros abertos e ferramentas fechadas", () => {

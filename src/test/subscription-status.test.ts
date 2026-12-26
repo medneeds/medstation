@@ -14,8 +14,11 @@ describe("situação da assinatura", () => {
     expect(describeSubscription(f({ accessStatus: "paid_active", billingKind: "recurring", cancelsAtEnd: true, subscriptionEnd: end })).text).not.toContain("Renova");
     expect(describeSubscription(f({ accessStatus: "paid_active", billingKind: "one_time", isAnnual: true, subscriptionEnd: end }))).toMatchObject({ title: "MedStation Anual", action: null });
   });
+  it("em stand-by oferece regularizar o pagamento, não a venda", () => {
+    expect(describeSubscription(f({ accessStatus: "standby" }))).toMatchObject({ kind: "pendente", label: "Em stand-by", action: "portal" });
+  });
   it("quem já tem plano não vai para a página de venda; teste e sem plano vão", () => {
-    for (const accessStatus of ["paid_active", "past_due", "courtesy_active", "admin"] as const) expect(hasPlan(f({ accessStatus }))).toBe(true);
+    for (const accessStatus of ["paid_active", "past_due", "standby", "courtesy_active", "admin"] as const) expect(hasPlan(f({ accessStatus }))).toBe(true);
     for (const accessStatus of ["trial_active", "trial_expired", "none", "verification_error"] as const) expect(hasPlan(f({ accessStatus }))).toBe(false);
     expect(hasPlan(f({ accessStatus: "courtesy_active", isTrial: true }))).toBe(false);
   });

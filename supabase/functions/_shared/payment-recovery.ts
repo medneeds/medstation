@@ -2,9 +2,9 @@
 // Regra pura (sem rede, sem imports): quem recebe qual e-mail, e quando o acesso entra em stand-by.
 // Usada por payment-recovery-run (envio) e access-control (bloqueio). Testável no vitest.
 //
-// O aviso do dia 0 sai do stripe-webhook (modelo payment-failed). Aqui começa a sequência:
+// O aviso do dia 0 sai do stripe-webhook (modelo payment-failed), uma única vez por fatura. Depois:
 //   check_in  dia 2   "aconteceu alguma coisa com o pagamento?"
-//   warning   dia 6   avisa a DATA em que a conta entra em stand-by
+//   warning   dia 5   avisa a DATA em que a conta entra em stand-by
 //   standby   dia 7+  avisa que as ferramentas pausaram
 //   last_call dia 14+ último e-mail, antes de o Stripe cancelar (~dia 18 a 21)
 
@@ -13,14 +13,19 @@ const DAY = 24 * HOUR;
 
 export const PAYMENT_RECOVERY_FLAG = "payment_recovery_auto";
 
+/** Aviso do dia 0, reservado pelo webhook na mesma tabela; não faz parte da sequência agendada. */
+export const FIRST_NOTICE_STEP = "first_notice";
+
 export type PaymentRecoveryStep = "check_in" | "warning" | "standby" | "last_call";
 
 export const CHECK_IN_DAYS = 2;
-export const WARNING_DAYS = 6;
+/** Dois dias antes do stand-by: quem está de plantão precisa de tempo para ver o e-mail. */
+export const WARNING_DAYS = 5;
 export const STANDBY_DAYS = 7;
 export const LAST_CALL_DAYS = 14;
-/** O stand-by nunca começa antes de 24 h depois do aviso, mesmo para quem já estava atrasado. */
-export const WARNING_NOTICE_HOURS = 24;
+/** Aviso que sai do dia 6 em diante (quem já estava atrasado ao ligar): 48 h até o stand-by. */
+export const LATE_WARNING_DAYS = 6;
+export const LATE_WARNING_NOTICE_HOURS = 48;
 /** Distância mínima entre o e-mail de stand-by e o último. */
 export const LAST_CALL_GAP_DAYS = 5;
 
@@ -53,7 +58,8 @@ function sentInEpisode(sent: SentStep[], step: PaymentRecoveryStep, since: numbe
 /** Data de stand-by que o e-mail de aviso promete, se ele sair agora. */
 export function promisedStandbyAt(pastDueSince: string, warningAt: number): number {
   const since = ms(pastDueSince) ?? warningAt;
-  return Math.max(since + STANDBY_DAYS * DAY, warningAt + WARNING_NOTICE_HOURS * HOUR);
+  if (warningAt < since + LATE_WARNING_DAYS * DAY) return since + STANDBY_DAYS * DAY;
+  return warningAt + LATE_WARNING_NOTICE_HOURS * HOUR;
 }
 
 /**
@@ -98,6 +104,14 @@ export function paymentRecoveryStepDue(input: {
     now - standbySent >= LAST_CALL_GAP_DAYS * DAY
   ) return "last_call";
   return null;
+}
+
+/**
+ * O aviso do dia 0 só sai na primeira tentativa de cobrança. O Stripe repete `invoice.payment_failed`
+ * a cada nova tentativa, dias depois, e a chave contra repetição do Resend só vale 24 h.
+ */
+export function isFirstPaymentAttempt(attemptCount: unknown): boolean {
+  return typeof attemptCount !== "number" || attemptCount <= 1;
 }
 
 /** Link de pagamento do Stripe (não exige login). Qualquer outro endereço cai na página da conta. */

@@ -1,11 +1,12 @@
 -- Recuperador de vendas: renovação que falhou no Stripe (payment-recovery-run).
 -- Regra em supabase/functions/_shared/payment-recovery.ts. Uma linha por fatura + etapa.
+-- first_notice é o aviso do dia 0, gravado pelo stripe-webhook mesmo com a flag desligada.
 CREATE TABLE IF NOT EXISTS public.payment_recovery_emails (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  stripe_subscription_id text NOT NULL,
+  stripe_subscription_id text,
   invoice_id text NOT NULL,
   user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
-  step text NOT NULL CHECK (step IN ('check_in', 'warning', 'standby', 'last_call')),
+  step text NOT NULL CHECK (step IN ('first_notice', 'check_in', 'warning', 'standby', 'last_call')),
   amount_cents integer,
   outcome text NOT NULL DEFAULT 'sending' CHECK (outcome IN ('sending', 'sent', 'suppressed')),
   sent_at timestamptz NOT NULL DEFAULT now(),
