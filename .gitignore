@@ -27,3 +27,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Vídeos de tutorial ficam no armazenamento "tutoriais" do Supabase, nunca no Git
+public/tutoriais
+*.mp4.tmp

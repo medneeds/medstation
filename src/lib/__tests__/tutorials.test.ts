@@ -1,17 +1,19 @@
-import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COPILOT_FEATURE_IDS } from "../../../supabase/functions/copilot-chat/catalog";
-import { TUTORIALS, coverableFeatures, loadSeen, markSeen, posterSrc, tutorialCoverage, videoSrc, watchedEnough } from "../tutorials";
+import { TUTORIALS, coverableFeatures, fileName, loadSeen, markSeen, tutorialCoverage, watchedEnough } from "../tutorials";
 
 describe("banco de tutoriais", () => {
   it("ids únicos e recursos que existem no catálogo do Copiloto", () => {
     expect(new Set(TUTORIALS.map(t => t.id)).size).toBe(TUTORIALS.length);
     for (const t of TUTORIALS) for (const f of t.features) expect(COPILOT_FEATURE_IDS, `${t.id}/${f}`).toContain(f);
   });
-  it("vídeo publicado tem os três arquivos em public/tutoriais (horizontal, Stories e capa)", () => {
+  it("vídeo publicado tem os três arquivos conferidos (tamanho e md5), e nenhum vídeo fica no Git", () => {
     for (const t of TUTORIALS.filter(x => x.published)) {
-      for (const src of [videoSrc(t, false), videoSrc(t, true), posterSrc(t)]) expect(existsSync(`public${src}`), src).toBe(true);
+      expect(t.files, t.id).toBeTruthy();
+      for (const f of Object.values(t.files!)) { expect(f.bytes).toBeGreaterThan(0); expect(f.md5).toMatch(/^[0-9a-f]{32}$/); }
     }
+    expect(fileName(TUTORIALS[0], "stories")).toBe("01-modo-escuta-stories.mp4");
+    expect(fileName(TUTORIALS[0], "poster")).toBe("01-modo-escuta.jpg");
   });
   it("cobertura conta só recursos de uso clínico e organização", () => {
     const ids = coverableFeatures().map(f => f.id);

@@ -1,14 +1,20 @@
 import { COPILOT_FEATURES } from "../../supabase/functions/copilot-chat/catalog";
 
-/** Um vídeo do banco de tutoriais. Os arquivos ficam em public/tutoriais (horizontal 1920×1080 e Stories 1080×1920). */
+/** Arquivo conferido: tamanho e md5 do arquivo final (iguais ao original da sessão de vídeos). */
+export type TutorialFile = { bytes: number; md5: string };
+
+/** Um vídeo do banco de tutoriais. Os arquivos ficam FORA do Git, no armazenamento público "tutoriais"
+ * do Supabase da VPS (horizontal 1920×1080, Stories 1080×1920 e capa JPG), para não pesar no histórico. */
 export type Tutorial = {
   id: string;
   title: string;
   summary: string;
   /** recursos do catálogo do Copiloto que o vídeo mostra; é a base da cobertura "conhecer 100%" */
   features: string[];
-  /** false até o arquivo entrar em public/tutoriais: o card aparece como "Em breve" */
+  /** false até os arquivos estarem no armazenamento e conferidos: o card aparece como "Em breve" */
   published: boolean;
+  /** tamanho e md5 conferidos de cada arquivo; obrigatório para publicar */
+  files?: { video: TutorialFile; stories: TutorialFile; poster: TutorialFile };
   /** duração aproximada em segundos, medida no arquivo final */
   seconds?: number;
 };
@@ -20,8 +26,12 @@ export const TUTORIALS: Tutorial[] = [
   { id: "05-examinus", title: "Examinus", summary: "Resumo de exames por texto, foto ou PDF, com o que está alterado em destaque.", features: ["examinus", "exames"], published: false },
 ];
 
-export const videoSrc = (t: Tutorial, stories: boolean) => `/tutoriais/${t.id}${stories ? "-stories" : ""}.mp4`;
-export const posterSrc = (t: Tutorial) => `/tutoriais/${t.id}.jpg`;
+/** Endereço público do armazenamento. VITE_TUTORIALS_BASE_URL serve para conferir local, sem tocar no servidor. */
+const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+export const TUTORIALS_BASE = (env.VITE_TUTORIALS_BASE_URL || `${env.VITE_SUPABASE_URL ?? ""}/storage/v1/object/public/tutoriais`).replace(/\/$/, "");
+export const fileName = (t: Tutorial, kind: "video" | "stories" | "poster") => `${t.id}${kind === "stories" ? "-stories" : ""}.${kind === "poster" ? "jpg" : "mp4"}`;
+export const videoSrc = (t: Tutorial, stories: boolean) => `${TUTORIALS_BASE}/${fileName(t, stories ? "stories" : "video")}`;
+export const posterSrc = (t: Tutorial) => `${TUTORIALS_BASE}/${fileName(t, "poster")}`;
 
 /** Recursos que contam para a cobertura: tudo do catálogo, menos conta, suporte e campanhas. */
 export const coverableFeatures = () => COPILOT_FEATURES.filter(f => f.kind !== "conta" && !f.availability && f.id !== "inicio");
