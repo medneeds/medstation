@@ -1,0 +1,49 @@
+# Time de agentes da MedStation
+
+Regra geral: **rotina com regra fixa roda no servidor** (24 h, barata, testável); **IA entra onde há julgamento** (analisar, escrever, criar).
+Nada que gaste dinheiro, publique anúncio ou fale com cliente fora de um modelo aprovado sai sem o OK do Artur.
+
+| Agente | O que faz | Quando roda | Situação em 26/12/2026 |
+| --- | --- | --- | --- |
+| 1. Recuperador de vendas | Renovação que falhou: e-mails, stand-by, reativação | de hora em hora | Código pronto nesta branch, desligado |
+| 2. Reativador (WhatsApp) | Teste vencido e ex-assinante | de hora em hora | Código já na `main`; falta número próprio no Bird e modelos aprovados na Meta |
+| 3. Analista de tráfego | Lê os anúncios, aponta desperdício e propõe verba | diário | A criar; só leitura no início |
+| 4. Criativos | Transforma o achado do analista em artes, vídeos e textos | semanal | A criar; entrega rascunhos |
+| 5. Suporte | Responde dúvidas e separa o que precisa do Artur | contínuo | Já existe `support-chat`; falta a triagem de e-mails |
+| 6. Chefe de operação | Resumo do dia: vendas, recuperações, falhas, decisões | todo dia cedo | A criar, depois do 1 estar no ar |
+
+## 1. Recuperador de vendas
+
+Base (Stripe, 26/12/2026): 14 das 19 assinaturas canceladas saíram por falha de pagamento; 22 ativas; 1 em atraso.
+
+| Dia | E-mail | Acesso |
+| --- | --- | --- |
+| 0 | Aviso de falha (já existia, no `stripe-webhook`) | normal |
+| 2 | "Aconteceu alguma coisa com o pagamento?" | normal |
+| 6 | Avisa a data do stand-by | normal |
+| 7 | "Sua MedStation está em stand-by" | ferramentas pausadas, registros abertos para consulta |
+| 14 | Último e-mail, pede o motivo | stand-by |
+| ~18 a 21 | nenhum | o Stripe cancela; a pessoa passa ao agente 2 |
+
+Travas: sem aviso enviado há pelo menos 24 h não há stand-by; quem tem anual, cortesia ou pediu cancelamento não recebe;
+antes de cada envio a assinatura é conferida no Stripe; a flag desligada para os e-mails e libera o acesso.
+
+### Para ligar
+
+1. Revisar e publicar a branch (migração `0019_payment_recovery`, funções e site). Se a produção já estiver na VPS, trocar a URL do job na migração.
+2. Conferir os 4 e-mails na prévia de modelos (`payment-recovery-*`).
+3. Ligar: `update public.feature_flags set enabled_global = true where key = 'payment_recovery_auto';`
+
+### Resultado
+
+```sql
+select count(distinct invoice_id) as faturas_avisadas,
+       count(distinct invoice_id) filter (where recovered_at is not null) as recuperadas
+from public.payment_recovery_emails;
+```
+
+"Recuperada" quer dizer paga depois do aviso; parte seria paga de qualquer jeito nas novas tentativas do Stripe.
+
+### WhatsApp (próxima etapa)
+
+Mesma regra e mesmos dias, com modelos da categoria Utilidade. Depende do mesmo número do agente 2.

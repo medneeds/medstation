@@ -9,6 +9,7 @@ import { template as internCourtesyWelcome } from './intern-courtesy-welcome.tsx
 import { template as boletoReminder } from './boleto-reminder.tsx'
 import { template as aiBalanceAlert } from './ai-balance-alert.tsx'
 import { template1h as blackRecovery1h, template24h as blackRecovery24h } from './black-recovery.tsx'
+import { checkIn, lastCall, standby, warning } from './payment-recovery.tsx'
 import { previewTemplate as purchaseActivationPreview } from '../email-templates/purchase-activation.tsx'
 
 export interface TemplateEntry {
@@ -27,6 +28,10 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'referral-reward-granted': referralRewardGranted,
   'legacy-trial-invite': legacyTrialInvite,
   'payment-failed': paymentFailed,
+  'payment-recovery-check-in': checkIn,
+  'payment-recovery-warning': warning,
+  'payment-recovery-standby': standby,
+  'payment-recovery-last-call': lastCall,
   'arsenal-med-bonus': arsenalMedBonus,
   'login-code': loginCode,
   'intern-courtesy-welcome': internCourtesyWelcome,
