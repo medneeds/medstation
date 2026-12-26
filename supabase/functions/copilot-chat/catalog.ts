@@ -403,6 +403,17 @@ export const COPILOT_FEATURES: CopilotFeature[] = [
     keywords: ["indicar", "indicacao", "convidar colega", "link de indicacao", "ganhar dias"],
   },
   {
+    id: "tutoriais",
+    name: "Tutoriais em vídeo",
+    kind: "conta",
+    route: "/tutoriais",
+    where: "Menu lateral > Tutoriais",
+    what: "Vídeos de cerca de um minuto, um recurso por vez, com casos fictícios, e a lista do que ainda falta conhecer.",
+    when: "Quando quiser aprender um recurso vendo ele funcionar.",
+    how: ["Abra Tutoriais", "Toque no vídeo", "Use o botão Abrir para ir direto ao recurso"],
+    keywords: ["tutorial", "tutoriais", "video", "aprender", "como usar", "passo a passo", "aula"],
+  },
+  {
     id: "configuracoes",
     name: "Perfil",
     kind: "conta",

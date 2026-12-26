@@ -99,6 +99,7 @@ const Black = lazy(() => import("./pages/Black"));
 const Boarding = lazy(() => import("./pages/Boarding"));
 const OfertaReaberta = lazy(() => import("./pages/OfertaReaberta"));
 const Indicar = lazy(() => import("./pages/Indicar"));
+const Tutoriais = lazy(() => import("./pages/Tutoriais"));
 const ReferralRedirect = lazy(() => import("./pages/ReferralRedirect"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AdVideo = lazy(() => import("./pages/AdVideo"));
@@ -513,6 +514,16 @@ const App = () => (
                 <ProtectedRoute>
                   <DashboardLayout>
                     <Indicar />
+                  </DashboardLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tutoriais"
+              element={
+                <ProtectedRoute>
+                  <DashboardLayout>
+                    <Tutoriais />
                   </DashboardLayout>
                 </ProtectedRoute>
               }

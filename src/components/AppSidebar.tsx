@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Gift, LifeBuoy, LogOut, PanelLeftClose } from "lucide-react";
+import { Gift, LifeBuoy, LogOut, PanelLeftClose, PlayCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SUPPORT_CHAT_EVENT } from "@/components/SupportChat";
 import { LogoMark } from "@/components/LogoMark";
@@ -47,6 +47,10 @@ export function AppSidebar() {
         </SidebarContent>
 
         <div className="side-foot space-y-0.5 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+          <NavLink to="/tutoriais" className={({ isActive }) => sideRow(isActive)}>
+            <PlayCircle className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            <span className="flex-1">Tutoriais</span>
+          </NavLink>
           <NavLink to="/indicar" className={({ isActive }) => sideRow(isActive)}>
             <Gift className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
             <span className="flex-1">Indicar e ganhar</span>
